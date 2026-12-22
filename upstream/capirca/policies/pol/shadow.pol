@@ -1,0 +1,25 @@
+header {
+  comment:: "Capirca equivalent of polc tests/fixtures/shadowed.pol"
+  target:: nftables mixed output
+}
+term R100-allow-pos-https {
+  source-address:: POS_DEVICES
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: accept
+}
+term R110-allow-register7 {
+  source-address:: REGISTER_7
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: accept
+}
+term R120-deny-register7 {
+  source-address:: REGISTER_7
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: deny
+}

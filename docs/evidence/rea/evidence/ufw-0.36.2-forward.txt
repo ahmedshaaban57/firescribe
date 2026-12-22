@@ -1,0 +1,24 @@
+evidence_id: ev_bdda9f4c3303c0b1bf7f3dedd4bca768a9e8ed87a6319a6c4200d8a0c30231c0
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py examples/store_zones.pol --setup-cmd /home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh 2>&1 | grep -v '^OK'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+ufw 0.36.2; iptables v1.8.10 (nf_tables)
+enable exit=0
+route rules: 7
+[ 1] Anywhere                   DENY FWD    10.20.0.128/25/tcp        
+[ 2] Anywhere                   DENY FWD    10.20.0.128/25/udp        
+[ 3] 10.50.1.10 443/tcp         ALLOW FWD   10.20.0.0/24              
+[ 4] 10.30.0.53 53/udp          ALLOW FWD   10.20.0.0/24              
+[ 5] 10.30.0.53 123/udp         ALLOW FWD   10.20.0.0/24              
+[ 6] 10.20.0.40 631/tcp         ALLOW FWD   10.20.0.0/24              
+[ 7] 10.50.1.10 443/tcp         DENY FWD    10.20.0.200               
+iptables rules in ufw-user-forward: 7
+refenv_forward: 158 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset (set up by --setup-cmd) vs intended policy)
+refenv_forward: UNVERIFIED 82 IPv6 probe(s) skipped: this kernel has no IPv6 support
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

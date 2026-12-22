@@ -1,0 +1,7 @@
+table inet t {
+	chain c {
+		type filter hook forward priority filter; policy drop;
+		ct state invalid counter drop
+		ct state established,related counter accept
+	}
+}

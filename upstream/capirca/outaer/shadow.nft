@@ -1,0 +1,23 @@
+table inet filtering_policies {
+    chain R100-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain R110-allow-register7 {
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain R120-deny-register7 {
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 tcp dport 443 drop
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 tcp dport 443 drop
+    }
+    chain root0 {
+        comment "Capirca equivalent of polc tests/fixtures/shadowed.pol"
+        type filter hook output priority 0; policy drop;
+        ct state established,related accept
+        jump R100-allow-pos-https
+        jump R110-allow-register7
+        jump R120-deny-register7
+    }
+}
+

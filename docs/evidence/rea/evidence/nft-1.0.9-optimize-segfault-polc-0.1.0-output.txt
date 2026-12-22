@@ -1,0 +1,17 @@
+evidence_id: ev_73d68e54a0cc03a180b6fe7bb20cf56603d59162b2c4b4c391961b9e344f003e
+command: /bin/sh -c unshare -n nft -c -o -f out/shadowed.nft; echo nft_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+Merging:
+out/shadowed.nft:26:3-31: 		ct state invalid counter drop comment "polc:builtin ct-invalid"
+out/shadowed.nft:27:3-45: 		ct state established,related counter accept comment "polc:builtin ct-return"
+into:
+	ct state vmap { invalid counter : drop, established counter Segmentation fault
+nft_exit=139
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

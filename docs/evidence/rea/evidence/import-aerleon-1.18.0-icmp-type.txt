@@ -1,0 +1,15 @@
+evidence_id: ev_5f203b20e197ada5b949b24257f13443dbe00a8c0c93c2aabd469c71f80e422d
+command: /bin/sh -c rm -rf out-aerleon && mkdir out-aerleon && /home/user/work/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --output_directory=out-aerleon 2>&1 | grep -E 'TypeError|line 2[0-9][0-9], in|done' | sort -u; echo files: $(ls out-aerleon)
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+  File "/home/user/work/.venv/lib/python3.13/site-packages/aerleon/aclgen.py", line 218, in RenderFile
+  File "/home/user/work/.venv/lib/python3.13/site-packages/aerleon/lib/nftables.py", line 261, in PortsAndProtocols
+TypeError: can only concatenate str (not "list") to str
+files:
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

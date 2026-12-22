@@ -1,0 +1,474 @@
+{
+ "exact": {
+  "Go to the check results": "اذهب إلى نتيجة الفحص",
+  "Checking": "جارٍ الفحص",
+  "Undo (Ctrl+Z outside the text editor)": "تراجع (Ctrl+Z خارج محرر النص)",
+  "Undo": "تراجع",
+  "Redo": "إعادة",
+  "New": "جديد",
+  "Open": "فتح",
+  "Save policy": "حفظ السياسة",
+  "Download nft": "تنزيل nft",
+  "Light or dark": "فاتح أو داكن",
+  "Switch between light and dark": "التبديل بين الفاتح والداكن",
+  "Sections": "الأقسام",
+  "Rules": "القواعد",
+  "Who reaches what": "من يصل إلى ماذا",
+  "Test a connection": "جرّب اتصالًا",
+  "Compare versions": "قارن نسختين",
+  "Firewall file": "ملف الجدار الناري",
+  "Learn the words": "تعلّم الكلمات",
+  "Runs only on this computer. It never changes your firewall.": "يعمل على هذا الجهاز فقط، ولا يغيّر الجدار الناري أبدًا.",
+  "Read from top to bottom. The first rule that fits a connection decides, and the rest are ignored.": "تُقرأ من أعلى إلى أسفل. أول قاعدة تنطبق على الاتصال هي التي تقرر، والباقي لا يُنظر إليه.",
+  "This policy protects the machine it is loaded on. Its own programs can always talk to each other.": "هذه السياسة تحمي الجهاز الذي تُحمَّل عليه، وبرامجه تستطيع دائمًا التحدث فيما بينها.",
+  "This policy filters traffic that passes through a gateway, from one network to another.": "هذه السياسة تفحص ما يمر عبر البوابة من شبكة إلى أخرى.",
+  "How to edit": "طريقة التعديل",
+  "Visual": "رسم",
+  "Text": "نص",
+  "Add rule": "أضف قاعدة",
+  "Add network": "أضف شبكة",
+  "Add service": "أضف خدمة",
+  "Policy text": "نص السياسة",
+  "Checked as you type. The Visual tab always shows the same policy.": "يُفحص أثناء الكتابة. تبويب الرسم يعرض السياسة نفسها دائمًا.",
+  "Check": "الفحص",
+  "Networks": "الشبكات",
+  "Services": "الخدمات",
+  "The final result of all the rules together, calculated exactly. Read a row: from this network, what can be opened on each destination?": "النتيجة النهائية لكل القواعد معًا، محسوبة بدقة. اقرأ الصف: من هذه الشبكة، ما الذي يمكن الوصول إليه في كل وجهة؟",
+  "Will this connection be allowed?": "هل سيُسمح بهذا الاتصال؟",
+  "Send an imaginary connection to the gate and watch which rule decides. Nothing leaves this computer.": "أرسل اتصالًا خياليًا إلى البوابة وشاهد أي قاعدة تقرر. لا شيء يخرج من هذا الجهاز.",
+  "From address": "من عنوان",
+  "To address": "إلى عنوان",
+  "Type": "النوع",
+  "Ping (ICMP)": "‏Ping (ICMP)",
+  "Port": "المنفذ (port)",
+  "Send it": "أرسل",
+  "See what a change really does before you load it: what becomes allowed, and what becomes blocked.": "اعرف أثر التعديل قبل تحميله: ما الذي سيُسمح به، وما الذي سيُمنع.",
+  "Compare with where I started": "قارن بما بدأت به",
+  "Open an old .pol file": "افتح ملف .pol قديمًا",
+  "Use the current policy as the new starting point": "اجعل السياسة الحالية نقطة البداية الجديدة",
+  "Or paste the old version": "أو الصق النسخة القديمة",
+  "Old policy text": "نص السياسة القديمة",
+  "Compare": "قارن",
+  "The nftables file that Linux loads. Every rule carries the name and line of the policy rule it came from.": "ملف nftables الذي يحمّله Linux. كل قاعدة مكتوب بجانبها اسم ورقم سطر القاعدة التي جاءت منها.",
+  "Copy": "نسخ",
+  "The complete file": "الملف كاملًا",
+  "Load it on the Linux machine": "حمّله على جهاز Linux",
+  "Copy the file to the machine that will filter the traffic.": "انسخ الملف إلى الجهاز الذي سيفحص الاتصالات.",
+  "Check it without changing anything:": "افحصه من غير تغيير أي شيء:",
+  "Load it:": "حمّله:",
+  "Safer: put the policy file on that machine and run": "الأكثر أمانًا: ضع ملف السياسة على ذلك الجهاز وشغّل",
+  ". It loads the rules, checks them in the kernel, and puts the old rules back by itself after 60 seconds unless you confirm with": ". يحمّل القواعد ويفحصها داخل النواة، ويعيد القواعد القديمة وحده بعد 60 ثانية إلا إذا أكدت بالأمر",
+  "Everything you need to read this page, in a few short cards.": "كل ما تحتاجه لفهم هذه الصفحة، في بطاقات قصيرة.",
+  "Gateway": "البوابة (gateway)",
+  "The Linux machine that sits between two networks. All traffic from one side to the other passes through it, so it is the right place to put a gatekeeper.": "جهاز Linux يقف بين شبكتين. كل ما ينتقل من جهة إلى الأخرى يمر عبره، لذلك هو المكان المناسب لوضع الحارس.",
+  "Through it, or to it": "يمر عبره أم يصل إليه",
+  "filters traffic that passes through the machine to somewhere else.": "يفحص ما يمر عبر الجهاز إلى مكان آخر.",
+  "filters traffic to the machine itself, which is then called": "يفحص ما يصل إلى الجهاز نفسه، واسمه عندها",
+  "Policy": "السياسة (policy)",
+  "Your written answer to one question: who may reach what? You write names such as": "إجابتك المكتوبة عن سؤال واحد: من يحق له الوصول إلى ماذا؟ تكتب أسماء مثل",
+  "and": "و",
+  ", not firewall commands.": "، لا أوامر جدار ناري.",
+  "First match wins": "أول قاعدة تنطبق هي التي تقرر",
+  "The gate reads the rules from the top. The first rule that fits the connection decides, and nothing below it is read. That is why order matters.": "البوابة تقرأ القواعد من أعلى. أول قاعدة تنطبق على الاتصال تقرر، ولا يُقرأ ما تحتها. لهذا الترتيب مهم.",
+  "Default action": "القرار الافتراضي",
+  "What happens when no rule fits. \"Blocked\" is the safe choice: only what you listed gets through.": "ما يحدث حين لا تنطبق أي قاعدة. الاختيار الآمن هو المنع: لا يمر إلا ما كتبته.",
+  "A rule that never runs": "قاعدة لا تعمل أبدًا",
+  "If earlier rules already decide all of a rule's traffic, that rule is dead. A dead \"block\" rule is dangerous, because it looks like protection and does nothing.": "إذا كانت القواعد التي فوقها تقرر كل ما يخصها، فهي قاعدة ميتة. قاعدة المنع الميتة خطيرة، لأنها تبدو حماية ولا تفعل شيئًا.",
+  "Network, address and /24": "الشبكة والعنوان و ‎/24",
+  "is one machine.": "جهاز واحد.",
+  "is a street of 256 addresses, from 10.20.0.0 to 10.20.0.255. A smaller number after the slash means a bigger network.": "شارع فيه 256 عنوانًا، من 10.20.0.0 إلى 10.20.0.255. كلما صغر الرقم بعد الشرطة كبرت الشبكة.",
+  "Port and service": "المنفذ والخدمة",
+  "One machine offers many services, and the port number says which one you want: 443 is secure web, 53 is name lookup, 22 is remote login.": "الجهاز الواحد يقدم خدمات كثيرة، ورقم المنفذ يحدد أيها تريد: 443 للمواقع الآمنة، و53 لأسماء المواقع، و22 للدخول عن بُعد.",
+  "TCP, UDP and ICMP": "‏TCP و UDP و ICMP",
+  "TCP opens a conversation and checks that everything arrived. UDP sends short messages without checking. ICMP carries network messages such as ping.": "‏TCP يفتح محادثة ويتأكد أن كل شيء وصل. ‏UDP يرسل رسائل قصيرة من غير تأكد. ‏ICMP يحمل رسائل الشبكة مثل ping.",
+  "Stateful": "الجدار يتذكر (stateful)",
+  "The gate remembers conversations it allowed, so the answers come back in without a rule of their own.": "البوابة تتذكر المحادثات التي سمحت بها، فتعود الردود من غير قاعدة خاصة بها.",
+  "The firewall built into the Linux kernel. {{PRODUCT}} writes its rules file for you and checks that the file means what your policy says.": "الجدار الناري الموجود داخل نواة Linux. يكتب {{PRODUCT}} ملف قواعده ويتأكد أن معناه هو معنى سياستك.",
+  "Action": "القرار",
+  "Allow": "سماح",
+  "Block": "منع",
+  "From": "من",
+  "To": "إلى",
+  "a network name, an address, or any": "اسم شبكة أو عنوان أو any",
+  "Service or port": "الخدمة أو المنفذ",
+  "https, 443, 8000-8100 or any": "https أو 443 أو any",
+  "More options": "خيارات أخرى",
+  "Rule name": "اسم القاعدة",
+  "Last day it applies": "آخر يوم تعمل فيه",
+  "Write a log line each time this rule is used": "اكتب سطرًا في السجل كلما استُخدمت هذه القاعدة",
+  "Put it first, so it wins over the other rules": "ضعها أولًا لتسبق باقي القواعد",
+  "Cancel": "إلغاء",
+  "Name": "الاسم",
+  "Addresses": "العناوين",
+  "Save": "حفظ",
+  "Start a new policy": "ابدأ سياسة جديدة",
+  "This replaces the policy on the screen. Undo brings it back.": "ستحل محل السياسة الظاهرة. زر التراجع يعيدها.",
+  "The program behind this page has stopped. Start it again, then reload the page.": "البرنامج الذي يشغّل هذه الصفحة توقف. شغّله مرة أخرى ثم أعد تحميل الصفحة.",
+  "Still checking your last change. Try again.": "ما زال الفحص جاريًا لآخر تعديل. حاول مرة أخرى.",
+  "Stopped": "توقف",
+  "Checked": "سليم",
+  "untitled": "من غير اسم",
+  "anywhere": "أي مكان",
+  "this machine": "هذا الجهاز",
+  "runs this firewall": "يعمل عليه الجدار الناري",
+  "every address": "كل العناوين",
+  "any port": "أي منفذ",
+  "any ICMP": "أي ICMP",
+  "to": "إلى",
+  "logged": "تُسجَّل",
+  "Expired, not in the firewall file": "انتهت مدتها، وليست في الملف",
+  "Drag to change the order": "اسحب لتغيير الترتيب",
+  "Move up": "انقل لأعلى",
+  "Move down": "انقل لأسفل",
+  "Edit": "تعديل",
+  "Delete": "حذف",
+  "Everything else, when no rule above fits": "كل ما عدا ذلك، حين لا تنطبق أي قاعدة",
+  "Change to block": "غيّره إلى منع",
+  "Change to allow": "غيّره إلى سماح",
+  "Everything else is now blocked": "كل ما عدا ذلك ممنوع الآن",
+  "Careful: everything else is now allowed": "انتبه: كل ما عدا ذلك مسموح الآن",
+  "Address translation (NAT)": "ترجمة العناوين (NAT)",
+  "Edit these lines in the Text tab.": "عدّل هذه السطور من تبويب النص.",
+  "Not used by any rule": "لا تستخدمه أي قاعدة",
+  "Used by a rule, so it can't be deleted": "تستخدمه قاعدة، فلا يمكن حذفه",
+  "No names yet. Give your networks names so rules read like sentences.": "لا أسماء بعد. سمِّ شبكاتك لتُقرأ القواعد كأنها جمل.",
+  "No names yet.": "لا أسماء بعد.",
+  "No rules yet, so the default action decides everything. Add a rule to see it here.": "لا قواعد بعد، فالقرار الافتراضي يحكم كل شيء. أضف قاعدة لتراها هنا.",
+  "everything else: allow": "كل ما عدا ذلك: سماح",
+  "everything else: block": "كل ما عدا ذلك: منع",
+  "Fix the errors on the Rules page first.": "أصلح الأخطاء في صفحة القواعد أولًا.",
+  "This policy is too large for the table. Use Test a connection instead.": "هذه السياسة أكبر من أن تُعرض في جدول. استخدم صفحة جرّب اتصالًا.",
+  "Add a rule first. Until then the default action decides everything.": "أضف قاعدة أولًا. حتى ذلك الحين يحكم القرار الافتراضي كل شيء.",
+  "From \\ To": "من \\ إلى",
+  "Allowed for every address in this row and column": "مسموح لكل عناوين هذا الصف والعمود",
+  "Allowed only for some of the addresses": "مسموح لبعض العناوين فقط",
+  "Blocked": "ممنوع",
+  "Allowed": "مسموح",
+  "solid": "متصل",
+  "every address may use it.": "كل العناوين تستطيع استخدامه.",
+  "dashed": "متقطع",
+  "only some of the addresses may, for example because another rule blocks part of the network.": "بعض العناوين فقط، مثلًا لأن قاعدة أخرى تمنع جزءًا من الشبكة.",
+  "Large policy: only the first rows and columns are shown.": "سياسة كبيرة: تظهر أول الصفوف والأعمدة فقط.",
+  "There is no file yet: the policy has errors. Fix them on the Rules page.": "لا يوجد ملف بعد: في السياسة أخطاء. أصلحها في صفحة القواعد.",
+  "Rule": "القاعدة",
+  "What you wrote": "ما كتبته",
+  "What Linux gets": "ما يصل إلى Linux",
+  "added by polc (stateful yes / log_default)": "أضافه البرنامج من نفسه",
+  "Try one:": "جرّب واحدًا:",
+  "No rule fits, so the default action decides.": "لا تنطبق أي قاعدة، فالقرار الافتراضي هو الذي يحكم.",
+  "Everything else": "كل ما عدا ذلك",
+  "The default action applies: allowed.": "يُطبَّق القرار الافتراضي: مسموح.",
+  "The default action applies: blocked.": "يُطبَّق القرار الافتراضي: ممنوع.",
+  "Fits. Allowed here, and the gate stops reading.": "تنطبق. سُمح به هنا، وتوقفت البوابة عن القراءة.",
+  "Fits. Blocked here, and the gate stops reading.": "تنطبق. مُنع هنا، وتوقفت البوابة عن القراءة.",
+  "Same result": "النتيجة نفسها",
+  "Now allowed": "صار مسموحًا",
+  "Now blocked": "صار ممنوعًا",
+  "Save rule": "حفظ القاعدة",
+  "Message type": "نوع الرسالة",
+  "Choose who, where to, and which service.": "اختر من، وإلى أين، وأي خدمة.",
+  "Fill in From, To and the service.": "املأ خانات من وإلى والخدمة.",
+  "The rule name starts with a letter and has no spaces.": "اسم القاعدة يبدأ بحرف إنجليزي ومن غير مسافات.",
+  "Port numbers": "أرقام المنافذ",
+  "One address (10.20.0.15) or a whole network (10.20.0.0/24). Separate several with commas.": "عنوان واحد (10.20.0.15) أو شبكة كاملة (10.20.0.0/24). افصل بين أكثر من عنوان بفاصلة.",
+  "One port (443) or a range (8000-8100). Separate several with commas.": "منفذ واحد (443) أو مدى (8000-8100). افصل بين أكثر من منفذ بفاصلة.",
+  "Use small letters, digits and _ only, starting with a letter.": "استخدم حروفًا إنجليزية صغيرة وأرقامًا و _ فقط، وابدأ بحرف.",
+  "Write at least one address.": "اكتب عنوانًا واحدًا على الأقل.",
+  "Write at least one port.": "اكتب منفذًا واحدًا على الأقل.",
+  "An address looks like 10.20.0.15 or 10.20.0.0/24.": "العنوان يُكتب هكذا: 10.20.0.15 أو 10.20.0.0/24.",
+  "A port looks like 443 or 8000-8100.": "المنفذ يُكتب هكذا: 443 أو 8000-8100.",
+  "Copied": "تم النسخ",
+  "The browser did not allow copying. Use Download nft.": "المتصفح لم يسمح بالنسخ. استخدم زر التنزيل.",
+  "Starting point updated": "تم تحديث نقطة البداية",
+  "Small shop": "محل صغير",
+  "Card terminals reach the payment server. One broken terminal is blocked. Contains one deliberate mistake for you to fix.": "ماكينات الدفع تصل إلى سيرفر الدفع، وماكينة معطلة ممنوعة. فيه خطأ مقصود لتصلحه.",
+  "Office with guest Wi-Fi": "مكتب فيه واي فاي للضيوف",
+  "Staff use the file server and printers. Guests get the internet and nothing inside.": "الموظفون يستخدمون سيرفر الملفات والطابعات. الضيوف لهم الإنترنت فقط.",
+  "Home with cameras": "بيت فيه كاميرات",
+  "Cameras can only talk to the recorder. The admin laptop can ping and manage them.": "الكاميرات تتحدث مع جهاز التسجيل فقط، ولابتوب المسؤول يديرها ويرسل لها ping.",
+  "Protect one server": "حماية سيرفر واحد",
+  "Rules for the machine itself: a public web site, and SSH only from the admin network.": "قواعد للجهاز نفسه: موقع مفتوح للجميع، و SSH من شبكة المسؤولين فقط.",
+  "IPv4 and IPv6 together": "‏IPv4 و IPv6 معًا",
+  "The same shop with both kinds of addresses, and time and name services over UDP.": "المحل نفسه بنوعي العناوين، مع خدمتي الوقت والأسماء عبر UDP.",
+  "Empty policy": "سياسة فارغة",
+  "Everything is blocked until you add a rule.": "كل شيء ممنوع حتى تضيف قاعدة.",
+  "These two protect different things: one is for traffic through this machine, the other for traffic to the machine itself. Compare two versions of the same policy.": "السياستان تحميان شيئين مختلفين: واحدة لما يمر عبر الجهاز، والأخرى لما يصل إلى الجهاز نفسه. قارن نسختين من السياسة نفسها.",
+  "No difference: both versions allow and block exactly the same traffic.": "لا فرق: النسختان تسمحان وتمنعان الشيء نفسه تمامًا.",
+  "port must be a number from 1 to 65535": "رقم المنفذ يجب أن يكون بين 1 و65535",
+  "Nothing changes: this rule never runs.": "لن يتغير شيء: هذه القاعدة لا تعمل أصلًا.",
+  "Nothing changes: an earlier rule already does the same.": "لن يتغير شيء: قاعدة قبلها تفعل الشيء نفسه.",
+  "Nothing changes: no rule uses this name.": "لن يتغير شيء: لا قاعدة تستخدم هذا الاسم.",
+  "Nothing changes: the rule has already expired.": "لن يتغير شيء: القاعدة انتهت مدتها.",
+  "Delete this unused line": "احذف هذا السطر غير المستخدم",
+  "Defines the well-known port for you.": "يعرّف لك المنفذ المشهور.",
+  "Name it my_policy": "سمِّها my_policy",
+  "Add direction forward": "أضف direction forward",
+  "Protect this machine itself": "احمِ هذا الجهاز نفسه",
+  "Block everything by default": "امنع كل شيء افتراضيًا",
+  "nobody can reach this machine by SSH (port 22), so you could lock yourself out of a remote machine": "لا أحد يستطيع الدخول إلى هذا الجهاز عبر SSH (منفذ 22)، فقد تقفل على نفسك جهازًا بعيدًا",
+  "policy has no rules; every connection gets the default action": "لا قواعد في السياسة، فكل اتصال يأخذ القرار الافتراضي",
+  "allowed": "مسموحًا",
+  "blocked": "ممنوعًا",
+  "by default": "بالقرار الافتراضي",
+  "allow": "سماح",
+  "block": "منع"
+ },
+ "patterns": [
+  [
+   "^1 error to fix\\. No firewall file is made until then\\.$",
+   "خطأ واحد يحتاج إصلاحًا. لن يُنشأ الملف قبل ذلك."
+  ],
+  [
+   "^(\\d+) errors to fix\\. No firewall file is made until then\\.$",
+   "عدد الأخطاء: $1. لن يُنشأ الملف قبل إصلاحها."
+  ],
+  [
+   "^It works, with 1 warning to look at\\.$",
+   "السياسة تعمل، وفيها تحذير واحد يستحق النظر."
+  ],
+  [
+   "^It works, with (\\d+) warnings to look at\\.$",
+   "السياسة تعمل، وعدد التحذيرات: $1."
+  ],
+  [
+   "^(\\d+) rules? checked\\. The firewall file matches this policy\\.$",
+   "عدد القواعد المفحوصة: $1. ملف الجدار الناري مطابق للسياسة."
+  ],
+  [
+   "^(\\d+) errors?$",
+   "أخطاء: $1"
+  ],
+  [
+   "^(\\d+) warnings?$",
+   "تحذيرات: $1"
+  ],
+  [
+   "^Line (\\d+)$",
+   "سطر $1"
+  ],
+  [
+   "^How to fix: (.*)$",
+   "طريقة الإصلاح: $1"
+  ],
+  [
+   "^(.*): done$",
+   "تم: {1}"
+  ],
+  [
+   "^Moved (\\S+)$",
+   "نُقلت $1"
+  ],
+  [
+   "^Deleted (\\S+)$",
+   "حُذف $1"
+  ],
+  [
+   "^Saved (\\S+)$",
+   "حُفظ $1"
+  ],
+  [
+   "^Added (\\S+)$",
+   "أُضيف $1"
+  ],
+  [
+   "^Opened (.*)$",
+   "فُتح $1"
+  ],
+  [
+   "^Started: (.*)$",
+   "بدأت: {1}"
+  ],
+  [
+   "^Never runs: (.*) decides first$",
+   "لا تعمل أبدًا: $1 تقرر قبلها"
+  ],
+  [
+   "^until (\\S+)$",
+   "حتى $1"
+  ],
+  [
+   "^after (.*)$",
+   "بعد $1"
+  ],
+  [
+   "^Still decides: (.*)$",
+   "ما زالت تقرر: $1"
+  ],
+  [
+   "^(Move up|Move down|Edit|Delete) (\\S+)$",
+   "{1} $2"
+  ],
+  [
+   "^Move (\\S+) above (\\S+)$",
+   "انقل $1 فوق $2"
+  ],
+  [
+   "^(\\S+) will then decide its own traffic\\. This changes what is allowed\\.$",
+   "ستقرر $1 بنفسها ما يخصها. هذا يغيّر ما هو مسموح."
+  ],
+  [
+   "^Adds the line: (.*)$",
+   "يضيف السطر: $1"
+  ],
+  [
+   "^Add (.*)$",
+   "أضف $1"
+  ],
+  [
+   "^Change (.*) to (.*)$",
+   "غيّر $1 إلى $2"
+  ],
+  [
+   "^Line (\\d+): (.*) becomes (.*)\\.$",
+   "سطر $1: $2 تصبح $3."
+  ],
+  [
+   "^(\\d+) more rules, then the default$",
+   "$1 قواعد أخرى ثم القرار الافتراضي"
+  ],
+  [
+   "^Rule (\\S+) is the first one that fits\\.(?: Port forward (\\S+) first sent it to (\\S+), port (\\d+)\\.)?$",
+   "القاعدة $1 هي أول قاعدة تنطبق."
+  ],
+  [
+   "^Would also fit, but (\\S+) already decided\\.$",
+   "كانت ستنطبق أيضًا، لكن $1 قررت قبلها."
+  ],
+  [
+   "^Doesn't fit: (.*)\\.$",
+   "لا تنطبق: $1."
+  ],
+  [
+   "^source (\\S+) not in (.*)$",
+   "المصدر $1 ليس ضمن $2"
+  ],
+  [
+   "^destination (\\S+) not in (.*)$",
+   "الوجهة $1 ليست ضمن $2"
+  ],
+  [
+   "^port (\\d+) not in (.*)$",
+   "المنفذ $1 ليس ضمن $2"
+  ],
+  [
+   "^ICMP type (\\d+) not in (.*)$",
+   "نوع ICMP $1 ليس ضمن $2"
+  ],
+  [
+   "^protocol (\\S+) is not (\\S+)$",
+   "البروتوكول $1 وليس $2"
+  ],
+  [
+   "^(IPv[46]) is not compiled for this rule \\((.*) only\\)$",
+   "هذه القاعدة لا تشمل $1 (فقط $2)"
+  ],
+  [
+   "^rule (\\S+) can never run because (.*) already covers it with the same action$",
+   "القاعدة $1 لا تعمل أبدًا لأن $2 تغطيها وبالقرار نفسه"
+  ],
+  [
+   "^rule (\\S+) can never run because (.*) decides all of its traffic first \\(with the opposite action\\)$",
+   "القاعدة $1 لا تعمل أبدًا لأن $2 تقرر كل ما يخصها قبلها، وبقرار عكسي"
+  ],
+  [
+   "^('[^']+') is defined but never used$",
+   "الاسم $1 معرَّف ولا يستخدمه أحد"
+  ],
+  [
+   "^('[^']+') is used here, but no network has that name$",
+   "الاسم $1 مستخدم هنا، ولا توجد شبكة بهذا الاسم"
+  ],
+  [
+   "^('[^']+') is used here, but no service has that name$",
+   "الاسم $1 مستخدم هنا، ولا توجد خدمة بهذا الاسم"
+  ],
+  [
+   "^('[^']+') is one machine's address written as a whole network$",
+   "العنوان $1 لجهاز واحد لكنه مكتوب كأنه شبكة كاملة"
+  ],
+  [
+   "^('[^']+') is not an action: use allow or deny$",
+   "الكلمة $1 ليست قرارًا: استخدم allow أو deny"
+  ],
+  [
+   "^missing `(.*)`.*$",
+   "السطر الناقص: $1"
+  ],
+  [
+   "^Edit (\\S+)$",
+   "تعديل $1"
+  ],
+  [
+   "^(Allow|Block) (.*) to reach (.*) using (.*)\\.$",
+   "{1}: من $2 إلى $3 عبر $4."
+  ],
+  [
+   "^There is already a rule called (\\S+)\\.$",
+   "توجد قاعدة باسم $1 بالفعل."
+  ],
+  [
+   "^The name (\\S+) is already used\\.$",
+   "الاسم $1 مستخدم بالفعل."
+  ],
+  [
+   "^(.*) and (\\d+) more$",
+   "$1 و$2 غيرها"
+  ],
+  [
+   "^(\\d+) changes? in what is allowed or blocked\\. (\\d+) changes? only in which rule decides\\.$",
+   "تغييرات فيما هو مسموح أو ممنوع: $1. تغييرات في القاعدة التي تقرر فقط: $2."
+  ],
+  [
+   "^(.*) \\(was (allowed|blocked) (by .*), now (allowed|blocked) (by .*)\\)\\. Example: (.*)$",
+   "$1 (كان {2} {3}، وصار {4} {5}). مثال: $6"
+  ],
+  [
+   "^(.*) is still (allowed|blocked), now by (\\S+) instead of (\\S+)\\.$",
+   "$1 ما زال {2}، لكن تقرره $3 بدل $4."
+  ],
+  [
+   "^by (\\S+)$",
+   "بالقاعدة $1"
+  ],
+  [
+   "^not a valid connection: (.*)$",
+   "هذا ليس اتصالًا صحيحًا: $1"
+  ],
+  [
+   "^The (old|new) version has errors: (.*)$",
+   "في إحدى النسختين أخطاء: $2"
+  ],
+  [
+   "^Drawing of .*$",
+   "رسم القواعد. القائمة تحته تقول الشيء نفسه بالكلمات."
+  ]
+ ],
+ "codes": {
+  "E001": "كلمة أو قيمة غير متوقعة في هذا السطر",
+  "E002": "السطر ناقص أو ترتيب كلماته غير صحيح",
+  "E003": "الاسم معرَّف أكثر من مرة",
+  "E004": "اسم مستخدم في غير مكانه أو غير معرَّف",
+  "E005": "عنوان غير صحيح",
+  "E006": "عنوان جهاز واحد مكتوب كأنه شبكة كاملة",
+  "E007": "رقم منفذ غير صحيح",
+  "E008": "هذه الخاصية غير مدعومة",
+  "E009": "سطر أساسي ناقص",
+  "E010": "اسم قاعدة مكرر",
+  "E011": "اسم غير مقبول",
+  "E012": "تاريخ غير صحيح",
+  "E013": "المصدر والوجهة من نوعي عناوين مختلفين، فلا يمكن أن تنطبق القاعدة",
+  "E014": "‏ICMP يستخدم type، و TCP و UDP يستخدمان port",
+  "E015": "نوع ICMP غير معروف",
+  "E016": "خطأ في قاعدة ترجمة العناوين (NAT)",
+  "E017": "تحويل المنفذ نفسه مكتوب مرتين",
+  "E018": "هذه الكلمة لا تناسب اتجاه السياسة",
+  "E900": "المراجعة الذاتية وجدت أن الملف لا يطابق السياسة، فلم يُنشأ ملف",
+  "W101": "قاعدة لا تعمل أبدًا",
+  "W102": "قاعدة لا تعمل أبدًا، وقرارها عكس التي قبلها",
+  "W103": "اسم غير مستخدم",
+  "W104": "لا قواعد في السياسة",
+  "W105": "قاعدة انتهت مدتها، وليست في الملف",
+  "W401": "تحويل منفذ لا يصل إليه أحد",
+  "W402": "لا أحد يستطيع الدخول إلى هذا الجهاز عبر SSH"
+ }
+}

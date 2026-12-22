@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/nftables-policy-compiler/.venv/bin/python
+rootdir: /home/user/nftables-policy-compiler
+configfile: pytest.ini
+collecting ... collected 6 items
+
+tests/hard/test_aerleon_diff.py::test_aerleon_and_polc_agree_in_the_kernel PASSED [ 16%]
+tests/hard/test_apply_kill.py::test_killed_apply_restores_previous_rules FAILED [ 33%]
+tests/hard/test_fuzz.py::test_fuzz_no_partial_output_clear_errors PASSED [ 50%]
+tests/hard/test_kernel_truth.py::test_kernel_fate_matches_policy[4] PASSED [ 66%]
+tests/hard/test_kernel_truth.py::test_kernel_fate_matches_policy[6] SKIPPED [ 83%]
+tests/hard/test_z3_judge.py::test_z3_judges_random_policies PASSED       [100%]
+
+=================================== FAILURES ===================================
+__________________ test_killed_apply_restores_previous_rules ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-17/test_killed_apply_restores_pre0')
+
+    def test_killed_apply_restores_previous_rules(tmp_path):
+        a, b = tmp_path / "a.pol", tmp_path / "b.pol"
+        a.write_text(_policy(3)); b.write_text(_policy(1500))
+        n = env_int("POLC_HARD_KILL_N", 20)
+        p = subprocess.run(["unshare", "-n", sys.executable, str(ROOT / "tests/hard/apply_kill_helper.py"), str(a), str(b),
+                            str(n), str(tmp_path / "state")], capture_output=True, text=True, cwd=ROOT, timeout=1800)
+        rows = [json.loads(x) for x in p.stdout.splitlines() if x.startswith("{")]
+        points = [x for x in rows if "k" in x]
+        bad = [x for x in points if not x["restored"] or x["pending_left"]]
+        write_result("apply_kill", {"apply_seconds": rows[0].get("apply_seconds") if rows else None,
+                                    "kill_points": len(points), "killed_mid_run": sum(x["killed"] for x in points),
+                                    "restored": sum(1 for x in points if x["restored"] and not x["pending_left"]),
+                                    "failures": bad, "helper_rc": p.returncode, "stderr": p.stderr[-2000:]})
+        assert p.returncode == 0 and len(points) == n, p.stderr[-2000:]
+>       assert not bad, bad
+E       AssertionError: [{'k': 12, 'delay': 0.951, 'killed': True, 'restored': False, ...}, {'k': 13, 'delay': 1.027, 'killed': True, 'restored': False, ...}, {'k': 14, 'delay': 1.103, 'killed': True, 'restored': False, ...}, {'k': 15, 'delay': 1.179, 'killed': True, 'restored': False, ...}, {'k': 16, 'delay': 1.255, 'killed': True, 'restored': False, ...}, {'k': 17, 'delay': 1.331, 'killed': True, 'restored': False, ...}, ...]
+E       assert not [{'k': 12, 'delay': 0.951, 'killed': True, 'restored': False, ...}, {'k': 13, 'delay': 1.027, 'killed': True, 'restored': False, ...}, {'k': 14, 'delay': 1.103, 'killed': True, 'restored': False, ...}, {'k': 15, 'delay': 1.179, 'killed': True, 'restored': False, ...}, {'k': 16, 'delay': 1.255, 'killed': True, 'restored': False, ...}, {'k': 17, 'delay': 1.331, 'killed': True, 'restored': False, ...}, ...]
+
+tests/hard/test_apply_kill.py:34: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/hard/test_kernel_truth.py:41: UNVERIFIED here: this kernel has no IPv6; run under tools/vmkernel.sh
+============= 1 failed, 4 passed, 1 skipped in 1043.32s (0:17:23) ==============

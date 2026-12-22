@@ -1,0 +1,16 @@
+evidence_id: ev_dfe0c574e47ba44e327bc95fb9038bc4b95902e41f540e916424b0ca4bf5816c
+command: /bin/sh -c unshare -m -n --propagation private /home/user/work/upstream/zones/firewalld/run.sh /home/user/work/upstream/zones/firewalld/firewalld.nft; unshare -n nft -c -f upstream/zones/firewalld/firewalld.nft; echo nft_check_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+firewalld 2.1.1 state=running
+reload exit=0
+rich rules in policy: 10
+dumped 602 lines; R450-like rule present: 1
+nft_check_exit=0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

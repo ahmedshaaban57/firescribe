@@ -1,0 +1,18 @@
+header {
+  comment:: "Same scenario as polc examples/pos_payments.pol"
+  target:: nftables mixed output
+}
+term R100-deny-quarantined {
+  comment:: "Quarantined registers are blocked first"
+  source-address:: QUARANTINED_POS
+  protocol:: tcp
+  action:: deny
+}
+term R200-allow-pos-https {
+  comment:: "POS devices may reach the payment service over HTTPS"
+  source-address:: POS_DEVICES
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: accept
+}

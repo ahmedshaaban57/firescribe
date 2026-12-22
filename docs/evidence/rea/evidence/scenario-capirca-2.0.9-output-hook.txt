@@ -1,0 +1,19 @@
+evidence_id: ev_0e2e011f17a60dd6109cc8eab634975e83f8323f1da7e9444b7795fb8681aac6
+command: /bin/sh -c /home/user/polc/.venv/bin/python /home/user/polc/tools/nftprobe.py out-capirca-209/pos_output.nft 10.20.0.15,10.50.1.10,443 10.20.0.15,10.50.1.10,80 10.20.0.15,10.50.1.10,22 10.20.0.15,8.8.8.8,443 10.20.0.127,10.50.1.10,443 10.20.0.128,10.50.1.10,443 10.20.0.200,10.50.1.10,443 10.20.1.0,10.50.1.10,443
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+tcp 10.20.0.15 -> 10.50.1.10:443 => allow
+tcp 10.20.0.15 -> 10.50.1.10:80 => allow
+tcp 10.20.0.15 -> 10.50.1.10:22 => allow
+tcp 10.20.0.15 -> 8.8.8.8:443 => deny
+tcp 10.20.0.127 -> 10.50.1.10:443 => allow
+tcp 10.20.0.128 -> 10.50.1.10:443 => deny
+tcp 10.20.0.200 -> 10.50.1.10:443 => deny
+tcp 10.20.1.0 -> 10.50.1.10:443 => deny
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

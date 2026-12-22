@@ -1,0 +1,17 @@
+evidence_id: ev_0788a23e9d13bb4f73ee8f6a24adf76e5af6006d919cf5089da17f35ab209419
+command: /bin/sh -c rm -rf out209s && mkdir out209s && /home/user/polc/.venv/bin/aclgen --base_directory=policies --definitions_directory=def --policy_file=policies/pol/shadow.pol --logtostderr=false --output_directory=out209s --shade_check > shade.log 2>&1; echo aclgen_exit=$?; grep -v '^I1212' shade.log; echo files_written: $(ls out209s | wc -l)
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+W1212 01:36:02.656666 140019467142976 aclgen.py:217] shading errors for policies/pol/shadow.pol:
+  R110-allow-register7 is shaded by R100-allow-pos-https.
+  R120-deny-register7 is shaded by R100-allow-pos-https.
+  R120-deny-register7 is shaded by R110-allow-register7.
+files_written: 0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

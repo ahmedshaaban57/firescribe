@@ -1,0 +1,20 @@
+evidence_id: ev_4874394d4e4cf39a34e73cd09058fe2dfb59523a8cafffb48a2e3ba9d0a35fa2
+command: /bin/sh -c /home/user/polc/.venv/bin/python /home/user/polc/tools/refenv_forward.py /home/user/polc/examples/pos_payments.pol --probe 10.20.0.15,10.50.1.10,443 --probe 10.20.0.15,10.50.1.10,80 --probe 10.20.0.15,10.50.1.10,22 --probe 10.20.0.15,8.8.8.8,443 --probe 10.20.0.127,10.50.1.10,443 --probe 10.20.0.128,10.50.1.10,443 --probe 10.20.0.200,10.50.1.10,443 --probe 10.20.1.0,10.50.1.10,443 --raw-nft out-aerleon/pos_forward.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R200     observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:80    predicted deny  by default  observed deny  by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:22    predicted deny  by default  observed deny  by n/a
+OK   tcp      10.20.0.15 ->         8.8.8.8:443   predicted deny  by default  observed deny  by n/a
+OK   tcp     10.20.0.127 ->      10.50.1.10:443   predicted allow by R200     observed allow by n/a
+OK   tcp     10.20.0.128 ->      10.50.1.10:443   predicted deny  by R100     observed deny  by n/a
+OK   tcp     10.20.0.200 ->      10.50.1.10:443   predicted deny  by R100     observed deny  by n/a
+OK   tcp       10.20.1.0 ->      10.50.1.10:443   predicted deny  by default  observed deny  by n/a
+refenv_forward: 8 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset out-aerleon/pos_forward.nft vs intended policy)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

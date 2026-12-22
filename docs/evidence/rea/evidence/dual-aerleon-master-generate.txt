@@ -1,0 +1,18 @@
+evidence_id: ev_c097445544d4790092baf405afbdea860b8a983c03db2908e02661c169f34867
+command: /bin/sh -c rm -rf out-aerleon-master && mkdir out-aerleon-master && PYTHONPATH=/home/user/polc/upstream/aerleon/master-pkg /home/user/polc/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-aerleon-master > gen-aerleon-master.log 2>&1; echo aclgen_exit=$?; PYTHONPATH=/home/user/polc/upstream/aerleon/master-pkg /home/user/polc/.venv/bin/python -c 'import aerleon.lib.nftables as m; print("module:", m.__file__)'; grep -n 'ip6 saddr.*ip protocol' out-aerleon-master/dual_forward.nft; unshare -n nft -c -f out-aerleon-master/dual_forward.nft; echo nft_check_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+module: /home/user/polc/upstream/aerleon/master-pkg/aerleon/lib/nftables.py
+5:        ip6 saddr fd00:20:0:0:8000::/65 ip protocol tcp drop
+out-aerleon-master/dual_forward.nft:5:41-51: Error: conflicting protocols specified: ip6 vs. ip
+        ip6 saddr fd00:20:0:0:8000::/65 ip protocol tcp drop
+                                        ^^^^^^^^^^^
+nft_check_exit=1
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

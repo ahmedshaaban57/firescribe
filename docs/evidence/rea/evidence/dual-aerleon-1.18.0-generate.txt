@@ -1,0 +1,45 @@
+evidence_id: ev_293ffb52b28201569d7dfbb2c97996374f954787b278e170a967c43aad86a19d
+command: /bin/sh -c rm -rf out-aerleon && mkdir out-aerleon && /home/user/polc/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-aerleon > gen-aerleon.log 2>&1; echo aclgen_exit=$?; grep -ci 'warn' gen-aerleon.log | sed 's/^/warning_lines=/'; cat out-aerleon/dual_forward.nft; unshare -n nft -c -f out-aerleon/dual_forward.nft; echo nft_check_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+warning_lines=0
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        ip saddr 10.20.0.128/25 ip protocol tcp drop
+        ip saddr 10.20.0.128/25 meta l4proto tcp drop
+        ip6 saddr fd00:20:0:0:8000::/65 ip protocol tcp drop
+        ip6 saddr fd00:20:0:0:8000::/65 meta l4proto tcp drop
+    }
+    chain R200-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10/128 tcp dport 443 ct state new accept
+        ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10/128 tcp dport 443 ct state new accept
+    }
+    chain R400-allow-pos-printer {
+        comment "printer is IPv4-only"
+        ip saddr 10.20.0.0/24 ip daddr 10.20.0.40/32 tcp dport 631 ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.20.0.40/32 tcp dport 631 ct state new accept
+    }
+    chain root0 {
+        comment "Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)"
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+        jump R400-allow-pos-printer
+    }
+}
+
+out-aerleon/dual_forward.nft:5:41-51: Error: conflicting protocols specified: ip6 vs. ip
+        ip6 saddr fd00:20:0:0:8000::/65 ip protocol tcp drop
+                                        ^^^^^^^^^^^
+nft_check_exit=1
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

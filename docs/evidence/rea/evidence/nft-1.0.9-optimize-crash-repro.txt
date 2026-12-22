@@ -1,0 +1,17 @@
+evidence_id: ev_657a386138861f4936c90a5b312cb6b4a6d78bec3677372fb4df0df130a1ffcd
+command: /bin/sh -c unshare -n nft -c -o -f tests/fixtures/nft_o_crash.nft; echo nft_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+Merging:
+tests/fixtures/nft_o_crash.nft:4:3-31: 		ct state invalid counter drop
+tests/fixtures/nft_o_crash.nft:5:3-45: 		ct state established,related counter accept
+into:
+	ct state vmap { invalid counter : drop, established counter Segmentation fault
+nft_exit=139
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

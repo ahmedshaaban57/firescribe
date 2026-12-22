@@ -1,0 +1,172 @@
+table inet fw4
+flush table inet fw4
+
+table inet fw4 {
+	#
+	# Defines
+	#
+
+	define pos_devices = { "gw-c" }
+	define pos_subnets = {  }
+
+	define srv_devices = { "gw-s" }
+	define srv_subnets = {  }
+
+
+	#
+	# User includes
+	#
+
+	include "/etc/nftables.d/*.nft"
+
+
+	#
+	# Filter rules
+	#
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+
+		iif "lo" accept comment "!fw4: Accept traffic from loopback"
+
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle inbound flows"
+		iifname "gw-c" jump input_pos comment "!fw4: Handle pos IPv4/IPv6 input traffic"
+		iifname "gw-s" jump input_srv comment "!fw4: Handle srv IPv4/IPv6 input traffic"
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle forwarded flows"
+		iifname "gw-c" jump forward_pos comment "!fw4: Handle pos IPv4/IPv6 forward traffic"
+		iifname "gw-s" jump forward_srv comment "!fw4: Handle srv IPv4/IPv6 forward traffic"
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+
+		oif "lo" accept comment "!fw4: Accept traffic towards loopback"
+
+		ct state vmap { established : accept, related : accept } comment "!fw4: Handle outbound flows"
+		oifname "gw-c" jump output_pos comment "!fw4: Handle pos IPv4/IPv6 output traffic"
+		oifname "gw-s" jump output_srv comment "!fw4: Handle srv IPv4/IPv6 output traffic"
+	}
+
+	chain prerouting {
+		type filter hook prerouting priority filter; policy accept;
+	}
+
+	chain handle_reject {
+		meta l4proto tcp reject with tcp reset comment "!fw4: Reject TCP traffic"
+		reject with icmpx type port-unreachable comment "!fw4: Reject any other traffic"
+	}
+
+	chain input_pos {
+		jump accept_from_pos
+	}
+
+	chain output_pos {
+		jump accept_to_pos
+	}
+
+	chain forward_pos {
+		meta l4proto tcp ip saddr 10.20.0.128/25 counter jump drop_to_srv comment "!fw4: R100 quarantined"
+		meta l4proto tcp ip6 saddr fd00:20:0:0:8000::/65 counter jump drop_to_srv comment "!fw4: R100 quarantined"
+		meta l4proto udp ip saddr 10.20.0.128/25 counter jump drop_to_srv comment "!fw4: R100 quarantined"
+		meta l4proto udp ip6 saddr fd00:20:0:0:8000::/65 counter jump drop_to_srv comment "!fw4: R100 quarantined"
+		ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 tcp dport 443 counter jump accept_to_srv comment "!fw4: R200 pos https"
+		ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10 tcp dport 443 counter jump accept_to_srv comment "!fw4: R200 pos https"
+		ip saddr 10.20.0.0/24 ip daddr 10.30.0.53 udp dport { 53, 123 } counter jump accept_to_srv comment "!fw4: R300 dns ntp"
+		ip6 saddr fd00:20::/64 ip6 daddr fd00:30::53 udp dport { 53, 123 } counter jump accept_to_srv comment "!fw4: R300 dns ntp"
+		ip saddr 10.20.0.0/24 ip daddr 10.20.0.40 tcp dport 631 counter jump accept_to_srv comment "!fw4: R400 printer v4 only"
+		ip saddr 10.20.0.200 ip daddr 10.50.1.10 tcp dport 443 counter jump drop_to_srv comment "!fw4: R450 dead"
+		jump drop_to_pos
+	}
+
+	chain accept_from_pos {
+		iifname "gw-c" counter accept comment "!fw4: accept pos IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_pos {
+		oifname "gw-c" counter accept comment "!fw4: accept pos IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_pos {
+		oifname "gw-c" counter drop comment "!fw4: drop pos IPv4/IPv6 traffic"
+	}
+
+	chain input_srv {
+		jump accept_from_srv
+	}
+
+	chain output_srv {
+		jump accept_to_srv
+	}
+
+	chain forward_srv {
+		jump drop_to_srv
+	}
+
+	chain accept_from_srv {
+		iifname "gw-s" counter accept comment "!fw4: accept srv IPv4/IPv6 traffic"
+	}
+
+	chain accept_to_srv {
+		oifname "gw-s" counter accept comment "!fw4: accept srv IPv4/IPv6 traffic"
+	}
+
+	chain drop_to_srv {
+		oifname "gw-s" counter drop comment "!fw4: drop srv IPv4/IPv6 traffic"
+	}
+
+
+	#
+	# NAT rules
+	#
+
+	chain dstnat {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain srcnat {
+		type nat hook postrouting priority srcnat; policy accept;
+	}
+
+
+	#
+	# Raw rules (notrack)
+	#
+
+	chain raw_prerouting {
+		type filter hook prerouting priority raw; policy accept;
+	}
+
+	chain raw_output {
+		type filter hook output priority raw; policy accept;
+	}
+
+
+	#
+	# Mangle rules
+	#
+
+	chain mangle_prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+	}
+
+	chain mangle_postrouting {
+		type filter hook postrouting priority mangle; policy accept;
+	}
+
+	chain mangle_input {
+		type filter hook input priority mangle; policy accept;
+	}
+
+	chain mangle_output {
+		type route hook output priority mangle; policy accept;
+	}
+
+	chain mangle_forward {
+		type filter hook forward priority mangle; policy accept;
+	}
+}

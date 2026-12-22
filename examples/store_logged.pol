@@ -1,0 +1,25 @@
+# Store gateway with logging: quarantined devices and anything the policy does not allow are logged.
+# Logs go to nflog group 7 (read them with ulogd2, or `tcpdump -i nflog:7`); without `log_group`
+# they go to the kernel log (dmesg / journalctl -k) with the prefix "polc:<ID> <verdict> ".
+# A `log` changes nothing about the decision: tests check the same probes with and without it.
+
+policy    store_logged
+direction forward
+default   deny
+stateful  yes
+log_default yes
+log_group 7
+
+net pos_devices     = 10.20.0.0/24
+net quarantined_pos = 10.20.0.128/25
+net payment_svc     = 10.50.1.10
+net store_infra     = 10.30.0.53
+
+port https = 443
+port dns   = 53
+
+rule R100 deny  tcp from quarantined_pos to any         port any   log
+rule R101 deny  udp from quarantined_pos to any         port any   log
+rule R200 allow tcp from pos_devices     to payment_svc port https
+rule R300 allow udp from pos_devices     to store_infra port dns
+rule R900 allow tcp from pos_devices     to store_infra port 22   log expires 2027-01-31   # vendor SSH, audited

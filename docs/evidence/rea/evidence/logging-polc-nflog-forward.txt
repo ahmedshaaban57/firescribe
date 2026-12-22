@@ -1,0 +1,15 @@
+evidence_id: ev_2544ab5a2be638e33fb92fb15197df9aae31295c87fd1d3d5d1b72ba5148f3f2
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py examples/store_logged.pol --today 2026-12-14 2>&1 | grep -v '^OK'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+refenv_forward: nflog group 7: expected at least {'polc:R100 drop': 44, 'polc:R101 drop': 44, 'polc:R900 accept': 1, 'polc:default drop': 144}, captured {'polc:R100 drop': 44, 'polc:R101 drop': 44, 'polc:R900 accept': 1, 'polc:default drop': 144}: OK
+refenv_forward: 235 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, unmodified polc ruleset)
+refenv_forward: UNVERIFIED 5 IPv6 probe(s) skipped: this kernel has no IPv6 support
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.
+[process] Ownership of unrelated process 8744 could not be verified; it was left untouched: ESRCH: no such process, open '/proc/8744/environ'

@@ -1,0 +1,24 @@
+# Store gateway with ICMP: the monitoring host may ping the POS VLAN and the payment API,
+# and POS devices may ping store infrastructure. Everything else, ICMP included, is denied.
+# Return traffic (echo-reply) and ICMP errors about allowed connections (destination-
+# unreachable, time-exceeded, IPv6 packet-too-big) pass as ct state `related`.
+
+policy    store_icmp
+direction forward
+default   deny
+stateful  yes
+family    dual
+
+net pos_devices  = 10.20.0.0/24, fd00:20::/64
+net payment_svc  = 10.50.1.10, fd00:50:1::10
+net store_infra  = 10.30.0.53, fd00:30::53
+net monitoring   = 10.40.0.5, fd00:40::5
+net quarantined  = 10.20.0.128/25
+
+port https = 443
+
+rule R100 deny  icmp from quarantined to any         type any
+rule R200 allow tcp  from pos_devices to payment_svc port https
+rule R300 allow icmp from monitoring  to pos_devices, payment_svc type echo-request
+rule R310 allow icmp from pos_devices to store_infra type echo-request
+rule R320 deny  icmp from pos_devices to store_infra type echo-request   # dead: R310 decides first

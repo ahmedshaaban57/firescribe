@@ -1,0 +1,20 @@
+evidence_id: ev_d62bb90b8d6da90d089fe8ccb763123792be5d2252eefc321440e6bf2270d1d7
+command: /bin/sh -c python3 -m polc compile tests/fixtures/shadowed.pol -o out/shadowed.nft 2>/dev/null; unshare -n nft -c -o -f out/shadowed.nft; echo nft_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+Merging:
+out/shadowed.nft:29:3-107: 		meta nfproto ipv4 ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 meta l4proto tcp tcp dport 443 counter accept comment "polc:R100 shadowed.pol:11"
+out/shadowed.nft:32:3-104: 		meta nfproto ipv4 ip saddr 10.20.0.7 ip daddr 10.50.1.10 meta l4proto tcp tcp dport 443 counter accept comment "polc:R110 shadowed.pol:13"
+out/shadowed.nft:35:3-102: 		meta nfproto ipv4 ip saddr 10.20.0.7 ip daddr 10.50.1.10 meta l4proto tcp tcp dport 443 counter drop comment "polc:R120 shadowed.pol:15"
+into:
+	meta nfproto . ip saddr . ip daddr . meta l4proto . tcp dport vmap { ipv4 . 10.20.0.0/24 . 10.50.1.10 . tcp . 443 counter : accept, ipv4 . 10.20.0.7 . 10.50.1.10 . tcp . 443 counter : accept, ipv4 . 10.20.0.7 . 10.50.1.10 . tcp . 443 counter : drop }
+internal:0:0-0: Error: Could not process rule: File exists
+
+nft_exit=1
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

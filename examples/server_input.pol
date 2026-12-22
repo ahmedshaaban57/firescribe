@@ -1,0 +1,16 @@
+# Protect one Linux server: the web site is public, SSH and ping are for the admins only.
+policy    server
+direction input                 # traffic to this machine itself
+default   deny
+stateful  yes
+family    dual
+
+net admins    = 10.40.0.0/24, fd00:40::/64
+net blocked   = 10.40.0.66
+port web      = 80, 443
+port ssh      = 22
+
+rule R10 deny  tcp  from blocked to self port any
+rule R20 allow tcp  from admins  to self port ssh
+rule R30 allow icmp from admins  to self type echo-request
+rule R40 allow tcp  from any     to self port web

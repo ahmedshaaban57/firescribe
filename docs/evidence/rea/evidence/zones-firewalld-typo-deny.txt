@@ -1,0 +1,19 @@
+evidence_id: ev_7520c1fbbe32f45d218f89e2b572c0eb85b7f7ba43cf1e14aba5cea346ae62f4
+command: /bin/sh -c unshare -m -n --propagation private /home/user/work/upstream/zones/firewalld/run.sh /home/user/work/upstream/zones/firewalld/firewalld-typo.nft typo; /home/user/work/.venv/bin/python tools/refenv_forward.py examples/store_zones.pol --probe 10.20.0.200,10.50.1.10,443 --probe 10.20.0.15,10.50.1.10,443 --raw-nft upstream/zones/firewalld/firewalld-typo.nft
+exit: {'code': 1, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+firewalld 2.1.1 state=running
+firewall-cmd --permanent --policy=pos-srv --add-rich-rule=rule priority=-100 family=ipv4 source address=10.20.0.128/2S drop -> exit 105: Error: INVALID_ADDR: 10.20.0.128/2S
+reload exit=0
+rich rules in policy: 9
+dumped 601 lines; R450-like rule present: 1
+DIFF tcp     10.20.0.200 ->      10.50.1.10:443   predicted deny  by R100     observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R200     observed allow by n/a
+refenv_forward: 2 probes routed through the gateway, 1 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset upstream/zones/firewalld/firewalld-typo.nft vs intended policy)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

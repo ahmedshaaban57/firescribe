@@ -1,0 +1,21 @@
+evidence_id: ev_bc39b280fcb6bc4daa80996c34776c165039bc5fb4d60b64eaefa90e9354103e
+command: /bin/sh -c unshare -n /home/user/polc/upstream/zones/foomuuri-tryreload/run.sh a
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+start success
+v1 loaded: 4941ca9ed885
+start success
+You have 5 seconds to accept the changes.
+Can you establish NEW connections (yes/no)? 
+Timeout
+Warning: Revert to old config
+try_reload_exit=2
+9100 rules after: 0
+now: 4941ca9ed885
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

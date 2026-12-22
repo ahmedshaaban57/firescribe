@@ -1,0 +1,4591 @@
+{
+ "policy": "examples/store_dualstack.pol",
+ "hook": "forward",
+ "nft": "nftables v1.0.9 (Old Doc Yak #3)",
+ "probes": [
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "0.0.0.1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "2001:db8:1::1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "0.0.0.1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "2001:db8:1::1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.50.1.10",
+   "dport": 443,
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "polc": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "peer": [
+    "10.20.0.0",
+    "10.20.0.0"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::10",
+   "dport": 443,
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "polc": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "peer": [
+    "fd00:20::",
+    "fd00:20::"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.53",
+   "dport": 53,
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "polc": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "peer": [
+    "10.20.0.0",
+    "10.20.0.0"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.53",
+   "dport": 123,
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "polc": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "peer": [
+    "10.20.0.0",
+    "10.20.0.0"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::53",
+   "dport": 53,
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "polc": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "peer": [
+    "fd00:20::",
+    "fd00:20::"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::53",
+   "dport": 123,
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "polc": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "peer": [
+    "fd00:20::",
+    "fd00:20::"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.53",
+   "dport": 53,
+   "predicted": [
+    "allow",
+    "R310"
+   ],
+   "polc": [
+    "allow",
+    "R310"
+   ],
+   "observed": [
+    "allow",
+    "R310"
+   ],
+   "peer": [
+    "10.20.0.0",
+    "10.20.0.0"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::53",
+   "dport": 53,
+   "predicted": [
+    "allow",
+    "R310"
+   ],
+   "polc": [
+    "allow",
+    "R310"
+   ],
+   "observed": [
+    "allow",
+    "R310"
+   ],
+   "peer": [
+    "fd00:20::",
+    "fd00:20::"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.20.0.40",
+   "dport": 631,
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "polc": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "peer": [
+    "10.20.0.0",
+    "10.20.0.0"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "0.0.0.1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "2001:db8:1::1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "2001:db8:1::1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "2001:db8:1::1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.20.0.39",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.20.0.40",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.20.0.41",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.30.0.52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.30.0.53",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.50.1.9",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.50.1.10",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "10.50.1.11",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.19.255.255",
+   "dst": "198.51.100.1",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.20.0.40",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.20.0.41",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.52",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.53",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.54",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.50.1.10",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "10.50.1.11",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.0",
+   "dst": "198.51.100.1",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.20.0.39",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.20.0.41",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.30.0.52",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.30.0.53",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.30.0.54",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.50.1.9",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "10.50.1.11",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.127",
+   "dst": "198.51.100.1",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.20.0.39",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.20.0.40",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.30.0.52",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.30.0.53",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.30.0.54",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.50.1.9",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "10.50.1.10",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.128",
+   "dst": "198.51.100.1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.39",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.40",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.41",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.30.0.53",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.30.0.54",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.50.1.9",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "10.50.1.10",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.191",
+   "dst": "198.51.100.1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.20.0.39",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.20.0.40",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.20.0.41",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.30.0.52",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.30.0.54",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.9",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.10",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.11",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.20.0.39",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.20.0.40",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.20.0.41",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.30.0.52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.30.0.53",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.50.1.9",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.50.1.10",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "10.50.1.11",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "10.20.1.0",
+   "dst": "198.51.100.1",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.20.0.40",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.20.0.41",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.52",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.53",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.54",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.50.1.10",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "10.50.1.11",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "192.0.2.1",
+   "dst": "198.51.100.1",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.20.0.39",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.20.0.41",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.30.0.52",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.30.0.53",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.30.0.54",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.50.1.9",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "10.50.1.11",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.19.255.255",
+   "dst": "198.51.100.1",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.20.0.39",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.20.0.40",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.52",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.53",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.30.0.54",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.50.1.9",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "10.50.1.11",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.0",
+   "dst": "198.51.100.1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.20.0.39",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.20.0.40",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.20.0.41",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.30.0.53",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.30.0.54",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.50.1.9",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "10.50.1.10",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.127",
+   "dst": "198.51.100.1",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.20.0.39",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.20.0.40",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.20.0.41",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.30.0.52",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.30.0.54",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.50.1.9",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.50.1.10",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.128",
+   "dst": "10.50.1.11",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.39",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.40",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.20.0.41",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.30.0.52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.30.0.53",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.50.1.9",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.50.1.10",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "10.50.1.11",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.191",
+   "dst": "198.51.100.1",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.20.0.40",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.20.0.41",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.30.0.52",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.30.0.53",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.9",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.10",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "10.50.1.11",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.0.255",
+   "dst": "198.51.100.1",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.20.0.39",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.20.0.41",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.30.0.52",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.30.0.53",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.30.0.54",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.50.1.10",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "10.50.1.11",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "10.20.1.0",
+   "dst": "198.51.100.1",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.20.0.39",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.20.0.40",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.52",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.53",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.30.0.54",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.50.1.9",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "10.50.1.11",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "192.0.2.1",
+   "dst": "198.51.100.1",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "2001:db8:1::1",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "fd00:30::52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "fd00:30::53",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::f",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::10",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::11",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::52",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::53",
+   "dport": 53,
+   "predicted": [
+    "allow",
+    "R310"
+   ],
+   "polc": [
+    "allow",
+    "R310"
+   ],
+   "observed": [
+    "allow",
+    "R310"
+   ],
+   "peer": [
+    "fd00:20::",
+    "fd00:20::"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::54",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::f",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::11",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "2001:db8:1::1",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:30::52",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:30::54",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:50:1::f",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:50:1::10",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:50:1::11",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R100"
+   ],
+   "polc": [
+    "deny",
+    "R100"
+   ],
+   "observed": [
+    "deny",
+    "R100"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "2001:db8:1::1",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:30::52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:30::53",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:50:1::f",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R500"
+   ],
+   "polc": [
+    "deny",
+    "R500"
+   ],
+   "observed": [
+    "deny",
+    "R500"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:50:1::10",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "tcp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:50:1::11",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "2001:db8:1::1",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "fd00:30::53",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "fd00:30::54",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::f",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::10",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "2001:db8::1",
+   "dst": "fd00:50:1::11",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "2001:db8:1::1",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::52",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:30::53",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::f",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::10",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::",
+   "dst": "fd00:50:1::11",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::7fff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:30::52",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:30::53",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:30::54",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:50:1::f",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:0:8000::",
+   "dst": "fd00:50:1::10",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 52,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:30::54",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 1,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::bfff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "2001:db8:1::1",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::52",
+   "dport": 123,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:30::53",
+   "dport": 443,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::f",
+   "dport": 23,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::10",
+   "dport": 53,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20::ffff:ffff:ffff:ffff",
+   "dst": "fd00:50:1::11",
+   "dport": 122,
+   "predicted": [
+    "deny",
+    "R101"
+   ],
+   "polc": [
+    "deny",
+    "R101"
+   ],
+   "observed": [
+    "deny",
+    "R101"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:1::",
+   "dst": "2001:db8:1::1",
+   "dport": 442,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:30::53",
+   "dport": 22,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:30::54",
+   "dport": 24,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:50:1::f",
+   "dport": 54,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  },
+  {
+   "proto": "udp",
+   "src": "fd00:20:0:1::",
+   "dst": "fd00:50:1::10",
+   "dport": 124,
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "polc": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "agree": true
+  }
+ ],
+ "mismatches": 0,
+ "nflog_ok": null,
+ "ipv6_skipped": []
+}

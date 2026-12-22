@@ -1,0 +1,26 @@
+evidence_id: ev_1598f7b171c71155a1dbe291a4f524e82e4ea5591d1c9ff03c53054fe4702308
+command: /bin/sh -c unshare -m -n --propagation private sh -c '/home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh "" log >/dev/null; iptables -S | grep -E "LOG|limit"; iptables -S ufw-user-forward | head -3'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+-N ufw-user-limit
+-N ufw-user-limit-accept
+-A ufw-after-logging-forward -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-A ufw-after-logging-input -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-A ufw-logging-allow -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW ALLOW] "
+-A ufw-logging-deny -m conntrack --ctstate INVALID -m limit --limit 3/min --limit-burst 10 -j RETURN
+-A ufw-logging-deny -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-A ufw-not-local -m limit --limit 3/min --limit-burst 10 -j ufw-logging-deny
+-A ufw-user-limit -m limit --limit 3/min -j LOG --log-prefix "[UFW LIMIT BLOCK] "
+-A ufw-user-limit -j REJECT --reject-with icmp-port-unreachable
+-A ufw-user-limit-accept -j ACCEPT
+-A ufw-user-logging-forward -s 10.20.0.128/25 -p tcp -m conntrack --ctstate NEW -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-N ufw-user-forward
+-A ufw-user-forward -s 10.20.0.128/25 -p tcp -j ufw-user-logging-forward
+-A ufw-user-forward -s 10.20.0.128/25 -p tcp -j DROP
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

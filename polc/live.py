@@ -1,0 +1,468 @@
+"""Live operations: verify what the kernel holds, find other tables that can override polc,
+and apply a ruleset with an automatic, verified rollback ("commit confirmed").
+
+Why this exists (see RESEARCH.md, round 3):
+- Foomuuri's `try-reload` reverts only after a human answers a y/n prompt; it cannot be
+  driven from automation, and it does not check that the restored ruleset equals the old one.
+- firewalld and OpenWrt firewall4 have no rollback at all.
+- In nftables an `accept` ends only its own base chain. Another table's base chain on the same
+  hook can still drop the packet (Docker docs; firewalld bug 1837129), so "polc says allow" is
+  only true if no other table drops it. `audit` reports those chains.
+
+polc's offline commands never touch the firewall. Everything here does, so `apply`,
+`confirm` and `rollback` refuse to run in the host's initial network namespace unless
+`--allow-host` is given. polc's own tests run them only inside throwaway namespaces.
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .evaluator import evaluate_many
+from .ir import ICMP_TYPES
+from .selfcheck import boundary_probes, run_text_many
+
+STATE_DIR = Path(os.environ.get("POLC_STATE_DIR", "/run/polc"))
+
+
+class LiveError(Exception):
+    pass
+
+
+def nft(*args: str, stdin: str | None = None, check: bool = True) -> subprocess.CompletedProcess:
+    p = subprocess.run(["nft", *args], input=stdin, capture_output=True, text=True)
+    if check and p.returncode:
+        raise LiveError(f"nft {' '.join(args)} failed: {p.stderr.strip()}")
+    return p
+
+
+PROC_NET_INIT_INO = 0xEFFFFFF9  # fixed inode of init_net on recent kernels (include/linux/proc_ns.h)
+
+
+def in_initial_netns() -> bool:
+    me = os.stat("/proc/self/ns/net").st_ino
+    if me == PROC_NET_INIT_INO:
+        return True
+    try:
+        return me == os.stat("/proc/1/ns/net").st_ino
+    except (PermissionError, FileNotFoundError):
+        # Older kernels allocate init_net's inode dynamically and PID 1 may be unreadable.
+        # Namespaces created after boot get higher inodes than init_net; below that bound we
+        # cannot tell, so assume the worst.
+        return me < 4026531900
+
+
+def guard_host(allow_host: bool):
+    if in_initial_netns() and not allow_host:
+        raise LiveError("refusing to change the firewall of the host's initial network namespace; "
+                        "run inside a network namespace, or pass --allow-host on a machine you mean to change")
+
+
+# --------------------------------------------------------------------------- reading the kernel
+
+def list_json(*what: str) -> list[dict]:
+    p = nft("-j", "list", *what, check=False)
+    if p.returncode:
+        return []
+    return json.loads(p.stdout)["nftables"]
+
+
+def _elems(v, sets) -> list[str] | None:
+    """Turn a JSON match right-hand side into address/port strings; None = unsupported."""
+    if isinstance(v, str) and v.startswith("@"):
+        if v[1:] not in sets:
+            raise LiveError(f"rule references set {v} that is not in the table")
+        return sets[v[1:]]
+    if isinstance(v, (str, int)):
+        return [str(v)]
+    if isinstance(v, dict):
+        if "prefix" in v:
+            return [f"{v['prefix']['addr']}/{v['prefix']['len']}"]
+        if "range" in v:
+            a, b = v["range"]
+            return [f"{a}-{b}"]
+        if "set" in v:
+            out = []
+            for x in v["set"]:
+                e = _elems(x, sets)
+                if e is None:
+                    return None
+                out += e
+            return out
+    return None
+
+
+def _nets(items: list[str]):
+    out = []
+    for x in items:
+        if "-" in x and not x.replace("-", "").isdigit():
+            a, b = x.split("-")
+            out += ipaddress.summarize_address_range(ipaddress.ip_address(a), ipaddress.ip_address(b))
+        else:
+            out.append(ipaddress.ip_network(x, strict=False))
+    return out
+
+
+def read_live(table: str, family: str = "inet", hook: str = "forward"):
+    """Read a polc table from the kernel (`nft -j list table`), independently of the text reader.
+
+    Returns (default, rules, foreign, builtins) where builtins names the polc:builtin rules present
+    (ct-state, log-default, and for input chains loopback and ipv6-discovery) and foreign lists rules in the table that polc did not
+    write or that use expressions this reader does not understand. Any foreign rule makes the
+    live ruleset unverifiable, so verify() reports it.
+    """
+    objs = list_json("table", family, table)
+    if not objs:
+        raise LiveError(f"table {family} {table} is not loaded")
+    sets, default, rules, foreign, builtins = {}, "deny", [], [], set()
+    for o in objs:
+        if "set" in o:
+            s = o["set"]
+            sets[s["name"]] = [e for x in s.get("elem", []) for e in (_elems(x, {}) or [])]
+        elif "chain" in o and o["chain"].get("hook") == hook:
+            default = "allow" if o["chain"].get("policy") == "accept" else "deny"
+    for o in objs:
+        if "rule" not in o or o["rule"].get("chain") != hook:
+            continue  # NAT chains are read by read_live_nat()
+        r = o["rule"]
+        cid = r.get("comment", "")
+        if cid.startswith("polc:builtin "):
+            builtins.add(cid.split()[1])
+            continue
+        if not cid.startswith("polc:"):
+            foreign.append({"handle": r.get("handle"), "why": "rule without a polc comment (added by hand?)",
+                            "expr": r["expr"]})
+            continue
+        rid = cid.split()[0].removeprefix("polc:")
+        rule = {"id": rid, "verdict": None, "proto": None, "fams": {4, 6}, "src": None, "dst": None, "ports": None,
+                 "log": False}
+        ok = True
+        for e in r["expr"]:
+            if "counter" in e:
+                continue
+            if "log" in e:
+                rule["log"] = True
+                continue
+            if "accept" in e or "drop" in e:
+                rule["verdict"] = "allow" if "accept" in e else "deny"
+                continue
+            m = e.get("match")
+            if not m or m.get("op") not in ("==", "in"):
+                ok = False
+                break
+            left, right = m["left"], m["right"]
+            if left.get("meta", {}).get("key") == "l4proto":
+                if right in ("icmp", "ipv6-icmp"):
+                    rule["proto"] = "icmp"
+                    rule["fams"] = rule["fams"] & ({4} if right == "icmp" else {6})
+                else:
+                    rule["proto"] = right
+            elif left.get("meta", {}).get("key") == "nfproto":
+                rule["fams"] = {4} if right == "ipv4" else {6}
+            elif "payload" in left:
+                proto, field = left["payload"]["protocol"], left["payload"]["field"]
+                vals = _elems(right, sets)
+                if vals is None:
+                    ok = False
+                    break
+                if proto in ("ip", "ip6") and field in ("saddr", "daddr"):
+                    rule["fams"] = {4} if proto == "ip" else {6}
+                    rule["src" if field == "saddr" else "dst"] = _nets(vals)
+                elif proto in ("icmp", "icmpv6") and field == "type":
+                    rule["proto"] = "icmp"
+                    rule["fams"] = {4} if proto == "icmp" else {6}
+                    rule["ports"] = [(ICMP_TYPES[v], ICMP_TYPES[v]) for v in vals]
+                elif proto in ("tcp", "udp") and field == "dport":
+                    rule["proto"] = proto  # nft folds `meta l4proto tcp` into the dport match
+                    rule["ports"] = [(int(a), int(b or a)) for a, _, b in (v.partition("-") for v in vals)]
+                else:
+                    ok = False
+                    break
+            else:
+                ok = False
+                break
+        if not ok or rule["verdict"] is None or rule["proto"] is None:
+            foreign.append({"handle": r.get("handle"), "why": f"rule {rid} uses expressions polc does not write",
+                            "expr": r["expr"]})
+            continue
+        rules.append(rule)
+    return default, rules, foreign, builtins
+
+
+def read_live_nat(table: str, family: str = "inet") -> list[tuple]:
+    """NAT rules of a loaded polc table, in the same tuple form as selfcheck.nat_tuples()."""
+    dn, mq = [], []
+    for o in list_json("table", family, table):
+        r = o.get("rule")
+        if not r or r.get("chain") not in ("prerouting", "postrouting"):
+            continue
+        rid = r.get("comment", "").split()[0].removeprefix("polc:") if r.get("comment", "").startswith("polc:") \
+            else None
+        f = {"iif": None, "oif": None, "daddr": None, "saddr": None, "proto": None, "dport": None}
+        act, ok = None, rid is not None
+        for e in r["expr"]:
+            m = e.get("match")
+            if "counter" in e:
+                continue
+            if "dnat" in e:
+                act = ("dnat", e["dnat"].get("addr"), e["dnat"].get("port"))
+            elif "masquerade" in e:
+                act = ("masquerade",)
+            elif m and m.get("op") == "==":
+                left, right = m["left"], m["right"]
+                key = left.get("meta", {}).get("key")
+                pl = left.get("payload", {})
+                if key in ("iifname", "oifname"):
+                    f[key[:3]] = right
+                elif key == "nfproto" and right == "ipv4":
+                    pass
+                elif key == "l4proto":
+                    f["proto"] = right
+                elif pl.get("protocol") == "ip" and pl.get("field") in ("saddr", "daddr"):
+                    vals = _elems(right, {})
+                    f[pl["field"]] = None if vals is None else tuple(sorted(str(n) for n in _nets(vals)))
+                elif pl.get("protocol") in ("tcp", "udp") and pl.get("field") == "dport":
+                    f["proto"], f["dport"] = pl["protocol"], right
+                else:
+                    ok = False
+            else:
+                ok = False
+        if not ok or act is None:
+            (dn if r["chain"] == "prerouting" else mq).append(("unreadable", r.get("handle")))
+        elif act[0] == "dnat":
+            pub = f["daddr"][0].split("/")[0] if f["daddr"] and len(f["daddr"]) == 1 else f["daddr"]
+            dn.append(("dnat", rid, f["proto"], pub, f["dport"], f["iif"], act[1], act[2]))
+        else:
+            mq.append(("masquerade", rid, f["oif"], f["saddr"]))
+    return dn + mq
+
+
+def verify(policy, table: str | None = None) -> list[str]:
+    """Compare the kernel's copy of the table with the policy. Empty list = faithful."""
+    table = table or f"polc_{policy.name}"
+    try:
+        default, rules, foreign, builtins = read_live(table, hook=policy.direction)
+    except LiveError as e:
+        return [str(e)]
+    problems = [f"handle {f['handle']}: {f['why']}" for f in foreign]
+    want = [r.rule_id for r in policy.rules]
+    seen = [r["id"] for r in rules]
+    seen = [x for i, x in enumerate(seen) if i == 0 or seen[i - 1] != x]
+    if seen != want:
+        problems.append(f"rule order in kernel {seen} differs from policy {want}")
+    need = {"loopback", "ipv6-discovery"} if policy.direction == "input" else set()
+    if need - builtins:
+        problems.append(f"the kernel table lacks polc's own {' and '.join(sorted(need - builtins))} rule")
+    from .selfcheck import nat_tuples
+    want_nat, got_nat = nat_tuples(policy), read_live_nat(table)
+    if want_nat != got_nat:
+        problems.append(f"NAT rules in kernel {got_nat} differ from policy {want_nat}")
+    want_log = {r.rule_id for r in policy.rules if r.log}
+    got_log = {r["id"] for r in rules if r["log"]}
+    if want_log != got_log:
+        problems.append(f"logging differs: policy logs {sorted(want_log)}, kernel table logs {sorted(got_log)}")
+    if policy.log_default != ("log-default" in builtins):
+        problems.append(f"log_default is {'yes' if policy.log_default else 'no'} in the policy but the kernel table "
+                        f"{'lacks' if policy.log_default else 'has'} the log-default rule")
+    probes = boundary_probes(policy)
+    for pkt, exp, got in zip(probes, evaluate_many(policy, probes), run_text_many(default, rules, probes)):
+        if got != (exp.action, exp.rule_id):
+            problems.append(f"{pkt.proto} {pkt.src} -> {pkt.dst}:{pkt.dport}: policy says {exp.action} by "
+                            f"{exp.rule_id}, kernel table gives {got[0]} by {got[1]}")
+            if len(problems) > 20:
+                break
+    return problems
+
+
+# --------------------------------------------------------------------------- other tables
+
+def audit(table: str, hook: str = "forward", policy=None) -> list[dict]:
+    """Base chains in other tables on the same hook. Each can drop what polc allows.
+
+    With `policy`, each such chain is also evaluated (polc/foreign.py): W302 names flows the
+    policy allows and the chain drops, W303 rules it cannot evaluate, N304 a chain that accepts
+    every allowed probe. Without it, only the structural W301/N302 summary is given.
+    """
+    objs = list_json("ruleset")
+    if policy is not None:
+        from .foreign import audit_policy
+        txt = nft("-a", "list", "ruleset", check=False)
+        return audit_policy(policy, objs, table, hook, text=txt.stdout if txt.returncode == 0 else None)
+    chains, rules = [], {}
+    for o in objs:
+        if "rule" in o:
+            r = o["rule"]
+            rules.setdefault((r["family"], r["table"], r["chain"]), []).append(r)
+    for o in objs:
+        c = o.get("chain")
+        if not c or c.get("hook") != hook or c["table"] == table or c["family"] not in ("inet", "ip", "ip6"):
+            continue
+        rs = rules.get((c["family"], c["table"], c["name"]), [])
+        drops = sum(1 for r in rs if any("drop" in e or "reject" in e for e in r["expr"]))
+        jumps = sum(1 for r in rs if any("jump" in e or "goto" in e for e in r["expr"]))
+        accepts = sum(1 for r in rs if any("accept" in e for e in r["expr"]))
+        pol = c.get("policy", "accept")
+        if pol == "drop" or drops or jumps:
+            code, msg = "W301", (f"{c['family']} {c['table']} chain {c['name']} (hook {hook}, priority {c.get('prio')}, "
+                                 f"policy {pol}) also filters this traffic: {drops} drop/reject rule(s), {jumps} jump(s). "
+                                 f"An allow in polc does not override its drops: a packet must be accepted by every base chain")
+        else:
+            code, msg = "N302", (f"{c['family']} {c['table']} chain {c['name']} (hook {hook}, priority {c.get('prio')}, "
+                                 f"policy accept, {accepts} accept rule(s)) cannot drop traffic, and its accepts do not "
+                                 f"override polc's denies")
+        chains.append({"code": code, "family": c["family"], "table": c["table"], "chain": c["name"],
+                       "priority": c.get("prio"), "policy": pol, "drops": drops, "jumps": jumps, "message": msg})
+    return chains
+
+
+# --------------------------------------------------------------------------- apply / rollback
+
+def _state(name: str) -> Path:
+    d = STATE_DIR / name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def snapshot(table: str) -> str | None:
+    p = nft("list", "table", "inet", table, check=False)
+    return p.stdout if p.returncode == 0 else None
+
+
+def _restore_text(table: str, old: str | None) -> str:
+    head = f"table inet {table}\ndelete table inet {table}\n"
+    return head + (old or "")
+
+
+def restore(name: str) -> tuple[bool, str]:
+    """Put back the snapshot taken by apply, atomically, and check the result equals it."""
+    st = _state(name)
+    meta = json.loads((st / "pending.json").read_text())
+    old = (st / "previous.nft").read_text() if meta["had_previous"] else None
+    nft("-f", "-", stdin=_restore_text(meta["table"], old))
+    now = snapshot(meta["table"])
+    same = (now is None) if old is None else (_norm(now) == _norm(old))
+    (st / "pending.json").unlink(missing_ok=True)
+    msg = ("restored previous ruleset" if old else "removed the new table (there was none before)")
+    msg += "; verified identical to the snapshot" if same else "; WARNING: restored ruleset differs from the snapshot"
+    (st / "last-result").write_text(f"rolled back: {msg}\n")
+    return same, msg
+
+
+def _norm(text: str) -> str:
+    import re
+    return re.sub(r"counter packets \d+ bytes \d+", "counter", text).strip()
+
+
+def apply(res, timeout: int, check_cmd: str | None = None, allow_host: bool = False,
+          skip_audit_fail: bool = False) -> int:
+    """Load the compiled ruleset atomically, verify it in the kernel, then wait for confirmation.
+
+    A detached watchdog restores the previous table after `timeout` seconds unless
+    `polc confirm` runs first, so a dropped SSH session or a killed apply still rolls back.
+    With --check-cmd, the command runs right after loading; if it fails, polc rolls back
+    at once (non-interactive, for automation).
+    """
+    guard_host(allow_host)
+    pol = res.policy
+    table = f"polc_{pol.name}"
+    st = _state(pol.name)
+    if (st / "pending.json").exists():
+        raise LiveError(f"an earlier apply of {pol.name} is still waiting for confirmation; "
+                        f"run `polc confirm {pol.name}` or `polc rollback {pol.name}` first")
+    nft("-c", "-f", "-", stdin=res.nft)  # whole transaction must be valid before anything changes
+    old = snapshot(table)
+    (st / "previous.nft").write_text(old or "")
+    deadline = time.time() + timeout
+    (st / "pending.json").write_text(json.dumps({"table": table, "had_previous": old is not None,
+                                                 "deadline": deadline, "pid": os.getpid()}))
+    (st / "confirmed").unlink(missing_ok=True)
+    (st / "last-result").unlink(missing_ok=True)
+    # The watchdog starts BEFORE the new rules are loaded, so a crash or SIGKILL at any later point (during
+    # verify, the audit, or the check command) still restores the previous table at the deadline. Found by
+    # tests/hard/test_apply_kill.py: with the watchdog started last, killing apply during verify left the new
+    # rules loaded for good. restore()/confirm remove pending.json, which stops the watchdog.
+    subprocess.Popen([sys.executable, "-m", "polc", "_watchdog", pol.name],
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env=dict(os.environ, POLC_STATE_DIR=str(STATE_DIR)))
+    nft("-f", "-", stdin=res.nft)  # atomic: one transaction replaces only this table
+    print(f"polc: loaded table inet {table} ({len(pol.rules)} policy rules)")
+
+    problems = verify(pol, table)
+    if problems:
+        print("polc: kernel copy does not match the policy:\n  " + "\n  ".join(problems[:10]))
+        ok, msg = restore(pol.name)
+        print(f"polc: {msg}")
+        return 4
+    print("polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe")
+
+    for f in audit(table, pol.direction, policy=pol):
+        print(f"polc: {f['code']}: {f['message']}")
+
+    if check_cmd:
+        p = subprocess.run(check_cmd, shell=True)
+        if p.returncode:
+            ok, msg = restore(pol.name)
+            print(f"polc: check command failed (exit {p.returncode}); {msg}")
+            return 5
+        _confirm(pol.name)
+        print("polc: check command passed; change confirmed")
+        return 0
+
+    print(f"polc: run `polc confirm {pol.name}` within {timeout}s to keep this ruleset; "
+          f"otherwise the previous one is restored automatically")
+    return 0
+
+
+def _confirm(name: str):
+    st = _state(name)
+    (st / "confirmed").write_text(str(time.time()))
+    (st / "pending.json").unlink(missing_ok=True)
+    (st / "last-result").write_text("confirmed\n")
+
+
+def confirm(name: str, allow_host: bool = False) -> int:
+    guard_host(allow_host)
+    st = _state(name)
+    if not (st / "pending.json").exists():
+        print(f"polc: nothing to confirm for {name}" + (f" ({(st / 'last-result').read_text().strip()})"
+                                                       if (st / "last-result").exists() else ""))
+        return 1
+    _confirm(name)
+    print(f"polc: confirmed; {name} stays loaded")
+    return 0
+
+
+def rollback(name: str, allow_host: bool = False) -> int:
+    guard_host(allow_host)
+    if not (_state(name) / "pending.json").exists():
+        print(f"polc: no pending apply for {name}")
+        return 1
+    ok, msg = restore(name)
+    print(f"polc: {msg}")
+    return 0 if ok else 4
+
+
+def watchdog(name: str) -> int:
+    st = _state(name)
+    try:
+        meta = json.loads((st / "pending.json").read_text())
+    except FileNotFoundError:
+        return 0
+    def mine() -> bool:  # still the apply this watchdog was started for (not confirmed, not a newer apply)
+        try:
+            return json.loads((st / "pending.json").read_text()) == meta
+        except (FileNotFoundError, ValueError):
+            return False
+    while time.time() < meta["deadline"]:
+        if not mine():
+            return 0  # confirmed, rolled back by hand, or superseded by a newer apply
+        time.sleep(0.2)
+    if mine():
+        restore(name)
+    return 0

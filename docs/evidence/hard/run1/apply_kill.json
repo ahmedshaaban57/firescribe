@@ -1,0 +1,66 @@
+{
+ "apply_seconds": 1.521,
+ "kill_points": 20,
+ "killed_mid_run": 20,
+ "restored": 12,
+ "failures": [
+  {
+   "k": 12,
+   "delay": 0.951,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 13,
+   "delay": 1.027,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 14,
+   "delay": 1.103,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 15,
+   "delay": 1.179,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 16,
+   "delay": 1.255,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 17,
+   "delay": 1.331,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 18,
+   "delay": 1.407,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  },
+  {
+   "k": 19,
+   "delay": 1.483,
+   "killed": true,
+   "restored": false,
+   "pending_left": true
+  }
+ ],
+ "helper_rc": 0,
+ "stderr": ""
+}

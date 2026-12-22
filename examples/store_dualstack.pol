@@ -1,0 +1,29 @@
+# Dual-stack store gateway: the POS VLAN has both IPv4 and IPv6 (SLAAC) addresses.
+# Without `family dual`, every IPv6 connection would get the default action;
+# with it, each named network can hold IPv4 and IPv6 prefixes and polc emits one
+# nftables rule per family, both tagged with the same polc:<ID> comment.
+
+policy    store_dual
+direction forward
+default   deny
+stateful  yes
+family    dual
+
+net pos_devices     = 10.20.0.0/24, fd00:20::/64
+net quarantined_pos = 10.20.0.128/25, fd00:20::8000:0:0:0/65
+net payment_svc     = 10.50.1.10, fd00:50:1::10
+net store_infra     = 10.30.0.53, fd00:30::53
+net legacy_printer  = 10.20.0.40               # IPv4-only device
+
+port https = 443
+port dns   = 53
+port ntp   = 123
+port ipp   = 631
+
+rule R100 deny  tcp from quarantined_pos to any            port any
+rule R101 deny  udp from quarantined_pos to any            port any
+rule R200 allow tcp from pos_devices     to payment_svc    port https
+rule R300 allow udp from pos_devices     to store_infra    port dns, ntp
+rule R310 allow tcp from pos_devices     to store_infra    port dns
+rule R400 allow tcp from pos_devices     to legacy_printer port ipp   # IPv4 only: printer has no IPv6
+rule R500 deny  tcp from any             to any            port 23    # telnet, both families

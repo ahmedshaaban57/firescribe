@@ -1,0 +1,16 @@
+evidence_id: ev_eb7a9936b2711ee80a0ed914c0649fa5c3e70c7c75aeb9966ffb926a7b302552
+command: /bin/sh -c rm -rf outaer && mkdir outaer && /home/user/polc/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --policy_file=policies/pol/shadow.pol --logtostderr=false --output_directory=outaer --shade_check > aer.log 2>&1; echo aclgen_exit=$?; grep -v '^I1212' aer.log; echo files_written: $(ls outaer | wc -l)
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+W1212 01:54:15.400901 139747094263616 policy.py:282] R110-allow-register7 is shaded by R100-allow-pos-https
+W1212 01:54:15.400984 139747094263616 policy.py:282] R120-deny-register7 is shaded by R100-allow-pos-https
+W1212 01:54:15.401015 139747094263616 policy.py:282] R120-deny-register7 is shaded by R110-allow-register7
+files_written: 1
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

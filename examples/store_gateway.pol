@@ -1,0 +1,27 @@
+# Store gateway: what a POS VLAN actually needs to work.
+#   - HTTPS to the payment service (the original requirement)
+#   - DNS and NTP to the store's infrastructure host (UDP)
+#   - a temporary vendor exception that expires
+# Everything else routed through the gateway is denied.
+
+policy    store_gateway
+direction forward
+default   deny
+stateful  yes
+
+net pos_devices     = 10.20.0.0/24
+net quarantined_pos = 10.20.0.128/25
+net payment_svc     = 10.50.1.10
+net store_infra     = 10.30.0.53          # resolver + NTP for the store
+net vendor_support  = 203.0.113.0/28      # card-terminal vendor's update servers
+
+port https = 443
+port dns   = 53
+port ntp   = 123
+
+rule R100 deny  tcp from quarantined_pos to any         port any
+rule R101 deny  udp from quarantined_pos to any         port any
+rule R200 allow tcp from pos_devices     to payment_svc port https
+rule R300 allow udp from pos_devices     to store_infra port dns, ntp
+rule R310 allow tcp from pos_devices     to store_infra port dns   # DNS over TCP for large answers
+rule R900 allow tcp from pos_devices     to vendor_support port https expires 2027-01-31

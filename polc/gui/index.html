@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PRODUCT}}: firewall policy studio</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#rules"><img src="/logo.svg" alt="" width="36" height="36"><span>{{PRODUCT}}</span></a>
+  <div class="doc">
+    <span class="docname" id="doc-name">policy</span>
+    <button class="pill idle" id="pill" title="Go to the check results">Checking</button>
+  </div>
+  <div class="actions">
+    <button class="ghost icon" id="undo" title="Undo (Ctrl+Z outside the text editor)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+    <button class="ghost icon" id="redo" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+    <button class="ghost" id="new">New</button>
+    <button class="ghost" id="open">Open</button><input type="file" id="upload" accept=".pol,.txt" hidden>
+    <button class="ghost" id="save">Save policy</button>
+    <button class="primary" id="download" disabled>Download nft</button>
+    <button class="ghost" id="lang" lang="ar">العربية</button>
+    <button class="ghost icon" id="theme" title="Light or dark" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+<nav class="rail" aria-label="Sections">
+  <a href="#rules"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rules</a>
+  <a href="#access"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Who reaches what</a>
+  <a href="#test"><svg viewBox="0 0 24 24"><path d="M3 12h12M11 7l5 5-5 5M20 4v16"/></svg>Test a connection</a>
+  <a href="#compare"><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16M3 8h5M16 16h5"/></svg>Compare versions</a>
+  <a href="#file"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/></svg>Firewall file</a>
+  <a href="#learn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg>Learn the words</a>
+  <p class="local">Runs only on this computer. It never changes your firewall.</p>
+</nav>
+
+<main>
+<section id="v-rules" class="view">
+  <div class="head"><div><h1>Rules</h1><p>Read from top to bottom. The first rule that fits a connection decides, and the rest are ignored. <span id="guards"></span></p></div>
+    <div class="seg" role="group" aria-label="How to edit"><button id="m-cards" aria-pressed="true">Visual</button><button id="m-text" aria-pressed="false">Text</button></div></div>
+  <div class="cols">
+    <div class="main-col">
+      <div id="cards">
+        <div class="panel scene" id="scene"></div>
+        <div class="bar"><button class="primary" id="add-rule">Add rule</button><button id="add-net">Add network</button><button id="add-port">Add service</button></div>
+        <ol class="rules" id="rule-list"></ol>
+        <div class="default" id="default-row"></div>
+        <div class="nat" id="nat"></div>
+      </div>
+      <div id="textmode" hidden>
+        <div class="editor"><div class="gutter" id="gutter" aria-hidden="true"></div><div class="code"><pre id="hl" aria-hidden="true"></pre><textarea id="policy" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Policy text"></textarea></div></div>
+        <p class="hint">Checked as you type. The Visual tab always shows the same policy.</p>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="panel" id="check"><h2>Check</h2><div id="status" class="status idle" role="status">Checking</div><ul class="issues" id="issues"></ul></div>
+      <div class="panel"><h2>Networks</h2><ul class="names" id="nets"></ul></div>
+      <div class="panel"><h2>Services</h2><ul class="names" id="ports"></ul></div>
+    </aside>
+  </div>
+</section>
+
+<section id="v-access" class="view" hidden>
+  <div class="head"><div><h1>Who reaches what</h1><p>The final result of all the rules together, calculated exactly. Read a row: from this network, what can be opened on each destination?</p></div></div>
+  <div id="access-box"></div>
+</section>
+
+<section id="v-test" class="view" hidden>
+  <div class="head"><div><h1>Will this connection be allowed?</h1><p>Send an imaginary connection to the gate and watch which rule decides. Nothing leaves this computer.</p></div></div>
+  <form class="panel tester" id="tester">
+    <label>From address<input id="q-src" list="addr-list" placeholder="10.20.0.15" autocomplete="off" required></label>
+    <label>To address<input id="q-dst" list="addr-list" placeholder="10.50.1.10" autocomplete="off" required></label>
+    <label>Type<select id="q-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">Ping (ICMP)</option></select></label>
+    <label id="q-port-l">Port<input id="q-port" placeholder="443" autocomplete="off" inputmode="numeric"></label>
+    <button class="primary" id="ask">Send it</button>
+    <datalist id="addr-list"></datalist>
+    <div class="tries" id="tries"></div>
+  </form>
+  <div id="verdict" role="status"></div>
+  <div class="panel scene" id="scene-test"></div>
+  <ol class="steps" id="steps"></ol>
+</section>
+
+<section id="v-compare" class="view" hidden>
+  <div class="head"><div><h1>Compare versions</h1><p>See what a change really does before you load it: what becomes allowed, and what becomes blocked.</p></div></div>
+  <div class="panel">
+    <div class="bar"><button class="primary" id="use-base">Compare with where I started</button><button id="open-old">Open an old .pol file</button><input type="file" id="upload-old" accept=".pol,.txt" hidden><button id="mark-base">Use the current policy as the new starting point</button></div>
+    <details id="old-box"><summary>Or paste the old version</summary><textarea id="old" spellcheck="false" aria-label="Old policy text"></textarea><button id="compare-btn">Compare</button></details>
+  </div>
+  <div id="diff" role="status"></div>
+</section>
+
+<section id="v-file" class="view" hidden>
+  <div class="head"><div><h1>Firewall file</h1><p>The nftables file that Linux loads. Every rule carries the name and line of the policy rule it came from.</p></div>
+    <div class="bar"><button id="copy">Copy</button><button class="primary" id="download2" disabled>Download nft</button></div></div>
+  <div id="map"></div>
+  <details class="panel" id="full"><summary>The complete file</summary><pre class="nft" id="nft"></pre></details>
+  <div class="panel load"><h2>Load it on the Linux machine</h2><ol><li>Copy the file to the machine that will filter the traffic.</li><li>Check it without changing anything: <code>sudo nft -c -f <span class="fname">policy.nft</span></code></li><li>Load it: <code>sudo nft -f <span class="fname">policy.nft</span></code></li></ol><p>Safer: put the policy file on that machine and run <code>sudo python3 -m polc apply policy.pol --allow-host</code>. It loads the rules, checks them in the kernel, and puts the old rules back by itself after 60 seconds unless you confirm with <code>sudo python3 -m polc confirm <span class="pname">policy</span> --allow-host</code>.</p></div>
+</section>
+
+<section id="v-learn" class="view" hidden>
+  <div class="head"><div><h1>Learn the words</h1><p>Everything you need to read this page, in a few short cards.</p></div></div>
+  <div class="learn">
+    <article><h2>Gateway</h2><p>The Linux machine that sits between two networks. All traffic from one side to the other passes through it, so it is the right place to put a gatekeeper.</p></article>
+    <article><h2>Through it, or to it</h2><p><code>direction forward</code> filters traffic that passes through the machine to somewhere else. <code>direction input</code> filters traffic to the machine itself, which is then called <code>self</code>.</p></article>
+    <article><h2>Policy</h2><p>Your written answer to one question: who may reach what? You write names such as <code>terminals</code> and <code>payment</code>, not firewall commands.</p></article>
+    <article><h2>First match wins</h2><p>The gate reads the rules from the top. The first rule that fits the connection decides, and nothing below it is read. That is why order matters.</p></article>
+    <article><h2>Default action</h2><p>What happens when no rule fits. "Blocked" is the safe choice: only what you listed gets through.</p></article>
+    <article><h2>A rule that never runs</h2><p>If earlier rules already decide all of a rule's traffic, that rule is dead. A dead "block" rule is dangerous, because it looks like protection and does nothing.</p></article>
+    <article><h2>Network, address and /24</h2><p><code>10.20.0.15</code> is one machine. <code>10.20.0.0/24</code> is a street of 256 addresses, from 10.20.0.0 to 10.20.0.255. A smaller number after the slash means a bigger network.</p></article>
+    <article><h2>Port and service</h2><p>One machine offers many services, and the port number says which one you want: 443 is secure web, 53 is name lookup, 22 is remote login.</p></article>
+    <article><h2>TCP, UDP and ICMP</h2><p>TCP opens a conversation and checks that everything arrived. UDP sends short messages without checking. ICMP carries network messages such as ping.</p></article>
+    <article><h2>Stateful</h2><p>The gate remembers conversations it allowed, so the answers come back in without a rule of their own.</p></article>
+    <article><h2>nftables</h2><p>The firewall built into the Linux kernel. {{PRODUCT}} writes its rules file for you and checks that the file means what your policy says.</p></article>
+  </div>
+</section>
+</main>
+</div>
+
+<dialog id="d-rule"><form method="dialog" id="f-rule"><h2 id="fr-title">Add rule</h2>
+  <div class="choice" role="radiogroup" aria-label="Action"><label class="allow"><input type="radio" name="act" value="allow" checked><span>Allow</span></label><label class="deny"><input type="radio" name="act" value="deny"><span>Block</span></label></div>
+  <label>From<input id="fr-src" autocomplete="off" placeholder="a network name, an address, or any"></label><div class="chips" id="fr-src-c"></div>
+  <label>To<input id="fr-dst" autocomplete="off" placeholder="a network name, an address, or any"></label><div class="chips" id="fr-dst-c"></div>
+  <div class="two"><label>Type<select id="fr-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">Ping (ICMP)</option></select></label>
+  <label><span id="fr-what">Service or port</span><input id="fr-port" autocomplete="off" placeholder="https, 443, 8000-8100 or any"></label></div><div class="chips" id="fr-port-c"></div>
+  <details><summary>More options</summary><div class="two"><label>Rule name<input id="fr-id" autocomplete="off" maxlength="32"></label><label>Last day it applies<input type="date" id="fr-exp"></label></div>
+  <label class="check"><input type="checkbox" id="fr-log"> Write a log line each time this rule is used</label>
+  <label class="check" id="fr-top-l"><input type="checkbox" id="fr-top"> Put it first, so it wins over the other rules</label></details>
+  <p class="sentence" id="fr-say"></p><p class="err" id="fr-err" role="alert"></p>
+  <div class="foot"><button type="button" class="cancel">Cancel</button><button class="primary" id="fr-ok" value="ok">Add rule</button></div></form></dialog>
+
+<dialog id="d-name"><form method="dialog" id="f-name"><h2 id="fn-title">Add network</h2>
+  <div class="chips" id="fn-known"></div>
+  <label>Name<input id="fn-name" autocomplete="off" maxlength="40"></label>
+  <label><span id="fn-what">Addresses</span><input id="fn-values" autocomplete="off"></label><p class="hint" id="fn-hint"></p>
+  <p class="err" id="fn-err" role="alert"></p>
+  <div class="foot"><button type="button" class="cancel">Cancel</button><button class="primary" value="ok">Save</button></div></form></dialog>
+
+<dialog id="d-new"><form method="dialog"><h2>Start a new policy</h2><p class="hint">This replaces the policy on the screen. Undo brings it back.</p><div class="templates" id="templates"></div><div class="foot"><button type="button" class="cancel">Cancel</button></div></form></dialog>
+<div class="toast" id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script src="/app.js"></script>
+</body>
+</html>

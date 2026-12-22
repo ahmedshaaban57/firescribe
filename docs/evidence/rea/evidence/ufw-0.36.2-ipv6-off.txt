@@ -1,0 +1,28 @@
+evidence_id: ev_dd542b931c077e92dcb72791e8c572bf548be9834021fdd66853f888a9e5921c
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python -m polc compile examples/store_zones.pol -o out/zones.nft 2>/dev/null; unshare -m -n --propagation private sh -c '/home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh >/dev/null; ip6tables -S | head -3; nft -f out/zones.nft; /home/user/nftables-policy-compiler/.venv/bin/python -m polc audit examples/store_zones.pol; echo audit_exit=$?'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+-P INPUT DROP
+-P FORWARD DROP
+-P OUTPUT DROP
+examples/store_zones.pol:24:6: note[N201]: rule R200 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.50.1.10/32 port 443; ipv6 tcp src fd00:20::/65 -> dst fd00:50:1::10/128 port 443
+examples/store_zones.pol:25:6: note[N201]: rule R300 partially overlaps earlier rule(s) R101; it is still effective for udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 53; udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 123; ipv6 udp src fd00:20::/65 -> dst fd00:30::53/128 port 53 (+1 more region(s))
+examples/store_zones.pol:26:6: note[N204]: rule R400 applies to IPv4 only: pos_devices has IPv6 addresses but legacy_printer has none, so that part of pos_devices is not matched by this rule
+examples/store_zones.pol:26:6: note[N201]: rule R400 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.20.0.40/32 port 631
+examples/store_zones.pol:27:6: note[N204]: rule R450 applies to IPv4 only: payment_svc has IPv6 addresses but register_200 has none, so that part of payment_svc is not matched by this rule
+examples/store_zones.pol:27:6: warning[W101]: rule R450 can never match: earlier rule(s) R100 already deny all of its traffic
+  27 | rule R450 deny  tcp from register_200    to payment_svc    port https # dead: R100 already covers it
+     |      ^^^^
+     = note: R100 (deny from quarantined_pos to any port any) matches first (examples/store_zones.pol:22:6)
+     = help: delete R450, or narrow the earlier rule if it is too broad
+summary: 0 error(s), 1 warning(s), 5 note(s)
+polc: N304: ip filter chain FORWARD (hook forward, priority 0) evaluated: it accepts all 14 probed flows that polc allows (boundary probes plus one probe per overlap with its rules)
+polc: W302: ip6 filter chain FORWARD (hook forward, priority 0) drops 6 of 14 probed flows that polc allows, e.g. tcp fd00:20:: -> [fd00:50:1::10]:443 (polc R200 allows, ip6 filter chain FORWARD policy drop drops); tcp fd00:20::7fff:ffff:ffff:ffff -> [fd00:50:1::10]:443 (polc R200 allows, ip6 filter chain FORWARD policy drop drops); udp fd00:20:: -> [fd00:30::53]:53 (polc R300 allows, ip6 filter chain FORWARD policy drop drops)
+audit_exit=3
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

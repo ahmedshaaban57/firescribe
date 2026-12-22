@@ -1,0 +1,6 @@
+HTTPS = 443/tcp
+DNS = 53/udp
+      53/tcp
+NTP = 123/udp
+IPP = 631/tcp
+RAW_PRINT = 9100/tcp

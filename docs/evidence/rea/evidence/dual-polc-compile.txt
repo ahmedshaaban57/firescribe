@@ -1,0 +1,26 @@
+evidence_id: ev_a422c18a2b743b9094ec5f3b8554e9d0929b3670efab86650a263680177202a2
+command: /bin/sh -c /home/user/polc/.venv/bin/python -m polc compile examples/store_dualstack.pol -o out/store_dualstack.nft; echo polc_exit=$?; grep -E 'polc:R(100|200|400) ' out/store_dualstack.nft; unshare -n nft -c -f out/store_dualstack.nft; echo nft_check_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+examples/store_dualstack.pol:25:6: note[N201]: rule R200 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.50.1.10/32 port 443; ipv6 tcp src fd00:20::/65 -> dst fd00:50:1::10/128 port 443
+examples/store_dualstack.pol:26:6: note[N201]: rule R300 partially overlaps earlier rule(s) R101; it is still effective for udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 53; udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 123; ipv6 udp src fd00:20::/65 -> dst fd00:30::53/128 port 53 (+1 more region(s))
+examples/store_dualstack.pol:27:6: note[N201]: rule R310 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 53; ipv6 tcp src fd00:20::/65 -> dst fd00:30::53/128 port 53
+examples/store_dualstack.pol:28:6: note[N204]: rule R400 applies to IPv4 only: pos_devices has IPv6 addresses but legacy_printer has none, so that part of pos_devices is not matched by this rule
+examples/store_dualstack.pol:28:6: note[N201]: rule R400 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.20.0.40/32 port 631
+examples/store_dualstack.pol:29:6: note[N201]: rule R500 partially overlaps earlier rule(s) R100; it is still effective for tcp src 0.0.0.0/5, 8.0.0.0/7, 10.0.0.0/12, 10.16.0.0/14, 10.20.0.0/25 -> dst any port 23; tcp src 10.20.1.0/24, 10.20.2.0/23, 10.20.4.0/22, 10.20.8.0/21, 10.20.16.0/20, 10.20.32.0/19, ... (20 CIDRs, 10.20.1.0-255.255.255.255) -> dst any port 23; ipv6 tcp src ::/1, 8000::/2, c000::/3, e000::/4, f000::/5, f800::/6, ... (9 CIDRs, ::-fd00:20::7fff:ffff:ffff:ffff) -> dst any6 port 23 (+1 more region(s))
+summary: 0 error(s), 0 warning(s), 6 note(s)
+polc: wrote out/store_dualstack.nft (7 policy rules)
+polc_exit=0
+		meta nfproto ipv4 ip saddr 10.20.0.128/25 meta l4proto tcp counter drop comment "polc:R100 store_dualstack.pol:23"
+		meta nfproto ipv6 ip6 saddr fd00:20:0:0:8000::/65 meta l4proto tcp counter drop comment "polc:R100 store_dualstack.pol:23"
+		meta nfproto ipv4 ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 meta l4proto tcp tcp dport 443 counter accept comment "polc:R200 store_dualstack.pol:25"
+		meta nfproto ipv6 ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10 meta l4proto tcp tcp dport 443 counter accept comment "polc:R200 store_dualstack.pol:25"
+		meta nfproto ipv4 ip saddr 10.20.0.0/24 ip daddr 10.20.0.40 meta l4proto tcp tcp dport 631 counter accept comment "polc:R400 store_dualstack.pol:28"
+nft_check_exit=0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

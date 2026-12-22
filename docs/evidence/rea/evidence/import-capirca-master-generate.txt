@@ -1,0 +1,13 @@
+evidence_id: ev_8a1ba83b6fa56477c437fcbf174b835f351a614011f55b35a1dad219bbc35bf6
+command: /bin/sh -c rm -rf out-capirca-master && mkdir out-capirca-master && PYTHONPATH=/home/user/work/upstream/capirca/master-pkg /home/user/work/.venv/bin/python -m capirca.aclgen --base_directory=policies --definitions_directory=def --output_directory=out-capirca-master >/dev/null 2>&1; echo aclgen_exit=$?; grep -c accept out-capirca-master/store_import.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+6
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

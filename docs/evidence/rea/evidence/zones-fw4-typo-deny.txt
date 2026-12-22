@@ -1,0 +1,19 @@
+evidence_id: ev_05e4c33a3f1cdb903ac57ff56c452d53d93b49fc3146d8505c4ce3541e99d87e
+command: /bin/sh -c ./render.sh ../fw4-typo > ../fw4-typo/fw4.nft 2> ../fw4-typo/render.err; echo fw4_exit=$?; cat ../fw4-typo/render.err; echo R100_rules_in_output=$(grep -c 'R100' ../fw4-typo/fw4.nft); unshare -n nft -c -f ../fw4-typo/fw4.nft; echo nft_check_exit=$?; /home/user/polc/.venv/bin/python /home/user/polc/tools/refenv_forward.py /home/user/polc/examples/store_zones.pol --probe 10.20.0.200,10.50.1.10,443 --probe 10.20.0.15,10.50.1.10,443 --raw-nft ../fw4-typo/fw4.nft
+exit: {'code': 1, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+fw4_exit=0
+[!] Section @rule[0] (R100 quarantined) option 'src_ip' specifies invalid value 'fd00:20::8000::/65'
+[!] Section @rule[0] (R100 quarantined) skipped due to invalid options
+R100_rules_in_output=0
+nft_check_exit=0
+DIFF tcp     10.20.0.200 ->      10.50.1.10:443   predicted deny  by R100     observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R200     observed allow by n/a
+refenv_forward: 2 probes routed through the gateway, 1 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset ../fw4-typo/fw4.nft vs intended policy)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

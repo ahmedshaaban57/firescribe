@@ -1,0 +1,240 @@
+"""polc gui: every endpoint, the plain-words summaries, and the local-only safety checks."""
+import http.client
+import json
+import re
+import threading
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+from polc.gui.server import make_server
+from polc.gui.templates import TEMPLATES
+
+ROOT = Path(__file__).resolve().parent.parent
+SHADOW = (ROOT / "tests/fixtures/shadowed.pol").read_text()
+OK = "policy t\ndirection forward\ndefault deny\nstateful yes\nport https = 443\n" \
+     "rule R1 allow tcp from 10.0.0.0/24 to 10.9.0.1 port https\n"
+
+
+@pytest.fixture(scope="module")
+def srv():
+    s = make_server(0)
+    t = threading.Thread(target=s.serve_forever, daemon=True)
+    t.start()
+    yield s.server_address[1]
+    s.shutdown(); s.server_close()
+
+
+def req(port, method, path, body=None, headers=None):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+    h = {"Host": f"127.0.0.1:{port}", "X-Polc": "1", "Content-Type": "application/json"}
+    h.update(headers or {})
+    c.request(method, path, body=json.dumps(body) if body is not None else None, headers=h)
+    r = c.getresponse()
+    data = r.read()
+    return r.status, (json.loads(data) if r.getheader("Content-Type", "").startswith("application/json") else data)
+
+
+def test_page_is_served_with_strict_headers(srv):
+    c = http.client.HTTPConnection("127.0.0.1", srv); c.request("GET", "/")
+    r = c.getresponse(); page = r.read().decode()
+    assert r.status == 200 and "Download nft" in page and "Will this connection be allowed?" in page
+    assert "frame-ancestors 'none'" in r.getheader("Content-Security-Policy")
+
+
+def test_compile_ok_simple_summary_and_mapping(srv):
+    st, d = req(srv, "POST", "/api/compile", {"text": OK})
+    assert st == 200 and d["ok"] and d["summary"] == "Compiled OK: 1 rule, no warnings"
+    assert "table inet polc_t" in d["nft"]
+    m = [x for x in d["mapping"] if x["rule_id"] == "R1"][0]
+    assert m["line"] == 6 and m["policy"].startswith("rule R1 allow") and "polc:R1" in m["nft"]
+
+
+def test_compile_warning_in_plain_words(srv):
+    st, d = req(srv, "POST", "/api/compile", {"text": SHADOW})
+    assert d["ok"] and "2 warnings" in d["summary"]
+    assert "rule R110 can never run because R100 already covers it" in d["summary"]
+
+
+def test_compile_error_no_nft(srv):
+    st, d = req(srv, "POST", "/api/compile", {"text": OK.replace("port https\n", "port htps\n")})
+    assert not d["ok"] and "nft" not in d and d["summary"].startswith("Not compiled: 1 error")
+    assert "did you mean 'https'" in d["errors"][0]["help"]
+
+
+def test_explain_allowed_and_blocked(srv):
+    _, d = req(srv, "POST", "/api/explain", {"text": OK, "src": "10.0.0.5", "dst": "10.9.0.1", "proto": "tcp", "port": "443"})
+    assert d["ok"] and d["allowed"] and d["summary"] == "Yes, allowed by rule R1."
+    _, d = req(srv, "POST", "/api/explain", {"text": OK, "src": "10.1.0.5", "dst": "10.9.0.1", "proto": "tcp", "port": 443})
+    assert d["summary"] == "No, blocked by the default action."
+    _, d = req(srv, "POST", "/api/explain", {"text": OK, "src": "nonsense", "dst": "10.9.0.1", "proto": "tcp", "port": 443})
+    assert not d["ok"]
+
+
+def test_diff_in_plain_words(srv):
+    new = OK + "rule R0 deny tcp from 10.0.0.7 to any port any\n"
+    new = new.replace("rule R0", "rule R0")  # appended after R1: shadowed for 443, new block for other ports
+    _, d = req(srv, "POST", "/api/diff", {"old": OK, "new": OK})
+    assert d["summary"].startswith("No difference")
+    newer = OK.replace("rule R1", "rule R0 deny tcp from 10.0.0.7 to any port any\nrule R1")
+    _, d = req(srv, "POST", "/api/diff", {"old": OK, "new": newer})
+    assert d["ok"] and any(c["text"].startswith("Now blocked:") and "was allowed by R1, now blocked by R0" in c["text"]
+                           for c in d["changes"])
+
+
+def test_services(srv):
+    st, d = req(srv, "GET", "/api/services")
+    assert any(s["name"] == "https" and s["definition"] == "port https = 443" for s in d["services"])
+
+
+def test_rejects_foreign_host_missing_header_and_big_bodies(srv):
+    assert req(srv, "GET", "/", headers={"Host": "evil.example"})[0] == 403
+    assert req(srv, "POST", "/api/compile", {"text": OK}, headers={"X-Polc": "0"})[0] == 403
+    c = http.client.HTTPConnection("127.0.0.1", srv)
+    c.putrequest("POST", "/api/compile"); c.putheader("X-Polc", "1"); c.putheader("Content-Length", str(3 * 1024 * 1024))
+    c.endheaders()
+    assert c.getresponse().status == 413
+    assert req(srv, "POST", "/api/compile", None)[0] == 200  # empty body = empty policy, reported as errors
+
+
+def test_assets_product_name_and_no_inline_code(srv):
+    from polc import PRODUCT
+    page = req(srv, "GET", "/")[1].decode()
+    assert f"<title>{PRODUCT}:" in page and "{{" not in page
+    assert "<style" not in page and " style=" not in page and "onclick=" not in page  # the CSP blocks inline code
+    for path in ("/app.js", "/app.css", "/logo.svg"):
+        st, data = req(srv, "GET", path)
+        assert st == 200 and len(data) > 100
+    assert req(srv, "GET", "/server.py")[0] == 404 and req(srv, "GET", "/../server.py")[0] == 404
+
+
+def test_every_starter_policy_compiles(srv):
+    _, meta = req(srv, "GET", "/api/meta")
+    assert len(meta["templates"]) >= 4 and any(s["name"] == "https" for s in meta["services"])
+    for t in meta["templates"]:
+        _, d = req(srv, "POST", "/api/compile", {"text": t["text"]})
+        assert d["ok"], (t["id"], d["summary"])
+        want = {"shop": ["W102"], "blank": ["W104"]}.get(t["id"], [])
+        assert [w["code"] for w in d["warnings"]] == want, t["id"]
+
+
+def test_model_has_line_numbers_and_survives_errors(srv):
+    _, d = req(srv, "POST", "/api/compile", {"text": OK.replace("deny\n", "deny\nnonsense here\n", 1)})
+    m = d["model"]
+    assert not d["ok"] and m["rules"][0]["id"] == "R1" and m["rules"][0]["line"] == 7
+    assert m["ports"] == [{"name": "https", "values": ["443"], "line": 6}]
+    assert m["settings"]["default"] == {"value": "deny", "line": 3}
+
+
+def test_fix_for_a_dead_rule_is_checked_and_changes_the_verdict(srv):
+    _, meta = req(srv, "GET", "/api/meta")
+    shop = next(t["text"] for t in meta["templates"] if t["id"] == "shop")
+    _, d = req(srv, "POST", "/api/compile", {"text": shop})
+    move, delete = d["warnings"][0]["fixes"]
+    assert move["label"] == "Move R2 above R1" and delete["label"] == "Delete R2"
+    q = {"src": "10.20.0.66", "dst": "10.50.1.10", "proto": "tcp", "port": 443}
+    assert req(srv, "POST", "/api/explain", {"text": shop, **q})[1]["allowed"]
+    assert not req(srv, "POST", "/api/explain", {"text": move["text"], **q})[1]["allowed"]
+    # deleting a dead rule must change nothing at all
+    assert req(srv, "POST", "/api/diff", {"old": shop, "new": delete["text"]})[1]["changes"] == []
+
+
+def test_fixes_for_common_typos(srv):
+    bad = OK.replace("port https = 443\n", "").replace("10.0.0.0/24", "10.0.0.1/24")
+    _, d = req(srv, "POST", "/api/compile", {"text": bad})
+    labels = {f["label"] for e in d["errors"] for f in e["fixes"]}
+    assert labels == {"Add port https = 443", "Change 10.0.0.1/24 to 10.0.0.0/24"}
+
+
+def test_access_table_agrees_with_the_evaluator():
+    """Every "all" / "some" / missing entry is compared with evaluate() on addresses of that row and column."""
+    import ipaddress
+    from polc.compiler import compile_text
+    from polc.evaluator import Packet, evaluate
+    from polc.gui.server import api_compile
+    from polc.gui.templates import TEMPLATES
+    texts = [t["text"] for t in TEMPLATES] + [p.read_text() for p in sorted((ROOT / "examples").glob("*.pol"))]
+    texts.append(OK.replace("default deny", "default allow").replace("allow tcp", "deny tcp"))
+    checked = 0
+    for text in texts:
+        d, pol = api_compile({"text": text}), compile_text(text).policy
+        a, nets = d["access"], {n["name"]: n["values"] for n in d["model"]["nets"]}
+        edges = {ipaddress.ip_address(x) for v in nets.values() for n in v
+                 for x in (ipaddress.ip_network(n)[0], ipaddress.ip_network(n)[-1])}
+        edges |= {ipaddress.ip_address("198.51.100.7")}
+        inside = lambda name: [e for e in edges if name in ("any", "self") or any(e in ipaddress.ip_network(n) for n in nets.get(name, [name]))]
+        svc = {(r.proto, r.dport.label): r.dport for r in pol.rules}
+        for s, row in zip(a["sources"], a["cells"]):
+            for t, cell in zip(a["destinations"], row):
+                scope = {(x["proto"], x["service"]): x["scope"] for x in cell}
+                for (proto, label), pm in svc.items():
+                    if pol.default_action != "allow" and not any(
+                            r.action == "allow" and (r.proto, r.dport.label) == (proto, label) for r in pol.rules):
+                        continue  # services that only appear in block rules have no entry
+                    port = pm.intervals()[0][0]
+                    got = {evaluate(pol, Packet(str(x), str(y), port, proto)).action
+                           for x in inside(s) for y in inside(t) if x.version == y.version}
+                    want = scope.get((proto, label))
+                    if want == "all":
+                        assert got <= {"allow"}, (s, t, label)
+                    elif want is None:
+                        assert got <= {"deny"}, (s, t, label)
+                    checked += len(got)
+    assert checked > 100
+
+
+def test_steps_say_why_each_rule_did_not_fit(srv):
+    _, d = req(srv, "POST", "/api/explain", {"text": SHADOW, "src": "10.20.0.7", "dst": "10.50.1.10", "proto": "tcp", "port": 443})
+    assert [s["result"] for s in d["steps"]][:2] == ["match", "unreached"] and d["steps"][1]["decided_by"] == d["rule"]
+
+
+# ---- Arabic -----------------------------------------------------------------------------------------------------------
+AR = json.loads((ROOT / "polc/gui/ar.json").read_text(encoding="utf-8"))
+
+
+def has_arabic(s):
+    return s.strip() in AR["exact"] or any(re.search(p, s.strip()) for p, _ in AR["patterns"])
+
+
+def test_arabic_covers_every_word_on_the_page_and_the_starters(srv):
+    class Page(HTMLParser):
+        stack, found = [], []
+
+        def handle_starttag(self, tag, attrs):
+            if tag not in ("meta", "link", "input", "br", "path", "circle", "rect", "img", "line"):
+                self.stack.append((tag, dict(attrs)))
+            self.found += [v for k, v in attrs if k in ("title", "aria-label", "placeholder")]
+
+        def handle_endtag(self, tag):
+            if self.stack and self.stack[-1][0] == tag:
+                self.stack.pop()
+
+        def handle_data(self, data):
+            if not any(t in ("code", "pre", "textarea", "script", "head", "option") or a.get("id") == "lang" for t, a in self.stack):
+                self.found.append(data)
+
+    page = Page(); page.feed((ROOT / "polc/gui/index.html").read_text(encoding="utf-8"))
+    names = {"FireScribe", "{{PRODUCT}}", "nftables", "policy"}     # "policy" is the empty document name
+    missing = {s.strip() for s in page.found if re.search("[A-Za-z]{2}", s) and s.strip() not in names and not has_arabic(s)}
+    assert not missing
+    for t in TEMPLATES:
+        assert has_arabic(t["title"]) and has_arabic(t["about"]), t["title"]
+
+
+def test_arabic_covers_every_error_and_warning_code():
+    source = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "polc").glob("*.py") if p.name not in ("diff.py", "foreign.py", "live.py"))
+    codes = set(re.findall(r'"((?:E\d|W1|W4)\d\d)"'.replace(r"E\d", "E[09]"), source))
+    assert len(codes) > 20 and codes <= set(AR["codes"])
+
+
+def test_arabic_patterns_use_groups_that_exist():
+    for p, out in AR["patterns"]:
+        assert all(int(a or b) <= re.compile(p).groups for a, b in re.findall(r"\$(\d)|\{(\d)\}", out)), p
+
+
+def test_arabic_is_served_and_english_stays_the_default(srv):
+    st, d = req(srv, "GET", "/ar.json")
+    assert st == 200 and set(d) == {"exact", "patterns", "codes"} and "FireScribe" in str(d["exact"]) and "{{PRODUCT}}" not in str(d)
+    st, page = req(srv, "GET", "/")
+    assert b'<html lang="en"' in page

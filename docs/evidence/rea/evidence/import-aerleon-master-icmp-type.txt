@@ -1,0 +1,13 @@
+evidence_id: ev_beeb4663772f30cf10cbed0b7edd526cf0ae9a8b46d29277e820d186b7a1579f
+command: /bin/sh -c rm -rf out-aerleon-master && mkdir out-aerleon-master && PYTHONPATH=/home/user/work/upstream/aerleon/master-pkg /home/user/work/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --output_directory=out-aerleon-master 2>&1 | grep -E 'TypeError|done' | sort -u; echo files: $(ls out-aerleon-master)
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+TypeError: can only concatenate str (not "list") to str
+files:
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

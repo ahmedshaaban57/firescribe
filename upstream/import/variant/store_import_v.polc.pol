@@ -1,0 +1,28 @@
+# Imported by `polc import` from store_import_v.pol (aerleon 1.18.0).
+# Each rule names its source term. Review the notes printed by the import.
+
+policy    store_import_v
+direction forward
+default   deny
+stateful  yes
+family    ipv4
+
+net quarantine_block_src = 10.20.0.128/26, 10.20.0.192/27, 10.20.0.224/28, 10.20.0.240/29, 10.20.0.248/31, 10.20.0.251, 10.20.0.252/30
+net pos_vlan             = 10.20.0.0/24
+net payment_svc          = 10.50.1.10
+net store_infra          = 10.30.0.53
+net printers             = 10.20.0.40/31
+net monitoring           = 10.40.0.5
+net monitoring_ping_dst  = 10.20.0.0/24, 10.50.1.10
+net vendor_net           = 203.0.113.0/24
+
+rule quarantine-block.tcp deny  tcp from quarantine_block_src to any port any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule quarantine-block.udp deny  udp from quarantine_block_src to any port any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule quarantine-block.icmp deny  icmp from quarantine_block_src to any type any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule pos-payments allow tcp from pos_vlan to payment_svc port 443   # term pos-payments
+rule pos-dns-ntp.udp allow udp from pos_vlan to store_infra port 53, 123   # term pos-dns-ntp
+rule pos-dns-ntp.tcp allow tcp from pos_vlan to store_infra port 53, 123   # term pos-dns-ntp
+rule pos-printers allow tcp from pos_vlan to printers port 631, 9100   # term pos-printers
+rule monitoring-ping allow icmp from monitoring to monitoring_ping_dst type any   # term monitoring-ping
+rule vendor-support allow tcp from vendor_net to payment_svc port 443 expires 2027-01-31   # term vendor-support: temporary vendor access
+rule vendor-rest deny  tcp from vendor_net to any port any   # term vendor-rest

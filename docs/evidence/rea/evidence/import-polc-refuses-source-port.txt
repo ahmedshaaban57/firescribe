@@ -1,0 +1,15 @@
+evidence_id: ev_d28d2f94480b21d101adf5453186df2ac47ec2014369cda93fd02278be1596bf
+command: /bin/sh -c rm -f /tmp/polc-import-x.pol; /home/user/work/.venv/bin/python -m polc import upstream/import/store_unsupported.pol --defs upstream/import/def -o /tmp/polc-import-x.pol 2>&1 | grep -v absl; echo exit=$?; ls /tmp/polc-import-x.pol 2>&1
+exit: {'code': 2, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+polc import: refused (nothing written):
+  term pos-printers: field(s) source_port change what matches and polc cannot express them
+exit=0
+ls: cannot access '/tmp/polc-import-x.pol': No such file or directory
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

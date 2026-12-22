@@ -1,0 +1,26 @@
+evidence_id: ev_6ce496cd25bb5e78c6593e51fac82e1aedd3c6b2ade2f418a573fb35e71cd39c
+command: /bin/sh -c unshare -n /home/user/polc/tools/apply_scenarios.sh b
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+polc: check command passed; change confirmed
+v1 loaded: 7dfff87bf2c8
+polc: loaded table inet polc_store_zones (6 policy rules)
+polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe
+polc: check command failed (exit 1); restored previous ruleset; verified identical to the snapshot
+apply_with_failing_check_exit=5
+9100 rules after failing check: 0
+polc: loaded table inet polc_store_zones (6 policy rules)
+polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe
+polc: live table matches the policy
+polc: check command passed; change confirmed
+apply_with_passing_check_exit=0
+9100 rules after: 1
+now: 958b603bb3be
+last-result: confirmed
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

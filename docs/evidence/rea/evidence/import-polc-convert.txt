@@ -1,0 +1,25 @@
+evidence_id: ev_1df44f6343678aff461bcc2ff98bf4f76a01dcac3b538da231ab2751eb7b0c4f
+command: /bin/sh -c /home/user/work/.venv/bin/python -m polc import upstream/import/policies/pol/store_import.pol --defs upstream/import/def -o upstream/import/store_import.polc.pol --name store_import 2>&1 | grep 'polc import'; echo exit=$?; grep '^rule' upstream/import/store_import.polc.pol
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+polc import: note: term quarantine-block: no protocol; imported as tcp, udp and icmp rules (other protocols are denied by the default, so the result is the same)
+polc import: note: term return-traffic: `tcp-established` term; Aerleon/Capirca skip it for nftables, and polc accepts established/related traffic with `stateful yes`; not imported
+polc import: wrote upstream/import/store_import.polc.pol (10 rules)
+exit=0
+rule quarantine-block.tcp deny  tcp from quarantine_block_src to any port any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule quarantine-block.udp deny  udp from quarantine_block_src to any port any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule quarantine-block.icmp deny  icmp from quarantine_block_src to any type any   # term quarantine-block: quarantined registers: no protocol given = everything
+rule pos-payments allow tcp from pos_vlan to payment_svc port 443   # term pos-payments
+rule pos-dns-ntp.udp allow udp from pos_vlan to store_infra port 53, 123   # term pos-dns-ntp
+rule pos-dns-ntp.tcp allow tcp from pos_vlan to store_infra port 53, 123   # term pos-dns-ntp
+rule pos-printers allow tcp from pos_vlan to printers port 631, 9100   # term pos-printers
+rule monitoring-ping allow icmp from monitoring to monitoring_ping_dst type echo-request   # term monitoring-ping
+rule vendor-support allow tcp from vendor_net to payment_svc port 443 expires 2027-01-31   # term vendor-support: temporary vendor access
+rule vendor-rest deny  tcp from vendor_net to any port any   # term vendor-rest
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

@@ -1,0 +1,24 @@
+header {
+  comment:: "Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)"
+  target:: nftables mixed forward
+}
+term R100-deny-quarantined {
+  source-address:: QUARANTINED_POS
+  protocol:: tcp
+  action:: deny
+}
+term R200-allow-pos-https {
+  source-address:: POS_DEVICES
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: accept
+}
+term R400-allow-pos-printer {
+  comment:: "printer is IPv4-only"
+  source-address:: POS_DEVICES
+  destination-address:: LEGACY_PRINTER
+  destination-port:: IPP
+  protocol:: tcp
+  action:: accept
+}

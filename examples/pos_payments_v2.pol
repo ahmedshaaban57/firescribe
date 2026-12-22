@@ -1,0 +1,18 @@
+# Proposed change: lift the quarantine for half of the quarantined registers,
+# and open the payment service's new health-check port to the POS VLAN.
+
+policy    pos_payments
+direction forward
+default   deny
+stateful  yes
+
+net pos_devices     = 10.20.0.0/24
+net quarantined_pos = 10.20.0.192/26    # was 10.20.0.128/25
+net payment_svc     = 10.50.1.10
+
+port https  = 443
+port health = 8443
+
+rule R100 deny  tcp from quarantined_pos to any         port any
+rule R200 allow tcp from pos_devices     to payment_svc port https
+rule R210 allow tcp from pos_devices     to payment_svc port health

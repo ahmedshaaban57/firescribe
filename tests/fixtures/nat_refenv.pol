@@ -1,0 +1,16 @@
+# NAT on the refenv_forward topology: gw-c faces the clients, gw-s faces the servers.
+policy natref
+direction forward
+default deny
+stateful yes
+net lan  = 10.20.0.0/24
+net web  = 10.50.1.10
+net dbs  = 10.50.1.20
+port https = 443
+rule R1 allow tcp from any to web port https
+rule R2 allow tcp from lan to dbs port 5432
+rule R3 allow udp from lan to web port 53
+masquerade M1 from lan out gw-s
+dnat P1 tcp to 203.0.113.5 port 8443 in gw-c -> web port https
+dnat P2 tcp to 203.0.113.5 port 5432 in gw-c -> dbs
+dnat P3 udp to 203.0.113.5 port 5353 -> web port 53

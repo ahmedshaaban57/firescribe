@@ -1,0 +1,38 @@
+evidence_id: ev_6ae93c0a8b0eb1763d366f6207e5d8b4f0f63271adc43d6a64e6a0b68a96a57b
+command: /bin/sh -c rm -rf out209 && mkdir out209 && /home/user/polc/.venv/bin/aclgen --base_directory=policies --definitions_directory=def --policy_file=policies/pol/shadow.pol --logtostderr=false --output_directory=out209; echo aclgen_exit=$?; cat out209/shadow.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+I1212 01:35:23.796515 140570451691328 aclgen.py:625] finding policies...
+I1212 01:35:23.796849 140570451691328 aclgen.py:628] rendering one file
+I1212 01:35:23.803396 140570451691328 nftables.py:779] INFO: NFtables priority not specified in header.Defaulting to 0
+I1212 01:35:23.803874 140570451691328 aclgen.py:485] file changed: out209/shadow.nft
+I1212 01:35:23.805060 140570451691328 aclgen.py:566] writing 1 files to disk...
+I1212 01:35:23.805336 140570451691328 aclgen.py:585] writing file: out209/shadow.nft
+I1212 01:35:23.805526 140570451691328 aclgen.py:667] done.
+aclgen_exit=0
+table inet filtering_policies {
+    chain R100-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 ip protocol tcp ct state new accept comment ""
+    }
+    chain R110-allow-register7 {
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 ip protocol tcp ct state new accept comment ""
+    }
+    chain R120-deny-register7 {
+        ip saddr 10.20.0.7/32 ip daddr 10.50.1.10/32 ip protocol tcp drop comment ""
+    }
+    chain root0 {
+        #Capirca equivalent of polc tests/fixtures/shadowed.pol
+        type filter hook output priority 0; policy drop;
+        ct state established,related accept comment "Capirca equivalent of polc tests/fixtures/shadowed.pol"
+        jump R100-allow-pos-https
+        jump R110-allow-register7
+        jump R120-deny-register7
+    }
+}
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

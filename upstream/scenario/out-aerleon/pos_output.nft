@@ -1,0 +1,20 @@
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        comment "Quarantined registers are blocked first"
+        ip saddr 10.20.0.128/25 ip protocol tcp drop
+        ip saddr 10.20.0.128/25 meta l4proto tcp drop
+    }
+    chain R200-allow-pos-https {
+        comment "POS devices may reach the payment service over HTTPS"
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain root0 {
+        comment "Same scenario as polc examples/pos_payments.pol"
+        type filter hook output priority 0; policy drop;
+        ct state established,related accept
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+    }
+}
+

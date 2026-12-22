@@ -1,0 +1,2 @@
+HTTPS = 443/tcp
+IPP = 631/tcp

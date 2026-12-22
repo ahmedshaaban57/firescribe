@@ -1,0 +1,36 @@
+evidence_id: ev_a56e37b38901355158945b5a7bcaf9349ed924a2cf7c7b11d2998dd3864527c2
+command: /bin/sh -c rm -rf out-capirca-209 && mkdir out-capirca-209 && /home/user/polc/.venv/bin/python -m capirca.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-capirca-209 2>&1 | grep -v '^I1212'; echo files: $(ls out-capirca-209); cat out-capirca-209/pos_output.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+W1212 01:54:07.741059 140495655524160 aclgen.py:552] --> policies/pol (2 pol files found)
+W1212 01:54:07.771513 140495655524160 aclgen.py:657] 
+
+error encountered in rendering process:
+Error generating target ACL for policies/pol/pos_forward.pol:
+forward is not a supported nftables hook. Supported hooks: ['input', 'output']
+
+
+W1212 01:54:07.772952 140495655524160 aclgen.py:664] done, with errors.
+files: pos_output.nft
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        ip saddr 10.20.0.128/25 ip protocol tcp drop comment "Quarantined registers are blocked first"
+    }
+    chain R200-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 ip protocol tcp ct state new accept comment "POS devices may reach the payment service over HTTPS"
+    }
+    chain root0 {
+        #Same scenario as polc examples/pos_payments.pol
+        type filter hook output priority 0; policy drop;
+        ct state established,related accept comment "Same scenario as polc examples/pos_payments.pol"
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+    }
+}
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

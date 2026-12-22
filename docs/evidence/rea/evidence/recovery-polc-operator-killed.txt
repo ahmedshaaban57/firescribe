@@ -1,0 +1,34 @@
+evidence_id: ev_19b5c62ae9da211ddeb044657417b817ced4881b383fdce0da8ed83cba4631b0
+command: /bin/sh -c unshare -n /home/user/polc/tools/apply_scenarios.sh c
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+polc: check command passed; change confirmed
+v1 loaded: 7dfff87bf2c8
+9100 rules while waiting: 1
+operator process killed (SIGKILL)
+/home/user/polc/tools/apply_scenarios.sh: line 13:  <pid> Killed                  setsid bash -c "$P apply $W/store_zones.pol --timeout 5 > $W/out 2>&1; sleep 30"
+--- apply output:
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:24:6: note[N201]: rule R200 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.50.1.10/32 port 443; ipv6 tcp src fd00:20::/65 -> dst fd00:50:1::10/128 port 443
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:25:6: note[N201]: rule R300 partially overlaps earlier rule(s) R101; it is still effective for udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 53; udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 123; ipv6 udp src fd00:20::/65 -> dst fd00:30::53/128 port 53 (+1 more region(s))
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:26:6: note[N204]: rule R400 applies to IPv4 only: pos_devices has IPv6 addresses but legacy_printer has none, so that part of pos_devices is not matched by this rule
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:26:6: note[N201]: rule R400 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.20.0.40/32 port 631; tcp src 10.20.0.0/25 -> dst 10.20.0.40/32 port 9100
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:27:6: note[N204]: rule R450 applies to IPv4 only: payment_svc has IPv6 addresses but register_200 has none, so that part of payment_svc is not matched by this rule
+/tmp/tmp.Ywm0jL3WW0/store_zones.pol:27:6: warning[W101]: rule R450 can never match: earlier rule(s) R100 already deny all of its traffic
+  27 | rule R450 deny  tcp from register_200    to payment_svc    port https # dead: R100 already covers it
+     |      ^^^^
+     = note: R100 (deny from quarantined_pos to any port any) matches first (/tmp/tmp.Ywm0jL3WW0/store_zones.pol:22:6)
+     = help: delete R450, or narrow the earlier rule if it is too broad
+summary: 0 error(s), 1 warning(s), 5 note(s)
+polc: loaded table inet polc_store_zones (6 policy rules)
+polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe
+polc: run `polc confirm store_zones` within 5s to keep this ruleset; otherwise the previous one is restored automatically
+9100 rules after: 0
+now: 7dfff87bf2c8
+last-result: rolled back: restored previous ruleset; verified identical to the snapshot
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

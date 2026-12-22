@@ -1,0 +1,27 @@
+evidence_id: ev_bbec402c1ee34c6b340a84fa695c8bc3d5efbdf7e915f7f6e40fb24dae2ab7e8
+command: /bin/sh -c rm -rf out-capirca-master && mkdir out-capirca-master && PYTHONPATH=/home/user/polc/upstream/capirca/master-pkg /home/user/polc/.venv/bin/python -m capirca.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-capirca-master >/dev/null 2>&1; echo aclgen_exit=$?; cat out-capirca-master/pos_forward.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        ip saddr 10.20.0.128/25 ip protocol tcp drop comment "Quarantined registers are blocked first"
+    }
+    chain R200-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept comment "POS devices may reach the payment service over HTTPS"
+    }
+    chain root0 {
+        #Same scenario as polc examples/pos_payments.pol
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept comment "Same scenario as polc examples/pos_payments.pol"
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+    }
+}
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

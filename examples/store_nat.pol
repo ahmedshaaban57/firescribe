@@ -1,0 +1,22 @@
+# Store gateway with NAT: the POS VLAN reaches the payment service through the ISP link (eth0),
+# and the store's web dashboard is published on the public address with a port forward.
+# The forward rules are written with INTERNAL addresses: dnat happens before them (prerouting),
+# masquerade after them (postrouting). `polc eval/explain` apply the port forwards first.
+
+policy    store_nat
+direction forward
+default   deny
+stateful  yes
+
+net pos_devices = 10.20.0.0/24
+net payment_svc = 198.51.100.10        # outside, reached via the ISP
+net dashboard   = 10.30.0.80           # inside, published as 203.0.113.5:8443
+net public_ip   = 203.0.113.5
+
+port https = 443
+
+rule R200 allow tcp from pos_devices to payment_svc port https
+rule R300 allow tcp from any         to dashboard   port https
+
+masquerade M1 from pos_devices out eth0
+dnat P1 tcp to public_ip port 8443 in eth0 -> dashboard port https

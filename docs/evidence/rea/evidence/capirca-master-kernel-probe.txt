@@ -1,0 +1,14 @@
+evidence_id: ev_098fc2d3d447442197c38a55be61829f862f31067582e2c02f3b38e2249b85a5
+command: /bin/sh -c /home/user/polc/.venv/bin/python /home/user/polc/tools/nftprobe.py outmaster/shadow.nft 10.20.0.15,10.50.1.10,443 10.20.0.15,10.50.1.10,80 10.20.0.15,10.50.1.10,22
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+tcp 10.20.0.15 -> 10.50.1.10:443 => allow
+tcp 10.20.0.15 -> 10.50.1.10:80 => deny
+tcp 10.20.0.15 -> 10.50.1.10:22 => deny
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

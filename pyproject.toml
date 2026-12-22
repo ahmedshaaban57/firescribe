@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "polc"
+dynamic = ["version"]
+description = "Compile a declarative network access policy into a verified, traceable nftables ruleset"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []          # stdlib only; nft is needed only for the live commands
+
+[project.optional-dependencies]
+dev = ["pytest", "pyroute2"]
+import = ["aerleon"]
+z3 = ["z3-solver"]      # tools/z3_crosscheck.py: independent SMT cross-check, not needed by polc   # `polc import` parses Capirca/Aerleon policies with the upstream library
+
+[project.scripts]
+polc = "polc.cli:main"
+
+[tool.setuptools]
+packages = ["polc", "polc.gui"]
+
+[tool.setuptools.package-data]
+"polc.gui" = ["index.html", "app.css", "app.js", "ar.json", "logo.svg"]
+
+[tool.setuptools.dynamic]
+version = {attr = "polc.__version__"}

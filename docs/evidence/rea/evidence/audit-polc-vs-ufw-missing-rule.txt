@@ -1,0 +1,37 @@
+evidence_id: ev_60069b09418a8c57b3a82bad894f1c2adf9b3ac7b27d8895e86e5934c58debce
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py examples/store_zones.pol --extra-cmd 'UFW_SKIP=R400 /home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh' --probe 10.20.0.15,10.20.0.40,631 --probe 10.20.0.15,10.50.1.10,443 --probe 10.20.0.200,10.20.0.40,631; /home/user/nftables-policy-compiler/.venv/bin/python -m polc compile examples/store_zones.pol -o out/zones.nft 2>/dev/null; unshare -m -n --propagation private sh -c 'UFW_SKIP=R400 /home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh >/dev/null; nft -f out/zones.nft; /home/user/nftables-policy-compiler/.venv/bin/python -m polc audit examples/store_zones.pol | grep "ip filter"'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+ufw 0.36.2; iptables v1.8.10 (nf_tables)
+enable exit=0
+route rules: 6
+[ 1] Anywhere                   DENY FWD    10.20.0.128/25/tcp        
+[ 2] Anywhere                   DENY FWD    10.20.0.128/25/udp        
+[ 3] 10.50.1.10 443/tcp         ALLOW FWD   10.20.0.0/24              
+[ 4] 10.30.0.53 53/udp          ALLOW FWD   10.20.0.0/24              
+[ 5] 10.30.0.53 123/udp         ALLOW FWD   10.20.0.0/24              
+[ 6] 10.50.1.10 443/tcp         DENY FWD    10.20.0.200               
+iptables rules in ufw-user-forward: 6
+OK   tcp      10.20.0.15 ->      10.20.0.40:631   predicted deny  by ip filter chain FORWARD policy drop observed deny  by default
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R200     observed allow by R200
+OK   tcp     10.20.0.200 ->      10.20.0.40:631   predicted deny  by R100     observed deny  by default
+refenv_forward: 3 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, unmodified polc ruleset + UFW_SKIP=R400 /home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh (predictions include polc audit))
+examples/store_zones.pol:24:6: note[N201]: rule R200 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.50.1.10/32 port 443; ipv6 tcp src fd00:20::/65 -> dst fd00:50:1::10/128 port 443
+examples/store_zones.pol:25:6: note[N201]: rule R300 partially overlaps earlier rule(s) R101; it is still effective for udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 53; udp src 10.20.0.0/25 -> dst 10.30.0.53/32 port 123; ipv6 udp src fd00:20::/65 -> dst fd00:30::53/128 port 53 (+1 more region(s))
+examples/store_zones.pol:26:6: note[N204]: rule R400 applies to IPv4 only: pos_devices has IPv6 addresses but legacy_printer has none, so that part of pos_devices is not matched by this rule
+examples/store_zones.pol:26:6: note[N201]: rule R400 partially overlaps earlier rule(s) R100; it is still effective for tcp src 10.20.0.0/25 -> dst 10.20.0.40/32 port 631
+examples/store_zones.pol:27:6: note[N204]: rule R450 applies to IPv4 only: payment_svc has IPv6 addresses but register_200 has none, so that part of payment_svc is not matched by this rule
+examples/store_zones.pol:27:6: warning[W101]: rule R450 can never match: earlier rule(s) R100 already deny all of its traffic
+  27 | rule R450 deny  tcp from register_200    to payment_svc    port https # dead: R100 already covers it
+     |      ^^^^
+     = note: R100 (deny from quarantined_pos to any port any) matches first (examples/store_zones.pol:22:6)
+     = help: delete R450, or narrow the earlier rule if it is too broad
+summary: 0 error(s), 1 warning(s), 5 note(s)
+polc: W302: ip filter chain FORWARD (hook forward, priority 0) drops 2 of 14 probed flows that polc allows, e.g. tcp 10.20.0.0 -> 10.20.0.40:631 (polc R400 allows, ip filter chain FORWARD policy drop drops); tcp 10.20.0.127 -> 10.20.0.40:631 (polc R400 allows, ip filter chain FORWARD policy drop drops)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

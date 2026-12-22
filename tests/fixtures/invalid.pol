@@ -1,0 +1,18 @@
+policy    broken
+direction output
+default   drop
+
+net pos_devices = 10.20.0.1/24
+net payment_svc = 10.50.1.300
+net v6          = 2001:db8::/32
+port https = 443
+port bad   = 70000
+port rev   = 9000-8000
+
+rule R1   allow tcp from pos_devics  to payment_svc port https
+rule R1   allow udp from pos_devices to any         port 53
+rule 9x   allow tcp from pos_devices to any         port http
+rule R4   accept tcp from pos_devices to any        port https
+log everything
+frobnicate
+rule R5   allow tcp from pos_devices payment_svc to any port https

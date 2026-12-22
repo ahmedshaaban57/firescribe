@@ -1,0 +1,16 @@
+{
+ "hook": "input",
+ "policies": 1000,
+ "compiled": 946,
+ "refused": 54,
+ "refused_by_code": {
+  "E013": 54
+ },
+ "checks": 284216,
+ "agree": 284216,
+ "equivalence_proved": 946,
+ "with_ipv6": 414,
+ "with_icmp": 695,
+ "with_shadowed_rules": 264,
+ "failures": []
+}

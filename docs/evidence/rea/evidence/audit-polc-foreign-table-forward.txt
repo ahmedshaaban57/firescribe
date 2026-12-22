@@ -1,0 +1,13 @@
+evidence_id: ev_01a7978d5ca5ba0598d3ec144596c2681ef7d0407d6e08f3c7a87e995e5e04b4
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py examples/store_zones.pol --extra-nft tests/fixtures/foreign_forward.nft 2>&1 | grep -v '^OK'
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+refenv_forward: 158 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, unmodified polc ruleset + tests/fixtures/foreign_forward.nft (predictions include polc audit))
+refenv_forward: UNVERIFIED 82 IPv6 probe(s) skipped: this kernel has no IPv6 support
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

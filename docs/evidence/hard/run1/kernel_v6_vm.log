@@ -1,0 +1,23 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_kernel_fate_matches_policy[6] ______________________
+
+fam = 6
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-18/test_kernel_fate_matches_polic0')
+
+    @pytest.mark.parametrize("fam", [4, 6])
+    def test_kernel_fate_matches_policy(fam, tmp_path):
+        n = env_int("POLC_HARD_KERNEL_N", 30) if fam == 4 else env_int("POLC_HARD_KERNEL6_N", 6)
+        rows = _run(fam, n, cap=24, tmp_path=tmp_path)
+        bad = [x for x in rows if x["rc"] != 0 or x["mismatches"]]
+        write_result(f"kernel_v{fam}", {"family": fam, "policies": len(rows), "packets": sum(x["sent"] for x in rows),
+                                        "failed_policies": len(bad),
+                                        "mismatched_packets": sum(x["mismatches"] or 0 for x in rows),
+                                        "kernel": subprocess.run(["uname", "-r"], capture_output=True, text=True).stdout.strip(),
+                                        "failures": bad[:20]})
+>       assert not bad, bad[:3]
+E       AssertionError: [{'seed': 1, 'rc': 1, 'sent': 24, 'mismatches': 1, ...}, {'seed': 2, 'rc': 1, 'sent': 24, 'mismatches': 2, ...}, {'seed': 3, 'rc': 1, 'sent': 23, 'mismatches': 23, ...}]
+E       assert not [{'seed': 1, 'rc': 1, 'sent': 24, 'mismatches': 1, ...}, {'seed': 2, 'rc': 1, 'sent': 24, 'mismatches': 2, ...}, {'see... ...}, {'seed': 5, 'rc': 1, 'sent': 23, 'mismatches': 4, ...}, {'seed': 6, 'rc': 1, 'sent': 22, 'mismatches': 11, ...}]
+
+tests/hard/test_kernel_truth.py:75: AssertionError
+1 failed, 1 deselected in 363.76s (0:06:03)

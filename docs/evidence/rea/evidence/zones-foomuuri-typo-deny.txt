@@ -1,0 +1,15 @@
+evidence_id: ev_fea379131c86eec8e5df399fc78f603d7edd2277fc6d84c9e0a69015c661c704
+command: /bin/sh -c python3 /home/user/polc/upstream/foomuuri/foomuuri --set=etc_dir=. --set=share_dir=/home/user/polc/upstream/foomuuri/etc --set=state_dir=. --set=run_dir=. check 2>&1; echo foomuuri_exit=$?; ls
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+Warning: Config option dbus_zone value "public" is missing from zone{}
+Error: File foomuuri.conf line 11: Invalid IP address "fd00:20::8000::/65" in: 10.20.0.128/25 fd00:20::8000::/65
+foomuuri_exit=1
+foomuuri.conf
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

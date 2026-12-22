@@ -1,0 +1,12 @@
+evidence_id: ev_17e494351cff5361bc10cb76a3eff7f24ba246cdc43b15007266afc690fb30b8
+command: /bin/sh -c python3 -m polc compile tests/fixtures/shadowed.pol -o out/shadowed.nft 2>/dev/null; unshare -n nft -c -f out/shadowed.nft; echo nft_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+nft_exit=0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

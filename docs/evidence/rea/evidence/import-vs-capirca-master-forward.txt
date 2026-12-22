@@ -1,0 +1,34 @@
+evidence_id: ev_52a3190d86c4e54a595328f6d2dbaf6f8577771a7d0c325e92e23d9bf8ebde94
+command: /bin/sh -c /home/user/work/.venv/bin/python tools/refenv_forward.py upstream/import/store_import.polc.pol --probe 10.20.0.15,10.50.1.10,443 --probe 10.20.0.15,10.50.1.10,80 --probe 10.20.0.130,10.50.1.10,443 --probe 10.20.0.250,10.50.1.10,443 --probe 10.20.0.15,10.30.0.53,53,udp --probe 10.20.0.15,10.30.0.53,123,udp --probe 10.20.0.15,10.30.0.53,53 --probe 10.20.0.15,10.30.0.53,123 --probe 10.20.0.130,10.30.0.53,53,udp --probe 10.20.0.15,10.20.0.40,631 --probe 10.20.0.15,10.20.0.41,9100 --probe 10.20.0.15,10.20.0.41,22 --probe 10.20.0.130,10.20.0.40,631 --probe 10.40.0.5,10.20.0.99,8,icmp --probe 10.40.0.5,10.50.1.10,8,icmp --probe 10.40.0.5,10.30.0.53,8,icmp --probe 10.20.0.130,10.30.0.53,8,icmp --probe 10.20.0.15,10.30.0.53,8,icmp --probe 203.0.113.7,10.50.1.10,443 --probe 203.0.113.7,10.30.0.53,53 --probe 203.0.113.7,10.30.0.53,53,udp --probe 192.0.2.9,10.50.1.10,443 --raw-nft upstream/import/out-capirca-master/store_import.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by pos-payments observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:80    predicted deny  by default  observed deny  by n/a
+OK   tcp     10.20.0.130 ->      10.50.1.10:443   predicted deny  by quarantine-block.tcp observed deny  by n/a
+OK   tcp     10.20.0.250 ->      10.50.1.10:443   predicted allow by pos-payments observed allow by n/a
+OK   udp      10.20.0.15 ->      10.30.0.53:53    predicted allow by pos-dns-ntp.udp observed allow by n/a
+OK   udp      10.20.0.15 ->      10.30.0.53:123   predicted allow by pos-dns-ntp.udp observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.30.0.53:53    predicted allow by pos-dns-ntp.tcp observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.30.0.53:123   predicted allow by pos-dns-ntp.tcp observed allow by n/a
+OK   udp     10.20.0.130 ->      10.30.0.53:53    predicted deny  by quarantine-block.udp observed deny  by n/a
+OK   tcp      10.20.0.15 ->      10.20.0.40:631   predicted allow by pos-printers observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.20.0.41:9100  predicted allow by pos-printers observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.20.0.41:22    predicted deny  by default  observed deny  by n/a
+OK   tcp     10.20.0.130 ->      10.20.0.40:631   predicted deny  by quarantine-block.tcp observed deny  by n/a
+OK   icmp       10.40.0.5 ->      10.20.0.99:8     predicted allow by monitoring-ping observed allow by n/a
+OK   icmp       10.40.0.5 ->      10.50.1.10:8     predicted allow by monitoring-ping observed allow by n/a
+OK   icmp       10.40.0.5 ->      10.30.0.53:8     predicted deny  by default  observed deny  by n/a
+OK   icmp     10.20.0.130 ->      10.30.0.53:8     predicted deny  by quarantine-block.icmp observed deny  by n/a
+OK   icmp      10.20.0.15 ->      10.30.0.53:8     predicted deny  by default  observed deny  by n/a
+OK   tcp     203.0.113.7 ->      10.50.1.10:443   predicted allow by vendor-support observed allow by n/a
+OK   tcp     203.0.113.7 ->      10.30.0.53:53    predicted deny  by vendor-rest observed deny  by n/a
+OK   udp     203.0.113.7 ->      10.30.0.53:53    predicted deny  by default  observed deny  by n/a
+OK   tcp       192.0.2.9 ->      10.50.1.10:443   predicted deny  by default  observed deny  by n/a
+refenv_forward: 22 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset upstream/import/out-capirca-master/store_import.nft vs intended policy)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

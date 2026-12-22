@@ -1,0 +1,31 @@
+evidence_id: ev_e0cfaba4f2ae99ef2571abd71e484a3e346400cdea8100f090bb1dc5c86e4d6e
+command: /bin/sh -c rm -rf out-aerleon && mkdir out-aerleon && /home/user/polc/.venv/bin/python -m aerleon.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-aerleon >/dev/null 2>&1; echo aclgen_exit=$?; cat out-aerleon/pos_forward.nft
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        comment "Quarantined registers are blocked first"
+        ip saddr 10.20.0.128/25 ip protocol tcp drop
+        ip saddr 10.20.0.128/25 meta l4proto tcp drop
+    }
+    chain R200-allow-pos-https {
+        comment "POS devices may reach the payment service over HTTPS"
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain root0 {
+        comment "Same scenario as polc examples/pos_payments.pol"
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+    }
+}
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

@@ -1,0 +1,22 @@
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        ip saddr 10.20.0.128/25 ip protocol tcp drop comment ""
+        ip6 saddr fd00:20:0:0:8000::/65 meta l4proto tcp drop comment ""
+    }
+    chain R200-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept comment ""
+        ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10/128 tcp dport 443 ct state new accept comment ""
+    }
+    chain R400-allow-pos-printer {
+        ip saddr 10.20.0.0/24 ip daddr 10.20.0.40/32 tcp dport 631 ct state new accept comment "printer is IPv4-only"
+    }
+    chain root0 {
+        #Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept comment "Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)"
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+        jump R400-allow-pos-printer
+    }
+}
+

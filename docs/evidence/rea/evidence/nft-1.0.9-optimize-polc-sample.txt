@@ -1,0 +1,12 @@
+evidence_id: ev_0b470cbf782d3d69f883df37cdb242ffeff2f61c642649b2630570757db39655
+command: /bin/sh -c python3 -m polc compile examples/pos_payments.pol -o out/pos_payments.nft 2>/dev/null; unshare -n nft -c -o -f out/pos_payments.nft; echo nft_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+nft_exit=0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

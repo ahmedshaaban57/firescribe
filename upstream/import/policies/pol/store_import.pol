@@ -1,0 +1,57 @@
+header {
+  comment:: "Store gateway, written for Aerleon/Capirca; used to test polc import"
+  target:: nftables inet forward
+}
+term quarantine-block {
+  comment:: "quarantined registers: no protocol given = everything"
+  source-address:: QUARANTINE
+  source-exclude:: REGISTER_TEST
+  action:: deny
+}
+term pos-payments {
+  source-address:: POS_VLAN
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  action:: accept
+}
+term pos-dns-ntp {
+  source-address:: POS_VLAN
+  destination-address:: STORE_INFRA
+  destination-port:: DNS NTP
+  protocol:: udp tcp
+  action:: accept
+}
+term pos-printers {
+  source-address:: POS_VLAN
+  destination-address:: PRINTERS
+  destination-port:: IPP RAW_PRINT
+  protocol:: tcp
+  action:: accept
+}
+term monitoring-ping {
+  source-address:: MONITORING
+  destination-address:: POS_VLAN PAYMENT_SVC
+  protocol:: icmp
+  icmp-type:: echo-request
+  action:: accept
+}
+term vendor-support {
+  comment:: "temporary vendor access"
+  source-address:: VENDOR_NET
+  destination-address:: PAYMENT_SVC
+  destination-port:: HTTPS
+  protocol:: tcp
+  expiration:: 2027-01-31
+  action:: accept
+}
+term vendor-rest {
+  source-address:: VENDOR_NET
+  protocol:: tcp
+  action:: deny
+}
+term return-traffic {
+  protocol:: tcp
+  option:: tcp-established
+  action:: accept
+}

@@ -1,0 +1,165 @@
+"""Exact shadowing / overlap analysis over (src, dst, dport, proto, family) match spaces.
+
+Each rule's match space is a union of 5-D integer boxes (one IP family per box). A rule is fully
+shadowed when the union of all earlier rules covers it; it partially overlaps
+when an earlier rule intersects it but some region remains. The remainder is
+computed exactly by box subtraction, so the reported "still effective for"
+region is precise, not a heuristic.
+"""
+from __future__ import annotations
+
+import ipaddress
+from itertools import product
+
+from .diagnostics import DiagnosticSink
+from .ir import FAMILY_MAX, ICMP_TYPE_NAME, PROTOCOLS, UNIVERSE_OF, IRPolicy, IRRule
+
+# src, dst, dport, proto, family (4 or 6). Address intervals are within that family's space.
+Box = tuple[tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int]]
+
+
+def boxes(rule: IRRule) -> list[Box]:
+    pn = PROTOCOLS[rule.proto]
+    out = []
+    for fam in rule.families:
+        out += [tuple(b) for b in product(rule.src.intervals(fam), rule.dst.intervals(fam),
+                                          rule.dport.intervals(), [(pn, pn)], [(fam, fam)])]
+    return out
+
+
+def _intersects(a: Box, b: Box) -> bool:
+    return all(alo <= bhi and blo <= ahi for (alo, ahi), (blo, bhi) in zip(a, b))
+
+
+def _subtract(a: Box, b: Box) -> list[Box]:
+    if not _intersects(a, b):
+        return [a]
+    out, cur = [], list(a)
+    for d in range(len(a)):
+        lo, hi = cur[d]
+        blo, bhi = b[d]
+        if lo < blo:
+            piece = list(cur); piece[d] = (lo, blo - 1); out.append(tuple(piece))
+        if hi > bhi:
+            piece = list(cur); piece[d] = (bhi + 1, hi); out.append(tuple(piece))
+        cur[d] = (max(lo, blo), min(hi, bhi))
+    return out
+
+
+def subtract_all(region: list[Box], cut: list[Box]) -> list[Box]:
+    for c in cut:
+        region = [p for r in region for p in _subtract(r, c)]
+        if not region:
+            break
+    return region
+
+
+def ip_of(v: int, fam: int):
+    return ipaddress.IPv4Address(v) if fam == 4 else ipaddress.IPv6Address(v)
+
+
+def _cidrs(lo: int, hi: int, fam: int = 4) -> str:
+    if (lo, hi) == (0, FAMILY_MAX[fam]):
+        return "any" if fam == 4 else "any6"
+    nets = [str(n) for n in ipaddress.summarize_address_range(ip_of(lo, fam), ip_of(hi, fam))]
+    if len(nets) > 6:  # complements of a prefix are long; keep diagnostics readable
+        return ", ".join(nets[:6]) + f", ... ({len(nets)} CIDRs, {ip_of(lo, fam)}-{ip_of(hi, fam)})"
+    return ", ".join(nets)
+
+
+def describe(region: list[Box], limit: int = 3) -> str:
+    parts = []
+    names = {v: k for k, v in PROTOCOLS.items()}
+    for (s, d, p, pr, fm) in region[:limit]:
+        proto = "/".join(names[x] for x in sorted(names) if pr[0] <= x <= pr[1])
+        if proto == "icmp":
+            kw = "type"
+            ports = "any" if p == (0, 255) else ", ".join(
+                ICMP_TYPE_NAME.get(t, str(t)) for t in range(p[0], min(p[1], p[0] + 3) + 1)) + \
+                (f" ... {p[1]}" if p[1] > p[0] + 3 else "")
+        else:
+            kw = "port"
+            ports = "any" if p == UNIVERSE_OF[proto] else (str(p[0]) if p[0] == p[1] else f"{p[0]}-{p[1]}")
+        fam = fm[0]
+        tag = "" if fam == 4 else "ipv6 "
+        parts.append(f"{tag}{proto} src {_cidrs(*s, fam)} -> dst {_cidrs(*d, fam)} {kw} {ports}")
+    more = f" (+{len(region) - limit} more region(s))" if len(region) > limit else ""
+    return "; ".join(parts) + more
+
+
+def _hull(bs: list[Box]):
+    """Bounding box of a list of boxes (None for an empty list)."""
+    if not bs:
+        return None
+    return tuple((min(b[d][0] for b in bs), max(b[d][1] for b in bs)) for d in range(len(bs[0])))
+
+
+def analyze(policy: IRPolicy, sink: DiagnosticSink) -> dict[str, dict]:
+    """Report shadowed and partially overlapping rules. Returns per-rule facts.
+
+    Boxes and bounding boxes are computed once per rule. An earlier box that does not touch
+    a rule's bounding box cannot intersect any of its boxes, so it is skipped; this is a
+    pure filter and leaves the result exact (it makes 1000-rule policies with 1000-prefix
+    lists tractable).
+    """
+    facts: dict[str, dict] = {}
+    all_boxes = [boxes(r) for r in policy.rules]
+    hulls = [_hull(bs) for bs in all_boxes]
+    for i, rule in enumerate(policy.rules):
+        mine, hull = all_boxes[i], hulls[i]
+        near = [j for j in range(i) if hull and hulls[j] and _intersects(hull, hulls[j])]
+        cut = {j: [b for b in all_boxes[j] if _intersects(hull, b)] for j in near}
+        # Walk earlier rules in chain order and keep only those that actually decide some of this
+        # rule's traffic (first match). An earlier rule that only overlaps traffic already taken by
+        # an even earlier rule never decides anything here, so naming it would mislead (and could
+        # turn a redundant rule into a false "opposite action" conflict).
+        overlapping, remaining = [], mine
+        for j in near:
+            if not remaining:
+                break
+            if not any(_intersects(a, b) for b in cut[j] for a in remaining):
+                continue
+            overlapping.append(policy.rules[j])
+            remaining = subtract_all(remaining, cut[j])
+        status = "effective"
+        if not remaining:
+            opposite = [e for e in overlapping if e.action != rule.action]
+            notes = [(e.loc, f"{e.rule_id} ({e.action} from {e.src.label} to {e.dst.label} "
+                             f"{'type' if e.proto == 'icmp' else 'port'} {e.dport.label}) matches first")
+                     for e in overlapping]
+            if opposite:
+                status = "shadowed-conflict"
+                sink.warning(
+                    "W102",
+                    f"rule {rule.rule_id} ({rule.action}) can never match: earlier rule(s) "
+                    f"{', '.join(e.rule_id for e in overlapping)} cover all of its traffic, "
+                    f"including {', '.join(e.rule_id for e in opposite)} with the opposite action",
+                    rule.loc, notes=notes, rule_id=rule.rule_id,
+                    help=f"move {rule.rule_id} above {opposite[0].rule_id} if it is meant to win, "
+                         f"or delete it",
+                )
+            else:
+                status = "shadowed-redundant"
+                sink.warning(
+                    "W101",
+                    f"rule {rule.rule_id} can never match: earlier rule(s) "
+                    f"{', '.join(e.rule_id for e in overlapping)} already {rule.action} all of its traffic",
+                    rule.loc, notes=notes, rule_id=rule.rule_id,
+                    help=f"delete {rule.rule_id}, or narrow the earlier rule if it is too broad",
+                )
+        elif overlapping:
+            status = "partial-overlap"
+            taken = subtract_all(mine, remaining) if len(remaining) < 50 else []
+            notes = [(e.loc, f"{e.rule_id} ({e.action}) matches first where they overlap") for e in overlapping]
+            sink.note(
+                "N201",
+                f"rule {rule.rule_id} partially overlaps earlier rule(s) "
+                f"{', '.join(e.rule_id for e in overlapping)}; it is still effective for "
+                f"{describe(remaining)}",
+                rule.loc, notes=notes, rule_id=rule.rule_id,
+                help="confirm the earlier rule(s) should win for the overlapping traffic"
+                     + (f" ({describe(taken)})" if taken else ""),
+            )
+        facts[rule.rule_id] = {"status": status, "overlaps": [e.rule_id for e in overlapping],  # rules that decide part of it
+                               "effective_region": describe(remaining) if remaining else None}
+    return facts

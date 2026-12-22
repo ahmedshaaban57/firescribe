@@ -1,0 +1,19 @@
+{
+  "defaults": [ { "input": "ACCEPT", "output": "ACCEPT", "forward": "DROP" } ],
+  "zone": [
+    { "name": "pos", "device": [ "gw-c" ], "input": "ACCEPT", "output": "ACCEPT", "forward": "DROP" },
+    { "name": "srv", "device": [ "gw-s" ], "input": "ACCEPT", "output": "ACCEPT", "forward": "DROP" }
+  ],
+  "rule": [
+    { "name": "R100 quarantined", "src": "pos", "dest": "srv", "proto": "tcp udp",
+      "src_ip": [ "10.20.0.128/25", "fd00:20::8000:0:0:0/65" ], "target": "DROP" },
+    { "name": "R200 pos https", "src": "pos", "dest": "srv", "proto": "tcp", "dest_port": "443",
+      "src_ip": [ "10.20.0.0/24", "fd00:20::/64" ], "dest_ip": [ "10.50.1.10", "fd00:50:1::10" ], "target": "ACCEPT" },
+    { "name": "R300 dns ntp", "src": "pos", "dest": "srv", "proto": "udp", "dest_port": "53 123",
+      "src_ip": [ "10.20.0.0/24", "fd00:20::/64" ], "dest_ip": [ "10.30.0.53", "fd00:30::53" ], "target": "ACCEPT" },
+    { "name": "R400 printer v4 only", "src": "pos", "dest": "srv", "proto": "tcp", "dest_port": "631",
+      "src_ip": [ "10.20.0.0/24", "fd00:20::/64" ], "dest_ip": [ "10.20.0.40" ], "target": "ACCEPT" },
+    { "name": "R450 dead", "src": "pos", "dest": "srv", "proto": "tcp", "dest_port": "443",
+      "src_ip": [ "10.20.0.200" ], "dest_ip": [ "10.50.1.10" ], "target": "DROP" }
+  ]
+}

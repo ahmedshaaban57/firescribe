@@ -1,0 +1,27 @@
+# Same task given to OpenWrt firewall4 and Foomuuri (upstream/zones/): a dual-stack store
+# gateway between the POS VLAN and the store servers.
+
+policy    store_zones
+direction forward
+default   deny
+stateful  yes
+family    dual
+
+net pos_devices     = 10.20.0.0/24, fd00:20::/64
+net quarantined_pos = 10.20.0.128/25, fd00:20::8000:0:0:0/65
+net payment_svc     = 10.50.1.10, fd00:50:1::10
+net store_infra     = 10.30.0.53, fd00:30::53
+net legacy_printer  = 10.20.0.40               # IPv4-only device
+net register_200    = 10.20.0.200
+
+port https = 443
+port dns   = 53
+port ntp   = 123
+port ipp   = 631
+
+rule R100 deny  tcp from quarantined_pos to any            port any
+rule R101 deny  udp from quarantined_pos to any            port any
+rule R200 allow tcp from pos_devices     to payment_svc    port https
+rule R300 allow udp from pos_devices     to store_infra    port dns, ntp
+rule R400 allow tcp from pos_devices     to legacy_printer port ipp   # IPv4 only
+rule R450 deny  tcp from register_200    to payment_svc    port https # dead: R100 already covers it

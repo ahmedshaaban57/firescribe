@@ -1,0 +1,39 @@
+table ip filtering_policies {
+    chain quarantine-block {
+        comment "quarantined registers: no protocol given = everything"
+        ip saddr { 10.20.0.128/26, 10.20.0.192/27, 10.20.0.224/28, 10.20.0.240/29, 10.20.0.248/31, 10.20.0.251/32, 10.20.0.252/30 } drop
+    }
+    chain pos-payments {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain pos-dns-ntp {
+        ip saddr 10.20.0.0/24 ip daddr 10.30.0.53/32 udp dport { 53, 123 } ct state new accept
+        ip saddr 10.20.0.0/24 ip daddr 10.30.0.53/32 tcp dport { 53, 123 } ct state new accept
+    }
+    chain pos-printers {
+        ip saddr 10.20.0.0/24 ip daddr { 10.20.0.40/32, 10.20.0.41/32 } tcp dport { 631, 9100 } ct state new accept
+    }
+    chain monitoring-ping {
+        ip saddr 10.40.0.5/32 ip daddr { 10.20.0.0/24, 10.50.1.10/32 } ip protocol icmp ct state new accept
+    }
+    chain vendor-support {
+        comment "temporary vendor access"
+        ip saddr 203.0.113.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept
+    }
+    chain vendor-rest {
+        ip saddr 203.0.113.0/24 ip protocol tcp drop
+    }
+    chain root0 {
+        comment "Store gateway, written for Aerleon/Capirca; used to test polc import"
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept
+        jump quarantine-block
+        jump pos-payments
+        jump pos-dns-ntp
+        jump pos-printers
+        jump monitoring-ping
+        jump vendor-support
+        jump vendor-rest
+    }
+}
+

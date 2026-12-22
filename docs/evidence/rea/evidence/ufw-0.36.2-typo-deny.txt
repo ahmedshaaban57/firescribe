@@ -1,0 +1,29 @@
+evidence_id: ev_5a6ee5d4b2e5d4fdae1d6a131c71cf7f63dd6cbf701260a7041dadf350d5bf1b
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py examples/store_zones.pol --setup-cmd '/home/user/nftables-policy-compiler/upstream/zones/ufw/run.sh typo' --probe 10.20.0.200,10.50.1.10,443 --probe 10.20.0.15,10.50.1.10,443 --probe 10.20.0.200,10.50.1.11,22
+exit: {'code': 1, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+ufw 0.36.2; iptables v1.8.10 (nf_tables)
+ufw route deny proto tcp from 10.20.0.128/2S to any -> exit 1: ERROR: Bad source address
+enable exit=0
+route rules: 6
+[ 1] Anywhere                   DENY FWD    10.20.0.128/25/udp        
+[ 2] 10.50.1.10 443/tcp         ALLOW FWD   10.20.0.0/24              
+[ 3] 10.30.0.53 53/udp          ALLOW FWD   10.20.0.0/24              
+[ 4] 10.30.0.53 123/udp         ALLOW FWD   10.20.0.0/24              
+[ 5] 10.20.0.40 631/tcp         ALLOW FWD   10.20.0.0/24              
+[ 6] 10.50.1.10 443/tcp         DENY FWD    10.20.0.200               
+iptables rules in ufw-user-forward: 6
+DIFF tcp     10.20.0.200 ->      10.50.1.10:443   predicted deny  by R100     observed allow by n/a
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R200     observed allow by n/a
+OK   tcp     10.20.0.200 ->      10.50.1.11:22    predicted deny  by R100     observed deny  by n/a
+refenv_forward: 3 probes routed through the gateway, 1 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, third-party ruleset (set up by --setup-cmd) vs intended policy)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.
+[process] Ownership of unrelated process 5019 could not be verified; it was left untouched: ESRCH: no such process, open '/proc/5019/environ'
+[process] Ownership of unrelated process 5028 could not be verified; it was left untouched: ESRCH: no such process, open '/proc/5028/environ'
+[process] Ownership of unrelated process 5181 could not be verified; it was left untouched: ESRCH: no such process, open '/proc/5181/environ'

@@ -1,0 +1,25 @@
+evidence_id: ev_d52e3933ed1bcdb8d379e48185db7056e183718c37c2642744854286c0cb78de
+command: /bin/sh -c /home/user/nftables-policy-compiler/.venv/bin/python tools/refenv_forward.py tests/fixtures/nat_refenv.pol --probe 10.20.0.15,10.50.1.10,443 --probe 192.0.2.9,10.50.1.10,443 --probe 10.20.0.15,10.50.1.20,5432 --probe 10.20.0.15,10.50.1.10,53,udp
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+OK   tcp      10.20.0.15 ->      10.50.1.10:443   predicted allow by R1       observed allow by R1  server saw src 172.31.1.1 (masquerade M1)
+OK   tcp       192.0.2.9 ->      10.50.1.10:443   predicted allow by R1       observed allow by R1
+OK   tcp      10.20.0.15 ->      10.50.1.20:5432  predicted allow by R2       observed allow by R2  server saw src 172.31.1.1 (masquerade M1)
+OK   udp      10.20.0.15 ->      10.50.1.10:53    predicted allow by R3       observed allow by R3  server saw src 172.31.1.1 (masquerade M1)
+OK   tcp      10.20.0.15 ->     203.0.113.5:8443  predicted allow by R1       observed allow by R1  dnat P1 -> 10.50.1.10:443  server saw src 172.31.1.1 (masquerade M1)
+OK   tcp       192.0.2.9 ->     203.0.113.5:8443  predicted allow by R1       observed allow by R1  dnat P1 -> 10.50.1.10:443
+OK   tcp      192.0.2.77 ->     203.0.113.5:8443  predicted allow by R1       observed allow by R1  dnat P1 -> 10.50.1.10:443
+OK   tcp      10.20.0.15 ->     203.0.113.5:5432  predicted allow by R2       observed allow by R2  dnat P2 -> 10.50.1.20:5432  server saw src 172.31.1.1 (masquerade M1)
+OK   tcp       192.0.2.9 ->     203.0.113.5:5432  predicted deny  by default  observed deny  by default  dnat P2 -> 10.50.1.20:5432
+OK   tcp      192.0.2.77 ->     203.0.113.5:5432  predicted deny  by default  observed deny  by default  dnat P2 -> 10.50.1.20:5432
+OK   udp      10.20.0.15 ->     203.0.113.5:5353  predicted allow by R3       observed allow by R3  dnat P3 -> 10.50.1.10:53  server saw src 172.31.1.1 (masquerade M1)
+OK   udp       192.0.2.9 ->     203.0.113.5:5353  predicted deny  by default  observed deny  by default  dnat P3 -> 10.50.1.10:53
+OK   udp      192.0.2.77 ->     203.0.113.5:5353  predicted deny  by default  observed deny  by default  dnat P3 -> 10.50.1.10:53
+refenv_forward: 13 probes routed through the gateway, 0 mismatches, 0 skipped (src == dst) (nftables v1.0.9 (Old Doc Yak #3), kernel 6.18.44-fc-v1607, hook forward, unmodified polc ruleset)
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

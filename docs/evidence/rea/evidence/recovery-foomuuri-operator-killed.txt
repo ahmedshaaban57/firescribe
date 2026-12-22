@@ -1,0 +1,22 @@
+evidence_id: ev_c5c0e59b42c5133d350eaad94e8469deb34576b43e3904321a9b7e19d63ebce9
+command: /bin/sh -c unshare -n /home/user/polc/upstream/zones/foomuuri-tryreload/run.sh c
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+start success
+v1 loaded: 4941ca9ed885
+9100 rules while waiting: 1
+operator process killed (SIGKILL)
+/home/user/polc/upstream/zones/foomuuri-tryreload/run.sh: line 10:  <pid> Killed                  setsid $FOO try-reload < $W/tty > $W/out 2>&1
+--- try-reload output:
+start success
+You have 5 seconds to accept the changes.
+Can you establish NEW connections (yes/no)? 
+9100 rules after: 1
+now: 03947fff35b3
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

@@ -1,0 +1,48 @@
+name: CI
+
+# Manual only: nothing runs on push, on a pull request or on a schedule.
+# To run it by hand: GitHub > Actions > CI > "Run workflow".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install nftables and test tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nftables iproute2
+      - name: Install test dependencies
+        run: python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
+      - name: Unit, integration and kernel tests (kernel tests run as root in private network namespaces)
+        run: sudo -E .venv/bin/python -m pytest -q -rs -m "not slow"
+      - name: Hard tests, full sizes
+        run: sudo -E .venv/bin/python -m pytest -q -rs tests/hard --hard
+      - name: Hard test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: hard-results-linux, path: out/hard/, if-no-files-found: ignore }
+
+  tests-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install pytest (polc itself needs nothing)
+        run: python -m pip install -q pytest==9.2.0
+      - name: Tests (Linux-only kernel tests are skipped with their reason)
+        run: python -m pytest -q -rs -m "not slow" --ignore=tests/hard
+      - name: Windows launcher starts the GUI
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath python -ArgumentList "-m","polc","gui","--no-browser","--port","8765" -PassThru
+          Start-Sleep -Seconds 4
+          $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/
+          if ($r.Content -notmatch "Download nft") { throw "GUI page not served" }
+          Stop-Process -Id $p.Id

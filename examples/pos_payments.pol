@@ -1,0 +1,18 @@
+# Store gateway policy: point-of-sale devices may reach the payment service
+# over HTTPS. Everything else routed through the gateway is denied.
+
+policy    pos_payments
+direction forward          # nftables hook forward: traffic routed through the gateway
+default   deny             # explicit; there is no implicit default
+stateful  yes              # accept return traffic of allowed connections
+
+net pos_devices     = 10.20.0.0/24      # POS VLAN
+net quarantined_pos = 10.20.0.128/25    # registers pulled from service, pending re-imaging
+net payment_svc     = 10.50.1.10        # payment API (single host, /32)
+
+port https = 443
+
+# Quarantined registers are blocked first, so the allow below does not cover them.
+rule R100 deny  tcp from quarantined_pos to any         port any
+# Partially overlaps R100 and still has an effect for 10.20.0.0/25.
+rule R200 allow tcp from pos_devices     to payment_svc port https

@@ -1,0 +1,36 @@
+evidence_id: ev_c72899a6ddc479fb45ab10424869756d5febfdaa742d4b1118deea584dd20ca7
+command: /bin/sh -c rm -rf out-capirca-master && mkdir out-capirca-master && PYTHONPATH=/home/user/polc/upstream/capirca/master-pkg /home/user/polc/.venv/bin/python -m capirca.aclgen --base_directory=policies --definitions_directory=def --logtostderr=false --output_directory=out-capirca-master > gen-capirca.log 2>&1; echo aclgen_exit=$?; grep -ci 'warn' gen-capirca.log | sed 's/^/warning_lines=/'; cat out-capirca-master/dual_forward.nft; unshare -n nft -c -f out-capirca-master/dual_forward.nft; echo nft_check_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+aclgen_exit=0
+warning_lines=0
+table inet filtering_policies {
+    chain R100-deny-quarantined {
+        ip saddr 10.20.0.128/25 ip protocol tcp drop comment ""
+        ip6 saddr fd00:20:0:0:8000::/65 meta l4proto tcp drop comment ""
+    }
+    chain R200-allow-pos-https {
+        ip saddr 10.20.0.0/24 ip daddr 10.50.1.10/32 tcp dport 443 ct state new accept comment ""
+        ip6 saddr fd00:20::/64 ip6 daddr fd00:50:1::10/128 tcp dport 443 ct state new accept comment ""
+    }
+    chain R400-allow-pos-printer {
+        ip saddr 10.20.0.0/24 ip daddr 10.20.0.40/32 tcp dport 631 ct state new accept comment "printer is IPv4-only"
+    }
+    chain root0 {
+        #Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)
+        type filter hook forward priority 0; policy drop;
+        ct state established,related accept comment "Same scenario as polc examples/store_dualstack.pol (R100, R200, R400)"
+        jump R100-deny-quarantined
+        jump R200-allow-pos-https
+        jump R400-allow-pos-printer
+    }
+}
+
+nft_check_exit=0
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

@@ -1,0 +1,10 @@
+{
+ "family": 4,
+ "hook": "input",
+ "policies": 30,
+ "packets": 681,
+ "failed_policies": 0,
+ "mismatched_packets": 0,
+ "kernel": "6.18.44-fc-v3140",
+ "failures": []
+}

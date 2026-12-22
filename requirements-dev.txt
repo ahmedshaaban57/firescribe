@@ -1,0 +1,7 @@
+# polc itself has no dependencies (Python >= 3.10 stdlib only).
+pytest==9.2.0
+pyroute2==0.9.7      # kernel reference environment (tools/refenv.py), private netns only
+capirca==2.0.9       # upstream comparison (tools/rea/run_captures.py, tools/compare_upstream.py)
+aerleon==1.18.0      # upstream comparison
+typing_extensions    # needed by Capirca master when run from .cache/upstream/capirca (tools/fetch_upstream.sh)
+z3-solver==5.5.0.0    # independent cross-check only (tools/z3_crosscheck.py); polc never imports it
