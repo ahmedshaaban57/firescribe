@@ -23,6 +23,7 @@ CODES = {
     "E010": "duplicate rule ID",
     "E011": "invalid identifier",
     "E012": "invalid expiry date",
+    "E019": "zone used in a way that cannot work",
     "W105": "rule has expired and is not emitted",
     "N203": "rule expires soon",
     "E013": "rule mixes IPv4 and IPv6 and can never match",

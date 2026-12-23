@@ -88,7 +88,7 @@ function status(cls, short, long) {
 
 // ---- editing the text line by line --------------------------------------------------------------------------------
 const lines = () => text.split("\n");
-const M = () => last ? last.model : {rules: [], nets: [], ports: [], nat: [], settings: {}};
+const M = () => last ? last.model : {rules: [], nets: [], ports: [], nat: [], zones: [], settings: {}};
 const comment = (l) => { const i = l.indexOf("#"); return i < 0 ? "" : "   " + l.slice(i).trimEnd(); };
 function moveRule(from, to) {            // positions in the rule list; `to` is the position it ends up in
   const rs = M().rules; if (from === to || !rs[from] || !rs[to]) return;
@@ -140,6 +140,8 @@ function state(r) {
 const service = (r) => r.proto === "icmp" ? (r.ports.join() === "echo-request" ? "ping" : r.ports[0] === "any" ? t("any ICMP") : r.ports.join(", ")) :
   (r.ports[0] === "any" ? t("any port") : r.ports.join(", "));
 const word = (n) => n === "any" ? t("anywhere") : n === "self" ? t("this machine") : n;
+const side = (r, k) => r[k + "_in"].length ? r[k].map(n => `${n} in ${r[k + "_in"].join(", ")}`) : r[k];   // what one side of a rule is called
+const zoneNamed = (n) => M().zones.find(z => z.name === n);
 const isInput = () => (M().settings.direction || {}).value === "input";
 function drawRules() {
   const rs = M().rules, act = (a) => a === "allow" ? "Allow" : a === "deny" ? "Block" : a;
@@ -148,7 +150,7 @@ function drawRules() {
     const li = el("li", {class: `rule ${r.action} ${isDead(r) ? "dead" : ""} ${moveRule.flash === r.id ? "flash" : ""}`},
       el("span", {class: "grip", title: "Drag to change the order", draggable: true}, icon(ICON.grip)),
       el("span", {class: `badge ${r.action === "allow" ? "allow" : "deny"}`}, act(r.action)),
-      el("div", {}, el("div", {class: "who"}, raw(r.src.map(word).join(", ")), el("span", {class: "arrow"}, "to"), raw(r.dst.map(word).join(", "))),
+      el("div", {}, el("div", {class: "who"}, raw(side(r, "src").map(word).join(", ")), el("span", {class: "arrow"}, "to"), raw(side(r, "dst").map(word).join(", "))),
         el("div", {class: "meta"}, el("b", {}, r.id), el("span", {}, service(r) + (r.proto === "icmp" ? "" : ` (${r.proto.toUpperCase()})`)),
           r.log && el("span", {}, "logged"), r.expires && el("span", {}, `until ${r.expires}`),
           r.status === "partial-overlap" && el("span", {title: `Still decides: ${r.still_decides}`}, `after ${r.decided_first_by.join(", ")}`),
@@ -169,19 +171,23 @@ function drawRules() {
     el("span", {}, "Everything else, when no rule above fits"),
     el("button", {disabled: !d, onclick: () => { const l = lines(); l[d.line - 1] = l[d.line - 1].replace(/^(\s*default\s+)\S+/, `$1${v === "allow" ? "deny" : "allow"}`);
       setText(l.join("\n"), v === "allow" ? "Everything else is now blocked" : "Careful: everything else is now allowed"); }}, v === "allow" ? "Change to block" : "Change to allow"));
+  $("add-nat").hidden = isInput();
   $("nat").replaceChildren(...(M().nat.length ? [el("div", {class: "panel"}, el("h2", {}, "Address translation (NAT)"),
-    el("ul", {}, ...M().nat.map(n => el("li", {}, el("code", {}, n.text)))), el("p", {class: "hint"}, "Edit these lines in the Text tab."))] : []));
+    el("ul", {class: "names"}, ...M().nat.map(n => el("li", {}, el("div", {}, el("b", {}, n.id), el("div", {}, natSays(n))),
+      el("div", {class: "tools"}, el("button", {title: "Edit", "aria-label": `Edit ${n.id}`, onclick: () => natDialog(n)}, icon(ICON.edit)),
+        el("button", {title: "Delete", "aria-label": `Delete ${n.id}`, onclick: () => dropLine(n.line, `Deleted ${n.id}`)}, icon(ICON.del)))))))] : []));
 }
 function drawNames() {
-  const used = new Set(M().rules.flatMap(r => [...r.src, ...r.dst, ...r.ports]).concat(M().nat.flatMap(n => n.text.split(/[\s,]+/))));
-  for (const [kind, box] of [["nets", "nets"], ["ports", "ports"]]) {
-    const k = kind === "nets" ? "net" : "port";
+  const used = new Set(M().rules.flatMap(r => [...r.src, ...r.dst, ...r.src_in, ...r.dst_in, ...r.ports]).concat(M().nat.flatMap(n => n.text.split(/[\s,]+/))));
+  for (const [kind, box] of [["nets", "nets"], ["ports", "ports"], ["zones", "zones"]]) {
+    const k = kind.slice(0, -1);
     $(box).replaceChildren(...(M()[kind].length ? M()[kind].map(n => el("li", {},
       el("div", {}, el("b", {}, n.name), el("code", {}, n.values.length > 6 ? `${n.values.slice(0, 5).join(", ")} and ${n.values.length - 5} more` : n.values.join(", ")), !used.has(n.name) && el("div", {class: "unused"}, "Not used by any rule")),
       el("div", {class: "tools"}, el("button", {title: "Edit", "aria-label": `Edit ${n.name}`, onclick: () => nameDialog(k, n)}, icon(ICON.edit)),
         el("button", {title: used.has(n.name) ? "Used by a rule, so it can't be deleted" : "Delete", "aria-label": `Delete ${n.name}`, disabled: used.has(n.name), onclick: () => dropLine(n.line, `Deleted ${n.name}`)}, icon(ICON.del))))) :
-      [el("li", {class: "hint"}, k === "net" ? "No names yet. Give your networks names so rules read like sentences." : "No names yet.")]));
+      [el("li", {class: "hint"}, k === "net" ? "No names yet. Give your networks names so rules read like sentences." : k === "zone" ? "Optional. A zone names the network cards of one part of the network, such as lan or wan." : "No names yet.")]));
   }
+  drawZoneLists();
 }
 
 // ---- the gate drawing: sources, the rules in reading order, destinations ----------------------------------------------
@@ -189,13 +195,13 @@ const MAX_NODES = 12, MAX_DRAWN = 14;
 function drawScene(box) {
   const rs = M().rules.slice(0, MAX_DRAWN), more = M().rules.length - rs.length;
   if (!rs.length) { box.replaceChildren(el("p", {class: "empty"}, "No rules yet, so the default action decides everything. Add a rule to see it here.")); return; }
-  const uniq = (k) => [...new Set(rs.flatMap(r => r[k]))].slice(0, MAX_NODES), S = uniq("src"), D = uniq("dst");
+  const uniq = (k) => [...new Set(rs.flatMap(r => side(r, k)))].slice(0, MAX_NODES), S = uniq("src"), D = uniq("dst");
   const rows = Math.max(S.length * 50, D.length * 50, (rs.length + 1) * 34), H = rows + 84, W = 1000, top = 58, NW = 210;
   const ys = (n, step) => { const o = top + (rows - n * step) / 2; return (i) => o + i * step + step / 2; };
   const yS = ys(S.length, 50), yD = ys(D.length, 50), yR = ys(rs.length + 1, 34), GX = 400, GW = 200;
-  const vals = Object.fromEntries(M().nets.map(n => [n.name, n.values]));
+  const vals = Object.fromEntries([...M().nets, ...M().zones].map(n => [n.name, n.values])), about = (n) => vals[n] || vals[n.split(" in ")[0]];
   const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
-  const node = (n, x, y) => { const v = n === "any" ? t("every address") : n === "self" ? t("runs this firewall") : (vals[n] || []).join(", ");
+  const node = (n, x, y) => { const v = n === "any" ? t("every address") : n === "self" ? t("runs this firewall") : (about(n) || []).join(", ");
     return sv("g", {class: "node"}, sv("title", {}, `${n} ${v}`), sv("rect", {x, y: y - 20, width: NW, height: 40, rx: 9}),
       Object.assign(sv("text", {x: x + 13, y: v ? y - 2 : y + 5}), {textContent: cut(word(n), 25)}), Object.assign(sv("text", {x: x + 13, y: y + 13, class: "sub"}), {textContent: cut(v, 27)})); };
   const curve = (x1, y1, x2, y2) => `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
@@ -208,9 +214,9 @@ function drawScene(box) {
     Object.assign(sv("text", {x: 500, y: y + 4.5, "text-anchor": "middle"}), {textContent: cut(label, 25)}));
   const geo = {};
   rs.forEach((r, i) => {
-    const y = yR(i), g = sv("g", {class: `r ${r.action} ${isDead(r) ? "dead" : ""}`, "data-id": r.id}, sv("title", {}, `${r.id}: ${r.action === "allow" ? "allow" : "block"} ${r.src.join(", ")} to ${r.dst.join(", ")}, ${service(r)}`));
-    r.src.forEach(s => { const k = S.indexOf(s); if (k >= 0) g.append(sv("path", {class: "wire", d: curve(NW + 10, yS(k), GX + 8, y)})); });
-    if (r.action === "allow") r.dst.forEach(d => { const k = D.indexOf(d); if (k >= 0) g.append(sv("path", {class: "wire", d: curve(GX + GW - 8, y, W - NW - 10, yD(k))})); });
+    const y = yR(i), g = sv("g", {class: `r ${r.action} ${isDead(r) ? "dead" : ""}`, "data-id": r.id}, sv("title", {}, `${r.id}: ${r.action === "allow" ? "allow" : "block"} ${side(r, "src").join(", ")} to ${side(r, "dst").join(", ")}, ${service(r)}`));
+    side(r, "src").forEach(s => { const k = S.indexOf(s); if (k >= 0) g.append(sv("path", {class: "wire", d: curve(NW + 10, yS(k), GX + 8, y)})); });
+    if (r.action === "allow") side(r, "dst").forEach(d => { const k = D.indexOf(d); if (k >= 0) g.append(sv("path", {class: "wire", d: curve(GX + GW - 8, y, W - NW - 10, yD(k))})); });
     else g.append(sv("path", {class: "wire mark", d: `M${GX + GW + 22} ${y - 6}l12 12m0-12l-12 12`}));
     g.append(plaque(y, `${r.id}  ${service(r)}`)); g.addEventListener("click", () => ruleDialog(r));
     g.addEventListener("mouseenter", () => focusRule(r.id)); g.addEventListener("mouseleave", () => focusRule(null));
@@ -229,7 +235,7 @@ function sendPacket(box, res) {           // the packet stops at every rule it i
   const stops = []; let done = false;
   for (const r of rs) { if (done) break; stops.push(g.geo[r.id]); done = r.id === res.rule; }
   if (!done) stops.push(g.yd);
-  const rule = rs.find(r => r.id === res.rule), from = rule ? g.S.findIndex(s => rule.src.includes(s)) : -1, to = rule ? g.D.findIndex(d => rule.dst.includes(d)) : -1;
+  const rule = rs.find(r => r.id === res.rule), from = rule ? g.S.findIndex(s => side(rule, "src").includes(s)) : -1, to = rule ? g.D.findIndex(d => side(rule, "dst").includes(d)) : -1;
   const y0 = from >= 0 ? g.yS(from) : g.H - 26, yEnd = stops[stops.length - 1];
   const pts = [[g.NW + 14, y0], ...stops.map(y => [g.GX - 4, y])];
   if (res.allowed) pts.push([g.GX + g.GW + 4, yEnd], [g.W - g.NW - 14, to >= 0 ? g.yD(to) : yEnd]); else pts.push([g.GX - 60, yEnd]);
@@ -262,22 +268,24 @@ function drawFile() {
   $("map").replaceChildren(el("div", {class: "tablewrap maptable"}, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Rule"), el("th", {}, "What you wrote"), el("th", {}, "What Linux gets"))),
     el("tbody", {}, ...last.mapping.map(m => el("tr", {}, el("td", {}, el("b", {}, m.rule_id)), el("td", {}, el("code", {}, m.policy)), el("td", {}, el("code", {}, m.nft))))))), el("p", {}, "\u00a0"));
 }
-const one = (n) => { const v = (M().nets.find(x => x.name === n) || {values: [n]}).values[0]; if (n === "any") return "198.51.100.7"; if (n === "self") return "192.0.2.10";
+const one = (n, far) => { if (zoneNamed(n)) return far ? "198.51.100.20" : "192.0.2.15"; const v = (M().nets.find(x => x.name === n) || {values: [n]}).values[0]; if (n === "any") return "198.51.100.7"; if (n === "self") return "192.0.2.10";
   if (!v.includes("/") || v.includes(":")) return v.replace(/::\/\d+$/, "::15").split("/")[0]; const p = v.split("/")[0].split("."), bits = +v.split("/")[1]; if (bits < 31) p[3] = String(+p[3] + (bits <= 27 ? 15 : 1)); return p.join("."); };
 const portOf = (r) => { const n = r.ports[0]; if (n === "any") return "80"; return ((M().ports.find(x => x.name === n) || {values: [n]}).values[0]).split("-")[0]; };
 function drawTries() {
   const rs = M().rules.slice(0, 6);
   $("tries").replaceChildren(...(rs.length ? [t("Try one: "), ...rs.map(r => el("button", {type: "button", onclick: () => {
-    $("q-src").value = one(r.src[0]); $("q-dst").value = one(r.dst[0]); $("q-proto").value = r.proto; protoChange(); if (r.proto !== "icmp") $("q-port").value = portOf(r); ask(); }}, r.id))] : []));
+    $("q-src").value = one(r.src[0]); $("q-dst").value = one(r.dst[0], true); $("q-in").value = zoneOf(r, "src"); $("q-out").value = zoneOf(r, "dst"); $("q-proto").value = r.proto; protoChange(); if (r.proto !== "icmp") $("q-port").value = portOf(r); ask(); }}, r.id))] : []));
   $("addr-list").replaceChildren(...M().nets.map(n => el("option", {value: one(n.name)}, n.name)));
 }
 function protoChange() { const ic = $("q-proto").value === "icmp"; $("q-port-l").hidden = ic; }
 async function ask() {
   const proto = $("q-proto").value, port = $("q-port").value.trim(), svc = M().ports.find(p => p.name === port);
-  const res = await api("/api/explain", {text, src: $("q-src").value, dst: $("q-dst").value, proto, port: proto === "icmp" ? "echo-request" : svc ? svc.values[0].split("-")[0] : port});
+  const zoned = !!M().zones.length, res = await api("/api/explain", {text, in: zoned ? $("q-in").value : "", out: zoned && !isInput() ? $("q-out").value : "", src: $("q-src").value, dst: $("q-dst").value, proto, port: proto === "icmp" ? "echo-request" : svc ? svc.values[0].split("-")[0] : port});
   if (!res.ok) { $("verdict").replaceChildren(el("div", {class: "status bad"}, res.summary, el("br"))); $("steps").replaceChildren(); return; }
   const by = res.rule === "default" ? "No rule fits, so the default action decides." : `Rule ${res.rule} is the first one that fits.`;
-  $("verdict").replaceChildren(el("div", {class: "verdict " + (res.allowed ? "ok" : "no")}, res.allowed ? "Allowed" : "Blocked", el("small", {}, by + (res.forwarded_by ? ` Port forward ${res.forwarded_by} first sent it to ${res.packet.dst}, port ${res.packet.port}.` : ""))));
+  $("verdict").replaceChildren(el("div", {class: "verdict " + (res.allowed ? "ok" : "no")}, res.allowed ? "Allowed" : "Blocked", el("small", {}, by,
+    res.forwarded_by && ` Port forward ${res.forwarded_by} first sent it to ${res.packet.dst}, port ${res.packet.port}.`,
+    res.source_nat && (res.source_nat.to ? ` ${res.source_nat.id} then changes the sender's address to ${res.source_nat.to}.` : ` ${res.source_nat.id} then hides the sender behind the gateway's own address.`))));
   const steps = res.steps.map(s => el("li", {class: "step " + s.result}, el("b", {}, s.rule_id),
     s.result === "match" ? `Fits. ${s.action === "allow" ? "Allowed" : "Blocked"} here, and the gate stops reading.` : s.result === "unreached" ? `Would also fit, but ${s.decided_by} already decided.` : `Doesn't fit: ${s.reasons.map(t).join(dict ? "، " : "; ")}.`));
   if (res.rule === "default") steps.push(el("li", {class: "step match"}, el("b", {}, t("Everything else")), `The default action applies: ${res.allowed ? "allowed" : "blocked"}.`));
@@ -287,12 +295,12 @@ async function compare(old) {
   const res = await api("/api/diff", {old, new: text}), box = $("diff");
   if (!res.ok) return box.replaceChildren(el("div", {class: "status bad"}, res.summary));
   box.replaceChildren(el("div", {class: "status " + (res.changes.length ? "warn" : "ok")}, res.summary), ...res.changes.map(c => {
-    const kind = c.kind === "rule" ? "same" : c.text.startsWith("Now allowed") ? "allow" : "deny";
-    return el("div", {class: "change"}, el("span", {class: "badge " + kind}, {same: "Same result", allow: "Now allowed", deny: "Now blocked"}[kind]), el("span", {}, c.text.replace(/^[^:]+: /, ""))); }));
+    const kind = c.kind === "nat" ? "nat" : c.kind === "rule" ? "same" : c.text.startsWith("Now allowed") ? "allow" : "deny";
+    return el("div", {class: "change"}, el("span", {class: "badge " + kind}, {nat: "Translation", same: "Same result", allow: "Now allowed", deny: "Now blocked"}[kind]), el("span", {}, c.kind === "nat" ? c.text : c.text.replace(/^[^:]+: /, ""))); }));
 }
 
 // ---- text editor ------------------------------------------------------------------------------------------------------------
-const TOK = /(#.*$)|("[^"]*")|\b(allow)\b|\b(deny)\b|^(\s*)(policy|direction|default|stateful|family|log_default|log_group|net|port|rule|masquerade|dnat)\b|\b(from|to|port|type|log|expires|tcp|udp|icmp|any|self|out|in)\b|(\b\d[\w.:\/-]*)/gm;
+const TOK = /(#.*$)|("[^"]*")|\b(allow)\b|\b(deny)\b|^(\s*)(policy|direction|default|stateful|family|log_default|log_group|net|port|zone|rule|masquerade|snat|dnat)\b|\b(from|to|port|type|log|expires|tcp|udp|icmp|any|self|out|in)\b|(\b\d[\w.:\/-]*)/gm;
 function paint() {
   const out = document.createDocumentFragment(), span = (c, t) => el("span", {class: c}, raw(t)); let at = 0;
   for (const m of text.matchAll(TOK)) { out.append(text.slice(at, m.index)); at = m.index + m[0].length;
@@ -313,18 +321,34 @@ function chips(box, input, names) {
   input.oninput = () => { draw(); say(); }; draw();
 }
 let editing = null;
+// zones: every list that offers them is hidden until the policy has one
+const zoneOf = (r, k) => (r[k + "_in"][0] || (zoneNamed(r[k][0]) ? r[k][0] : "other"));
+function drawZoneLists() {
+  const zs = M().zones.map(z => z.name); document.querySelectorAll(".zoned").forEach(e => { e.hidden = !zs.length; });
+  $("q-out-l").hidden = $("fr-out-l").hidden = !zs.length || isInput();
+  for (const id of ["q-in", "q-out"]) { const was = $(id).value; $(id).replaceChildren(...zs.map(z => el("option", {value: z}, z)), el("option", {value: "other"}, t("somewhere else"))); if (zs.includes(was) || was === "other") $(id).value = was; }
+  $("if-list").replaceChildren(...M().zones.flatMap(z => [z.name, ...z.values]).map(n => el("option", {value: n})));
+  $("net-list").replaceChildren(...M().nets.map(n => el("option", {value: n.name}, n.values.join(", "))));
+}
+function pickZone(id, chosen) {          // a rule can name several zones; that list is offered as one more choice
+  const v = chosen.join(", "), zs = M().zones.map(z => z.name);
+  $(id).replaceChildren(el("option", {value: ""}, t("any zone")), ...[...new Set([...zs, ...(v ? [v] : [])])].map(z => el("option", {value: z}, z))); $(id).value = v;
+}
 const knownPorts = () => [...new Set(["any", ...M().ports.map(p => p.name), ...["https", "http", "dns", "ssh", "ntp"].filter(n => !M().ports.some(p => p.name === n))])];
 function ruleDialog(r) {
-  editing = r; const nets = () => ["any", ...M().nets.map(n => n.name)], dsts = () => isInput() ? ["self"] : nets();
+  editing = r; const ends = (k) => !r ? [[], []] : r[k].every(zoneNamed) ? [["any"], r[k]] : [r[k], r[k + "_in"]], [src, src_in] = ends("src"), [dst, dst_in] = ends("dst");
+  const nets = () => ["any", ...M().nets.map(n => n.name)], dsts = () => isInput() ? ["self"] : nets();
   $("fr-title").textContent = t(r ? `Edit ${r.id}` : "Add rule"); $("fr-ok").textContent = t(r ? "Save rule" : "Add rule");
   document.querySelector(`#f-rule input[value=${r && r.action === "deny" ? "deny" : "allow"}]`).checked = true;
-  $("fr-src").value = r ? r.src.join(", ") : ""; $("fr-dst").value = r ? r.dst.join(", ") : isInput() ? "self" : ""; $("fr-proto").value = r ? r.proto : "tcp"; $("fr-port").value = r ? r.ports.join(", ") : "";
+  pickZone("fr-in", src_in); pickZone("fr-out", dst_in); $("fr-src").value = src.join(", "); $("fr-dst").value = r ? dst.join(", ") : isInput() ? "self" : ""; $("fr-proto").value = r ? r.proto : "tcp"; $("fr-port").value = r ? r.ports.join(", ") : "";
   const nums = M().rules.map(x => /^R(\d+)$/.exec(x.id)).filter(Boolean).map(m => +m[1]), step = nums.length && nums.every(n => n % 10 === 0) ? 10 : 1;
   $("fr-id").value = r ? r.id : "R" + ((nums.length ? Math.max(...nums) : 0) + step); $("fr-exp").value = r && r.expires || ""; $("fr-log").checked = !!(r && r.log); $("fr-top").checked = false; $("fr-top-l").hidden = !!r; $("fr-err").textContent = "";
   chips("fr-src-c", $("fr-src"), nets); chips("fr-dst-c", $("fr-dst"), dsts); chips("fr-port-c", $("fr-port"), () => $("fr-proto").value === "icmp" ? ["any", "echo-request", "echo-reply", "destination-unreachable", "time-exceeded"] : knownPorts());
   $("d-rule").returnValue = ""; $("d-rule").showModal(); say();
 }
-const formRule = () => ({action: document.querySelector("#f-rule input[name=act]:checked").value, src: split($("fr-src").value), dst: split($("fr-dst").value), proto: $("fr-proto").value, ports: split($("fr-port").value), id: $("fr-id").value.trim(), log: $("fr-log").checked, expires: $("fr-exp").value});
+// `any` in a zone is written as just the zone: `from lan`, not `from any in lan`
+function ending(names, zone) { const a = split($(names).value), z = $(zone).closest("label").hidden ? "" : $(zone).value; return !z ? a : !a.length || a.join() === "any" ? split(z) : [a.join(", ") + " in " + z]; }
+const formRule = () => ({action: document.querySelector("#f-rule input[name=act]:checked").value, src: ending("fr-src", "fr-in"), dst: ending("fr-dst", "fr-out"), proto: $("fr-proto").value, ports: split($("fr-port").value), id: $("fr-id").value.trim(), log: $("fr-log").checked, expires: $("fr-exp").value});
 function say() {
   const f = formRule(); $("fr-what").textContent = t(f.proto === "icmp" ? "Message type" : "Service or port");
   $("fr-say").textContent = t(f.src.length && f.dst.length && f.ports.length ? `${f.action === "allow" ? "Allow" : "Block"} ${f.src.map(word).join(" and ")} to reach ${f.dst.map(word).join(" and ")} using ${service(f)}.` : "Choose who, where to, and which service.");
@@ -342,23 +366,48 @@ function saveRule(e) {
 }
 let naming = null;
 function nameDialog(kind, n) {
-  naming = {kind, n}; const net = kind === "net"; $("fn-title").textContent = t(n ? `Edit ${n.name}` : net ? "Add network" : "Add service"); $("fn-what").textContent = t(net ? "Addresses" : "Port numbers");
-  $("fn-hint").textContent = t(net ? "One address (10.20.0.15) or a whole network (10.20.0.0/24). Separate several with commas." : "One port (443) or a range (8000-8100). Separate several with commas.");
+  naming = {kind, n}; const net = kind === "net", zone = kind === "zone"; $("fn-title").textContent = t(n ? `Edit ${n.name}` : net ? "Add network" : zone ? "Add zone" : "Add service"); $("fn-what").textContent = t(net ? "Addresses" : zone ? "Network cards (interfaces)" : "Port numbers");
+  $("fn-hint").textContent = t(net ? "One address (10.20.0.15) or a whole network (10.20.0.0/24). Separate several with commas." : zone ? "The names Linux gives the network cards of this part, such as eth1 or wlan0. The command `ip link` lists them." : "One port (443) or a range (8000-8100). Separate several with commas.");
   $("fn-name").value = n ? n.name : ""; $("fn-values").value = n ? n.values.join(", ") : ""; $("fn-err").textContent = "";
-  $("fn-known").replaceChildren(...(net || n ? [] : meta.services.filter(s => !M().ports.some(p => p.name === s.name)).map(s => el("button", {type: "button", title: s.description, onclick: () => { $("fn-name").value = s.name; $("fn-values").value = s.ports; }}, s.name))));
+  $("fn-known").replaceChildren(...(net || zone || n ? [] : meta.services.filter(s => !M().ports.some(p => p.name === s.name)).map(s => el("button", {type: "button", title: s.description, onclick: () => { $("fn-name").value = s.name; $("fn-values").value = s.ports; }}, s.name))));
   $("d-name").showModal(); $("fn-name").focus();
 }
 function saveName(e) {
   e.preventDefault(); const {kind, n} = naming, name = $("fn-name").value.trim(), vals = split($("fn-values").value), err = (m) => { $("fn-err").textContent = t(m); };
   if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) return err("Use small letters, digits and _ only, starting with a letter.");
-  if (!vals.length) return err(kind === "net" ? "Write at least one address." : "Write at least one port.");
-  if (vals.some(v => kind === "net" ? !/^[0-9a-fA-F.:]+(\/\d{1,3})?$/.test(v) : !/^\d+(-\d+)?$/.test(v))) return err(kind === "net" ? "An address looks like 10.20.0.15 or 10.20.0.0/24." : "A port looks like 443 or 8000-8100.");
-  if ([...M().nets, ...M().ports].some(x => x.name === name && !(n && x.line === n.line))) return err(`The name ${name} is already used.`);
+  if (!vals.length) return err(kind === "net" ? "Write at least one address." : kind === "zone" ? "Write at least one network card." : "Write at least one port.");
+  if (kind === "zone" && vals.some(v => !/^[\w.@:+-]{1,15}$/.test(v))) return err("A network card name looks like eth0 or wlan0.");
+  if (kind !== "zone" && vals.some(v => kind === "net" ? !/^[0-9a-fA-F.:]+(\/\d{1,3})?$/.test(v) : !/^\d+(-\d+)?$/.test(v))) return err(kind === "net" ? "An address looks like 10.20.0.15 or 10.20.0.0/24." : "A port looks like 443 or 8000-8100.");
+  if ([...M().nets, ...M().ports, ...M().zones].some(x => x.name === name && !(n && x.line === n.line))) return err(`The name ${name} is already used.`);
   let l = lines(); const row = `${kind} ${name} = ${vals.join(", ")}`;
   if (n) { l[n.line - 1] = row + comment(l[n.line - 1]);
-    if (n.name !== name) l = l.map(x => /^\s*(rule|masquerade|dnat)\s/.test(x) ? x.replace(/^([^#]*?\s(?:from|to)\s)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.-])${n.name}(?![\\w.-])`, "g"), name)) : x);
+    if (n.name !== name) l = l.map(x => /^\s*(rule|masquerade|snat|dnat)\s/.test(x) ? x.replace(/^([^#]*?\s(?:from|to)\s)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.-])${n.name}(?![\\w.-])`, "g"), name)) : x);
   } else l = insertAt(l, kind, row);
   $("d-name").close("ok"); setText(l.join("\n"), n ? `Saved ${name}` : `Added ${name}`);
+}
+// ---- address translation (NAT) ---------------------------------------------------------------------------------------------------
+const natSays = (n) => n.kind === "masquerade" ? `${n.src} leaves through ${n.oif} with the gateway's own address` : n.kind === "snat" ? `${n.src} leaves through ${n.oif} with the address ${n.to}` :
+  `${n.proto.toUpperCase()} port ${n.ports} of ${n.pub} goes to ${n.to}, ${n.to_port ? "port " + n.to_port : "same port"}`;
+const NAT = {masquerade: ["Share the gateway's address", "Many machines go out with the gateway's own address. The usual choice for internet access."],
+             snat: ["Use a fixed address", "Like sharing, but with an address you choose. For a partner who only accepts one known address."],
+             dnat: ["Open a public port", "Connections to a public address and port are sent to one machine inside. A rule must also allow them, written with the inside address."]};
+let translating = null;
+function natKind() { const k = $("ft-kind").value; $("ft-hint").textContent = t(NAT[k][1]); const show = (c, on) => document.querySelectorAll(c).forEach(e => { e.hidden = !on; }); show(".ft-out", k !== "dnat"); show(".ft-snat", k === "snat"); show(".ft-in", k === "dnat"); }
+function natDialog(n) {
+  translating = n || null; $("ft-title").textContent = t(n ? `Edit ${n.id}` : "Add address translation"); $("ft-err").textContent = "";
+  for (const o of $("ft-kind").options) o.textContent = t(NAT[o.value][0]);
+  const v = n || {kind: "masquerade", proto: "tcp"}, dn = v.kind === "dnat"; $("ft-kind").value = v.kind; $("ft-proto").value = v.proto || "tcp";
+  for (const [id, x] of [["ft-src", v.src], ["ft-oif", v.oif], ["ft-new", dn ? "" : v.to], ["ft-pub", v.pub], ["ft-ports", v.ports], ["ft-to", dn ? v.to : ""], ["ft-toport", v.to_port], ["ft-iif", v.iif]]) $(id).value = x || "";
+  natKind(); $("d-nat").showModal();
+}
+function saveNat(e) {
+  e.preventDefault(); const k = $("ft-kind").value, v = (id) => $(id).value.trim(), dn = k === "dnat", err = (m) => { $("ft-err").textContent = t(m); };
+  if ((dn ? ["ft-pub", "ft-ports", "ft-to"] : k === "snat" ? ["ft-src", "ft-oif", "ft-new"] : ["ft-src", "ft-oif"]).some(id => !v(id))) return err("Fill in the empty boxes.");
+  const ids = new Set([...M().rules, ...M().nat].map(x => x.id)); let i = 1; while (ids.has("N" + i)) i++;
+  const id = translating ? translating.id : "N" + i, row = `${k} ${id} ` + (dn ? `${v("ft-proto")} to ${v("ft-pub")} port ${split(v("ft-ports")).join(", ")}${v("ft-iif") ? " in " + v("ft-iif") : ""} -> ${v("ft-to")}${v("ft-toport") ? " port " + v("ft-toport") : ""}` :
+    `from ${v("ft-src")} out ${v("ft-oif")}${k === "snat" ? " to " + v("ft-new") : ""}`);
+  const l = lines(); if (translating) l[translating.line - 1] = row + comment(l[translating.line - 1]); else { while (l.length && !l[l.length - 1].trim()) l.pop(); l.push(...(M().nat.length ? [] : [""]), row, ""); }
+  $("d-nat").close("ok"); setText(l.join("\n"), translating ? `Saved ${id}` : `Added ${id}`);
 }
 function save(name, body) { const a = el("a", {href: URL.createObjectURL(new Blob([body], {type: "text/plain"})), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 const docName = () => (M().settings.name || {}).value || "policy";
@@ -374,7 +423,7 @@ $("policy").addEventListener("scroll", syncScroll);
 $("undo").onclick = undo; $("redo").onclick = redo; $("toast").lastElementChild.onclick = undo;
 addEventListener("keydown", (e) => { if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return; const k = e.key.toLowerCase(); if (k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === "y") { e.preventDefault(); redo(); } });
 $("m-cards").onclick = () => mode("cards"); $("m-text").onclick = () => mode("text"); $("pill").onclick = () => { location.hash = "#rules"; $("check").scrollIntoView({block: "nearest"}); };
-$("add-rule").onclick = () => ruleDialog(null); $("add-net").onclick = () => nameDialog("net"); $("add-port").onclick = () => nameDialog("port");
+$("add-rule").onclick = () => ruleDialog(null); $("add-net").onclick = () => nameDialog("net"); $("add-port").onclick = () => nameDialog("port"); $("add-zone").onclick = () => nameDialog("zone"); $("add-nat").onclick = () => natDialog(); $("ft-kind").onchange = natKind; $("f-nat").addEventListener("submit", saveNat);
 $("f-rule").addEventListener("submit", saveRule); $("f-name").addEventListener("submit", saveName); $("f-rule").addEventListener("change", (e) => { if (e.target.id === "fr-proto") { $("fr-port").value = e.target.value === "icmp" ? "echo-request" : ""; $("fr-port").dispatchEvent(new Event("input")); } say(); });
 $("tester").addEventListener("submit", (e) => { e.preventDefault(); ask(); }); $("q-proto").onchange = protoChange;
 document.querySelectorAll(".cancel").forEach(b => { b.onclick = () => b.closest("dialog").close(); });

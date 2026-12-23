@@ -211,9 +211,130 @@
   "blocked": "ممنوعًا",
   "by default": "بالقرار الافتراضي",
   "allow": "سماح",
-  "block": "منع"
+  "block": "منع",
+  "Add zone": "أضف منطقة",
+  "Add address translation": "أضف ترجمة عناوين",
+  "Zones": "المناطق (zones)",
+  "Comes in from": "داخل من",
+  "Goes out to": "خارج إلى",
+  "Comes in from zone": "داخل من منطقة",
+  "Goes out to zone": "خارج إلى منطقة",
+  "any zone": "أي منطقة",
+  "somewhere else": "مكان آخر",
+  "Optional. A zone names the network cards of one part of the network, such as lan or wan.": "اختياري. المنطقة اسم لكروت الشبكة الخاصة بجزء واحد من الشبكة، مثل lan أو wan.",
+  "Network cards (interfaces)": "كروت الشبكة (interfaces)",
+  "The names Linux gives the network cards of this part, such as eth1 or wlan0. The command `ip link` lists them.": "الأسماء التي يعطيها Linux لكروت الشبكة في هذا الجزء، مثل eth1 أو wlan0. الأمر `ip link` يعرضها.",
+  "Write at least one network card.": "اكتب كارت شبكة واحدًا على الأقل.",
+  "A network card name looks like eth0 or wlan0.": "اسم كارت الشبكة يشبه eth0 أو wlan0.",
+  "What should it do?": "ماذا تريد أن تفعل؟",
+  "Leaving through": "خارج من خلال",
+  "New address": "العنوان الجديد",
+  "Public address": "العنوان العام",
+  "Public port": "المنفذ العام",
+  "Machine inside": "الجهاز الداخلي",
+  "Port inside (empty: the same)": "المنفذ الداخلي (فارغ: نفس الرقم)",
+  "Arriving through (empty: anywhere)": "داخل من خلال (فارغ: أي مكان)",
+  "a network, a zone, or any": "شبكة أو منطقة أو any",
+  "a zone, or a network card such as eth0": "منطقة، أو كارت شبكة مثل eth0",
+  "8443, or 8000-8010": "8443 أو 8000-8010",
+  "Fill in the empty boxes.": "املأ الخانات الفارغة.",
+  "Share the gateway's address": "مشاركة عنوان البوابة (masquerade)",
+  "Many machines go out with the gateway's own address. The usual choice for internet access.": "أجهزة كثيرة تخرج بعنوان البوابة نفسها. هذا هو الاختيار المعتاد للإنترنت.",
+  "Use a fixed address": "الخروج بعنوان ثابت (snat)",
+  "Like sharing, but with an address you choose. For a partner who only accepts one known address.": "مثل المشاركة، لكن بعنوان تختاره أنت. مفيد مع جهة لا تقبل إلا عنوانًا واحدًا معروفًا.",
+  "Open a public port": "فتح منفذ عام (dnat)",
+  "Connections to a public address and port are sent to one machine inside. A rule must also allow them, written with the inside address.": "الاتصالات القادمة إلى عنوان عام ومنفذ تُرسل إلى جهاز داخلي. ويجب أن تسمح بها قاعدة مكتوبة بالعنوان الداخلي.",
+  "Translation": "ترجمة عناوين",
+  "This policy uses zones: choose where the connection comes in and where it goes out.": "هذه السياسة فيها مناطق: اختر من أين يدخل الاتصال وإلى أين يخرج.",
+  "Zone": "المنطقة (zone)",
+  "A name for the network cards of one part of the network:": "اسم لكروت الشبكة الخاصة بجزء واحد من الشبكة:",
+  ". An address only says who a connection claims to be. The card it arrives through can't be faked from far away, so a zone also catches a false address.": ". العنوان يقول فقط من يدّعي الاتصال أنه هو. أما الكارت الذي دخل منه فلا يمكن تزويره من بعيد، لذلك تكشف المنطقة العنوان المزيف أيضًا.",
+  "The gateway rewrites addresses on the way through.": "البوابة تغيّر العناوين أثناء المرور.",
+  "lets many machines share the gateway's own address,": "يجعل أجهزة كثيرة تخرج بعنوان البوابة نفسها، و",
+  "gives them a fixed address that you choose, and": "يعطيها عنوانًا ثابتًا تختاره، و",
+  "sends a public port to a machine inside. Rules always use the inside address.": "يرسل منفذًا عامًا إلى جهاز داخلي. القواعد تستخدم العنوان الداخلي دائمًا.",
+  "Router with zones": "راوتر فيه مناطق",
+  "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.": "راوتر لبيت أو محل: الشبكة الداخلية والضيوف يخرجون بعنوان إنترنت واحد، ومنفذ عام يوصل إلى خادم ويب."
  },
  "patterns": [
+    ["^How to fix: add an allow rule for (tcp|udp) to (\\S+) port (\\S+), or remove (\\S+)$", "طريقة الإصلاح: أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"],
+    ["^How to fix: the first NAT rule that fits decides; move (\\S+) up, or delete it$", "طريقة الإصلاح: أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"],
+  [
+   "^Port forward (\\S+) first sent it to (\\S+), port (\\d+)\\.$",
+   "تحويل المنفذ $1 أرسله أولًا إلى $2، منفذ $3."
+  ],
+  [
+   "^(\\S+) then changes the sender's address to (\\S+)\\.$",
+   "ثم تغيّر $1 عنوان المرسل إلى $2."
+  ],
+  [
+   "^(\\S+) then hides the sender behind the gateway's own address\\.$",
+   "ثم تُخفي $1 المرسل خلف عنوان البوابة نفسها."
+  ],
+  [
+   "^(.*) leaves through (\\S+) with the gateway's own address$",
+   "$1 يخرج من $2 بعنوان البوابة نفسها"
+  ],
+  [
+   "^(.*) leaves through (\\S+) with the address (\\S+)$",
+   "$1 يخرج من $2 بالعنوان $3"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of (\\S+) goes to (\\S+), same port$",
+   "منفذ $1 رقم $2 على $3 يذهب إلى $4 بنفس الرقم"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of (\\S+) goes to (\\S+), port (\\S+)$",
+   "منفذ $1 رقم $2 على $3 يذهب إلى $4، منفذ $5"
+  ],
+  [
+   "^it arrives through an interface outside every zone, not (.*)$",
+   "دخل من كارت خارج كل المناطق، وليس من $1"
+  ],
+  [
+   "^it arrives through (.*), not (.*)$",
+   "دخل من $1 وليس من $2"
+  ],
+  [
+   "^it leaves through an interface outside every zone, not (.*)$",
+   "يخرج من كارت خارج كل المناطق، وليس من $1"
+  ],
+  [
+   "^it leaves through (.*), not (.*)$",
+   "يخرج من $1 وليس من $2"
+  ],
+  [
+   "^address translation (\\S+) never runs, because the ones above it already cover everything it would change$",
+   "ترجمة العناوين $1 لا تعمل أبدًا، لأن التي فوقها تغطي كل ما كانت ستغيّره"
+  ],
+  [
+   "^port forward (\\S+) leads nowhere: no rule allows anyone to reach the machine behind it$",
+   "تحويل المنفذ $1 لا يوصل إلى شيء: لا توجد قاعدة تسمح لأحد بالوصول إلى الجهاز الذي خلفه"
+  ],
+  [
+   "^New address translation (\\S+): (.*)$",
+   "ترجمة عناوين جديدة $1: $2"
+  ],
+  [
+   "^Removed address translation (\\S+): (.*)$",
+   "حُذفت ترجمة العناوين $1: $2"
+  ],
+  [
+   "^Changed address translation (\\S+): was (.*), now (.*)$",
+   "تغيّرت ترجمة العناوين $1: كانت $2، وصارت $3"
+  ],
+  [
+   "^New order of address translation: was (.*), now (.*)$",
+   "ترتيب جديد لترجمة العناوين: كان $1، وصار $2"
+  ],
+  [
+   "^(\\d+) changes? in what is allowed or blocked\\. (\\d+) changes? only in which rule decides\\. (\\d+) changes? in address translation\\.$",
+   "تغييرات فيما هو مسموح أو ممنوع: $1. تغييرات في القاعدة التي تقرر فقط: $2. تغييرات في ترجمة العناوين: $3."
+  ],
+  [
+   "^'(\\S+)' is not a zone or interface of this policy.*$",
+   "$1 ليس منطقة ولا كارت شبكة في هذه السياسة"
+  ],
   [
    "^1 error to fix\\. No firewall file is made until then\\.$",
    "خطأ واحد يحتاج إصلاحًا. لن يُنشأ الملف قبل ذلك."
@@ -327,7 +448,7 @@
    "$1 قواعد أخرى ثم القرار الافتراضي"
   ],
   [
-   "^Rule (\\S+) is the first one that fits\\.(?: Port forward (\\S+) first sent it to (\\S+), port (\\d+)\\.)?$",
+   "^Rule (\\S+) is the first one that fits\\.$",
    "القاعدة $1 هي أول قاعدة تنطبق."
   ],
   [
@@ -469,6 +590,8 @@
   "W104": "لا قواعد في السياسة",
   "W105": "قاعدة انتهت مدتها، وليست في الملف",
   "W401": "تحويل منفذ لا يصل إليه أحد",
-  "W402": "لا أحد يستطيع الدخول إلى هذا الجهاز عبر SSH"
+  "W402": "لا أحد يستطيع الدخول إلى هذا الجهاز عبر SSH",
+  "E019": "المنطقة مستخدمة بطريقة لا يمكن أن تعمل",
+  "W403": "ترجمة عناوين لا تعمل أبدًا"
  }
 }

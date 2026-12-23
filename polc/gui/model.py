@@ -25,7 +25,7 @@ SETTINGS = ("name", "direction", "default", "stateful", "family", "log_default",
 
 
 def model(text: str, facts: dict | None = None, expired=()) -> dict:
-    """Networks, services, rules and NAT with their line numbers. Lines that do not parse are left out."""
+    """Networks, services, zones, rules and NAT with their line numbers. Lines that do not parse are left out."""
     ast = parse(text, "policy.pol", DiagnosticSink())
     facts, gone = facts or {}, {r.rule_id for r in expired}
     src = text.splitlines()
@@ -33,20 +33,28 @@ def model(text: str, facts: dict | None = None, expired=()) -> dict:
     for r in ast.rules:
         f = facts.get(r.rule_id, {})
         rules.append({"id": r.rule_id, "action": r.action.text, "proto": r.proto.text, "src": [x.text for x in r.src],
-                      "dst": [x.text for x in r.dst], "ports": [x.text for x in r.ports], "log": r.log,
+                      "dst": [x.text for x in r.dst], "src_in": [x.text for x in r.src_in],
+                      "dst_in": [x.text for x in r.dst_in], "ports": [x.text for x in r.ports], "log": r.log,
                       "expires": r.expires.text if r.expires else None, "line": r.loc.line,
                       "status": "expired" if r.rule_id in gone else f.get("status"),
                       "decided_first_by": f.get("overlaps", []), "still_decides": f.get("effective_region")})
-    defs = {"net": [], "port": []}
+    defs = {"net": [], "port": [], "zone": []}
     for d in ast.definitions:
         defs[d.kind].append({"name": d.name, "values": [v.text for v in d.values], "line": d.loc.line})
     settings = {}
     for k in SETTINGS:
         s = getattr(ast, k)
         settings[k] = {"value": s.value, "line": s.loc.line} if s else None
-    return {"settings": settings, "nets": defs["net"], "ports": defs["port"], "rules": rules,
-            "nat": [{"id": n.nat_id, "kind": n.kind, "line": n.loc.line,
-                     "text": src[n.loc.line - 1].split("#", 1)[0].strip()} for n in ast.nat]}
+    return {"settings": settings, "nets": defs["net"], "ports": defs["port"], "zones": defs["zone"],
+            "rules": rules, "nat": [_nat(n, src[n.loc.line - 1].split("#", 1)[0].strip()) for n in ast.nat]}
+
+
+def _nat(n, text: str) -> dict:
+    def names(refs):
+        return ", ".join(x.text for x in refs)
+    one = {k: getattr(n, k).text if getattr(n, k) else "" for k in ("oif", "proto", "pub", "iif", "to", "to_port")}
+    return {"id": n.nat_id, "kind": n.kind, "line": n.loc.line, "text": text, **one, "ports": names(n.pub_ports),
+            "src": names(n.src) + (" in " + names(n.src_in) if n.src_in else "")}
 
 
 # ---- who can reach what -----------------------------------------------------------------------------------
@@ -60,6 +68,7 @@ def access_table(policy, m: dict) -> dict | None:
     if len(policy.rules) > MAX_TABLE_RULES:
         return None
     named = {n["name"]: n["values"] for n in m["nets"]}
+    zones, ifaces = dict(policy.zones), policy.interfaces
     live = {r.rule_id: r for r in policy.rules}
     rows, cols, svcs = {}, {}, {}
 
@@ -67,10 +76,20 @@ def access_table(policy, m: dict) -> dict | None:
         return AddrMatch(None, name) if name in ("any", "self") else AddrMatch(
             tuple(net for v in (4, 6) for net in ipaddress.collapse_addresses(
                 n for n in map(ipaddress.ip_network, named.get(name, [name])) if n.version == v)), name)
+
+    def ends(names, inside):
+        """(label, addresses, interfaces) of each name on one side of a rule."""
+        for x in names:
+            if x in zones:
+                yield x, AddrMatch(None, x), zones[x]
+            else:
+                yield (f"{x} in {', '.join(inside)}" if inside else x), addr(x), \
+                    tuple(i for z in inside for i in zones[z]) or None
     for r in m["rules"]:
         if r["id"] in live:
-            rows.update((x, addr(x)) for x in r["src"] if x not in rows)
-            cols.update((x, addr(x)) for x in r["dst"] if x not in cols)
+            for side, table in (("src", rows), ("dst", cols)):
+                for label, am, ifs in ends(r[side], r[side + "_in"]):
+                    table.setdefault(label, (am, ifs))
             if r["action"] == "allow" or policy.default_action == "allow":
                 svcs.setdefault((r["proto"], live[r["id"]].dport.label), live[r["id"]].dport)
     if policy.default_action == "allow":
@@ -81,15 +100,16 @@ def access_table(policy, m: dict) -> dict | None:
     svcs = dict(list(svcs.items())[:MAX_TABLE_SERVICES])
     allowed = [b for b, action, _ in partition(policy) if action == "allow"]
     cells = []
-    for sm in rows.values():
+    for sm, iif in rows.values():
         line = []
-        for dm in cols.values():
+        for dm, oif in cols.values():
             items = []
             for (proto, label), pm in svcs.items():
                 n = PROTOCOLS[proto]
-                want = [(si, di, pi, (n, n), (fam, fam))
+                want = [(si, di, pi, (n, n), (fam, fam), i, o)
                         for fam in policy.families
-                        for si in sm.intervals(fam) for di in dm.intervals(fam) for pi in pm.intervals()]
+                        for si in sm.intervals(fam) for di in dm.intervals(fam) for pi in pm.intervals()
+                        for i in ifaces.intervals(iif) for o in ifaces.intervals(oif)]
                 left = subtract_all(want, [a for a in allowed if any(_intersects(a, w) for w in want)])
                 if not want or sum(map(_size, left)) == sum(map(_size, want)):
                     continue

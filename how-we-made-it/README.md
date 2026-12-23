@@ -16,6 +16,7 @@
 | 6 | [06-testing.md](06-testing.md) | إزاي أثبتنا إن المشروع صح، والأرقام |
 | 7 | [07-github.md](07-github.md) | كل خطوة على GitHub: commits و PRs و merges و tags و releases |
 | 8 | [08-questions.md](08-questions.md) | أسئلة المناقشة وإجاباتها |
+| 9 | [09-gateway-lab.md](09-gateway-lab.md) | التجربة على gateway حقيقي بين جهازين، وإزاي تشغلها قدام اللجنة |
 
 ## المشروع في 30 ثانية (احفظ دي)
 

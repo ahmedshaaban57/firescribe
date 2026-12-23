@@ -1,0 +1,31 @@
+# A store router with four zones. A zone is a name for the network cards of one part of the network.
+#   lan: the store itself     guest: free Wi-Fi     dmz: the web server     wan: the internet
+policy    store_router
+direction forward
+default   deny
+stateful  yes
+family    dual
+
+zone lan   = eth1, wlan0
+zone guest = wlan1
+zone dmz   = eth2
+zone wan   = eth0
+
+net pos       = 10.20.0.0/24, fd00:20::/64     # card terminals
+net web       = 10.30.0.80, fd00:30::80        # the store's web server, inside dmz
+net public_ip = 203.0.113.5, 2001:db8::5
+net pos_ip    = 203.0.113.6                    # the payment company only accepts this address
+
+port https   = 443
+port browse  = 80, 443
+port passive = 50000-50010
+
+rule R100 allow tcp from pos in lan to wan        port https      # a terminal must also be plugged into lan
+rule R200 allow tcp from lan, guest to wan        port browse
+rule R300 allow tcp from lan        to web in dmz port browse
+rule R400 allow tcp from wan        to web in dmz port https, passive
+
+snat       S1 from pos in lan    out wan to pos_ip         # terminals always leave with one fixed address
+masquerade M1 from lan, guest    out wan                   # everyone else shares the router's own address
+dnat       P1 tcp to public_ip port 8443    in wan -> web port https
+dnat       P2 tcp to public_ip port passive in wan -> web  # several ports: each keeps its number

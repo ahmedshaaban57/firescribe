@@ -12,16 +12,24 @@ Grammar (one statement per line, '#' starts a comment):
                                               instead of the kernel log)
     net  <name> = <addr> [, <addr> ...]      addr: a.b.c.d/len | a.b.c.d
     port <name> = <port> [, <port> ...]      port: N | LO-HI
-    rule <ID> allow|deny tcp|udp from <src-list> to <dst-list> port <port-list> [log] [expires YYYY-MM-DD]
-    rule <ID> allow|deny icmp from <src-list> to <dst-list> type <type-list> [log] [expires YYYY-MM-DD]
+    zone <name> = <interface> [, <interface> ...]
+    rule <ID> allow|deny tcp|udp from <src> to <dst> port <port-list> [log] [expires YYYY-MM-DD]
+    rule <ID> allow|deny icmp from <src> to <dst> type <type-list> [log] [expires YYYY-MM-DD]
+        <src>, <dst>:  <address-list> [in <zone-list>]  |  <zone-list>
 
-    masquerade <ID> from <src-list> out <ifname>
-    dnat <ID> tcp|udp to <addr> port <port> [in <ifname>] -> <addr> [port <port>]
+    A zone is a name for the network cards (interfaces) of one part of the network. `from lan` means
+    "arrived through an interface of lan", `to wan` means "leaves through an interface of wan", and
+    `from pos in lan` asks for both the address and the interface.
 
-    NAT (IPv4): `masquerade` rewrites the source of matching traffic leaving <ifname> to that
-    interface's address (postrouting). `dnat` is a port forward: connections to <addr>:<port>
-    (arriving on <ifname>, if given) are sent to the internal address (prerouting). The forward
-    rules always see the internal (translated) destination and the original source.
+    masquerade <ID> from <src> out <zone or interface>
+    snat <ID> from <src> out <zone or interface> to <addr>
+    dnat <ID> tcp|udp to <addr> port <port-list> [in <zone or interface>] -> <addr> [port <port>]
+
+    NAT: `masquerade` rewrites the source of matching traffic to the address of the interface it leaves
+    by (postrouting); `snat` rewrites it to the address you name. `dnat` is a port forward: connections
+    to <addr>:<port> (arriving on that interface, if given) are sent to the internal address
+    (prerouting). The forward rules always see the internal (translated) destination and the original
+    source. An <addr> is one address, or a name that holds one IPv4 and/or one IPv6 address.
 
     `log` adds an nftables `log` statement (prefix "polc:<ID> <verdict> ") to that rule's nft rule(s).
 
@@ -44,8 +52,9 @@ TOKEN_RE = re.compile(r"\s*(?:(?P<punct>[,=])|(?P<word>[^\s,=#]+))")
 # Constructs users are likely to try that v1 deliberately does not support.
 UNSUPPORTED_PROTOCOLS = {"icmpv6", "sctp", "ip", "ipv6", "all", "gre", "esp"}
 UNSUPPORTED_DIRECTIVES = {
-    "nat": "write `masquerade <ID> from <src> out <ifname>` or `dnat <ID> tcp to <addr> port <p> -> <addr>`",
-    "snat": "only `masquerade` (source NAT to the outgoing interface's address) is supported",
+    "nat": "write `masquerade <ID> from <src> out <zone>`, `snat <ID> from <src> out <zone> to <addr>` or "
+           "`dnat <ID> tcp to <addr> port <p> -> <addr>`",
+    "interface": "interfaces are named in zones: `zone lan = eth1`",
     "include": "includes are not supported; keep the policy in one file",
     "log": "write `log` at the end of a rule (before `expires`), or `log_default yes` for the default action",
     "limit": "rate limiting is not supported in v1",
@@ -78,7 +87,7 @@ class Setting:
 
 @dataclass
 class Definition:
-    kind: str  # "net" | "port"
+    kind: str  # "net" | "port" | "zone"
     name: str
     name_loc: Loc
     values: list[Ref]
@@ -98,21 +107,24 @@ class RuleAst:
     expires: Optional[Ref] = None
     ports_kw: str = "port"  # "type" for ICMP rules
     log: bool = False
+    src_in: list[Ref] = field(default_factory=list)  # `from <src> in <zones>`
+    dst_in: list[Ref] = field(default_factory=list)
 
 
 @dataclass
 class NatAst:
-    kind: str            # "masquerade" | "dnat"
+    kind: str            # "masquerade" | "snat" | "dnat"
     nat_id: str
     id_loc: Loc
     loc: Loc
-    src: list = field(default_factory=list)       # masquerade: source list
-    oif: Optional[Ref] = None                     # masquerade: outgoing interface
+    src: list = field(default_factory=list)       # masquerade, snat: source list
+    src_in: list = field(default_factory=list)    # ... `in <zones>`
+    oif: Optional[Ref] = None                     # masquerade, snat: outgoing zone or interface
     proto: Optional[Ref] = None                   # dnat
     pub: Optional[Ref] = None                     # dnat: public address
-    pub_port: Optional[Ref] = None
+    pub_ports: list = field(default_factory=list)
     iif: Optional[Ref] = None
-    to: Optional[Ref] = None                      # dnat: internal address
+    to: Optional[Ref] = None                      # dnat: internal address; snat: the new source address
     to_port: Optional[Ref] = None
 
 
@@ -145,9 +157,12 @@ SHAPES = {
     "log_group": "log_group <0-65535>",
     "net": "net <name> = <cidr>[, <cidr>...]",
     "port": "port <name> = <port|lo-hi>[, ...]",
-    "rule": "rule <ID> allow|deny tcp|udp from <src> to <dst> port <ports> [log] [expires YYYY-MM-DD]",
-    "masquerade": "masquerade <ID> from <src> out <ifname>",
-    "dnat": "dnat <ID> tcp|udp to <addr> port <port> [in <ifname>] -> <addr> [port <port>]",
+    "zone": "zone <name> = <interface>[, <interface>...]",
+    "rule": "rule <ID> allow|deny tcp|udp from <src> [in <zone>] to <dst> [in <zone>] port <ports> [log] "
+            "[expires YYYY-MM-DD]",
+    "masquerade": "masquerade <ID> from <src> out <zone or interface>",
+    "snat": "snat <ID> from <src> out <zone or interface> to <addr>",
+    "dnat": "dnat <ID> tcp|udp to <addr> port <ports> [in <zone or interface>] -> <addr> [port <port>]",
 }
 
 
@@ -228,6 +243,13 @@ class _LineParser:
             raise _ParseError
         return [Ref(x.text, x.loc) for x in items]
 
+    def in_zones(self, stop: set[str]) -> list[Ref]:
+        """An optional `in <zone>[, <zone>...]`."""
+        if self.peek() is None or self.peek().text != "in":
+            return []
+        self.i += 1
+        return self.list_("a zone name", stop)
+
     def end(self):
         t = self.peek()
         if t is not None:
@@ -271,19 +293,21 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
     kw = head.text
     if kw in ("policy", "direction", "default", "stateful", "family", "log_default", "log_group"):
         _setting(p, ast, sink, head, {"policy": "name"}.get(kw, kw))
-    elif kw in ("net", "port"):
+    elif kw in ("net", "port", "zone"):
         name = p.word(f"a {kw} name")
         p.punct("=")
-        values = p.list_("an address" if kw == "net" else "a port", stop=set())
+        values = p.list_({"net": "an address", "port": "a port", "zone": "an interface name"}[kw], stop=set())
         ast.definitions.append(Definition(kw, name.text, name.loc, values, head.loc))
     elif kw == "rule":
         rid = p.word("a rule ID")
         action = p.word("an action ('allow' or 'deny')")
         proto = p.word("a protocol ('tcp' or 'udp')")
         p.keyword("from", help="rules read: rule <ID> <action> tcp|udp from <src> to <dst> port <ports>")
-        src = p.list_("a source", stop={"to"})
+        src = p.list_("a source", stop={"to", "in"})
+        src_in = p.in_zones(stop={"to"})
         p.keyword("to")
-        dst = p.list_("a destination", stop={"port", "type"})
+        dst = p.list_("a destination", stop={"port", "type", "in"})
+        dst_in = p.in_zones(stop={"port", "type"})
         nxt = p.peek()
         if nxt is not None and nxt.text == "type":
             p.keyword("type")
@@ -306,27 +330,33 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
             p.end()
         ast.rules.append(
             RuleAst(rid.text, rid.loc, Ref(action.text, action.loc),
-                    Ref(proto.text, proto.loc), src, dst, ports, head.loc, expires, ports_kw, log)
+                    Ref(proto.text, proto.loc), src, dst, ports, head.loc, expires, ports_kw, log, src_in, dst_in)
         )
-    elif kw == "masquerade":
+    elif kw in ("masquerade", "snat"):
         nid = p.word("a NAT rule ID")
         p.keyword("from")
-        src = p.list_("a source", stop={"out"})
+        src = p.list_("a source", stop={"out", "in"})
+        src_in = p.in_zones(stop={"out"})
         p.keyword("out")
-        oif = p.word("an interface name")
+        oif = p.word("a zone or interface name")
+        to = None
+        if kw == "snat":
+            p.keyword("to")
+            t = p.word("the new source address")
+            to = Ref(t.text, t.loc)
         p.end()
-        ast.nat.append(NatAst("masquerade", nid.text, nid.loc, head.loc, src=src, oif=Ref(oif.text, oif.loc)))
+        ast.nat.append(NatAst(kw, nid.text, nid.loc, head.loc, src=src, src_in=src_in, oif=Ref(oif.text, oif.loc), to=to))
     elif kw == "dnat":
         nid = p.word("a NAT rule ID")
         proto = p.word("a protocol ('tcp' or 'udp')")
         p.keyword("to")
         pub = p.word("the public address")
         p.keyword("port")
-        pport = p.word("the public port")
+        pports = p.list_("the public port", stop={"in", "->"})
         iif = None
         if p.peek() is not None and p.peek().text == "in":
             p.keyword("in")
-            t = p.word("an interface name")
+            t = p.word("a zone or interface name")
             iif = Ref(t.text, t.loc)
         p.keyword("->", help="a port forward reads: dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]")
         to = p.word("the internal address")
@@ -337,12 +367,13 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
             tport = Ref(t.text, t.loc)
         p.end()
         ast.nat.append(NatAst("dnat", nid.text, nid.loc, head.loc, proto=Ref(proto.text, proto.loc),
-                              pub=Ref(pub.text, pub.loc), pub_port=Ref(pport.text, pport.loc), iif=iif,
+                              pub=Ref(pub.text, pub.loc), pub_ports=pports, iif=iif,
                               to=Ref(to.text, to.loc), to_port=tport))
     elif kw in UNSUPPORTED_DIRECTIVES:
         sink.error("E008", f"'{kw}' is not supported", head.loc, help=UNSUPPORTED_DIRECTIVES[kw])
     else:
         sink.error(
             "E002", f"unknown directive '{kw}'", head.loc,
-            help="valid directives: policy, direction, default, stateful, family, log_default, log_group, net, port, rule, masquerade, dnat",
+            help="valid directives: policy, direction, default, stateful, family, log_default, log_group, "
+                 "net, port, zone, rule, masquerade, snat, dnat",
         )

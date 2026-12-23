@@ -118,6 +118,40 @@ rule R20 allow tcp from admins to self port ssh
 
 ولو نسيت تسمح لحد يدخل بـ SSH، البرنامج هيحذرك قبل ما تقفل على نفسك.
 
+### راوتر بمناطق (zones)
+
+لو الـ gateway فيه كذا كارت شبكة، دوس **New** واختار **Router with zones**. المنطقة اسم لكارت أو أكتر:
+
+</div>
+
+```
+zone lan   = eth1
+zone guest = wlan0
+zone wan   = eth0
+
+rule OUT allow tcp from lan, guest to wan port 443
+```
+
+<div dir="rtl">
+
+- أسماء الكروت على جهازك بتطلع من أمر <code dir="ltr">ip link</code> على Linux. غيرها من لوحة **Zones**.
+- <code dir="ltr">from pos in lan</code> معناها العنوان ده **و**داخل من المنطقة دي.
+- في **Test a connection** هتلاقي خانتين زيادة: داخل من فين، وخارج لفين.
+
+![راوتر بمناطق](../docs/img/gui-router.png)
+
+### ترجمة العناوين (NAT)
+
+زرار **Add address translation** فيه تلات اختيارات:
+
+| عايز إيه | بيتكتب إيه |
+|---|---|
+| كل الأجهزة تخرج بعنوان الراوتر | <code dir="ltr">masquerade SHARE from lan out wan</code> |
+| أجهزة تخرج بعنوان ثابت | <code dir="ltr">snat FIXED from pos out wan to 203.0.113.6</code> |
+| بورت من الإنترنت يدخل لجهاز جوه | <code dir="ltr">dnat SITE tcp to public_ip port 443 in wan -&gt; web_server</code> |
+
+التالت محتاج معاه قاعدة سماح للجهاز اللي جوه. لو نسيتها البرنامج هيحذرك.
+
 أمثلة أكتر في فولدر <code dir="ltr">examples</code>، وكل الأوامر في [docs/REFERENCE.md](../docs/REFERENCE.md).
 
 ## 7. من سطر الأوامر

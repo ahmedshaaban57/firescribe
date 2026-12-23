@@ -83,7 +83,7 @@ polc: no ruleset produced
 
 ## الخطوة 3: analysis.py يدور على القواعد الميتة
 
-كل قاعدة بتتحول لصندوق فيه 5 مدايات. R2 مثلًا بقت كده فعلًا:
+كل قاعدة بتتحول لصندوق فيه 7 مدايات. R2 مثلًا بقت كده فعلًا:
 
 </div>
 
@@ -93,11 +93,13 @@ polc: no ruleset produced
 البورت:     (443, 443)
 البروتوكول: (6, 6)                      = TCP
 نوع IP:     (4, 4)                      = IPv4
+داخل من:    (0, 0)                      = مفيش zones
+خارج إلى:   (0, 0)                      = مفيش zones
 ```
 
 <div dir="rtl">
 
-الأرقام الكبيرة دي هي العناوين نفسها مكتوبة كرقم واحد، عشان نقدر نقارن أكبر من وأصغر من.
+الأرقام الكبيرة دي هي العناوين نفسها مكتوبة كرقم واحد، عشان نقدر نقارن أكبر من وأصغر من. ونفس الفكرة في كروت الشبكة: لو السياسة فيها zones، كل كارت بياخد رقم، ورقم 0 لأي كارت بره كل المناطق.
 
 وبعدين: صندوق R2 ناقص صندوق R1 = **مفيش حاجة فاضلة**. يبقى R2 ميتة، وقرارها عكس R1، فيطلع W102:
 
@@ -157,6 +159,41 @@ table inet polc_shop {
 | <code dir="ltr">comment "polc:R2 ..."</code> | جت منين |
 
 لو قايمة العناوين 4 أو أكتر، بتتكتب مرة واحدة كـ <code dir="ltr">set</code> ليها اسم، وكل القواعد تشاور عليها بدل ما تتكرر.
+
+### ولو القاعدة فيها zones أو في NAT؟
+
+السياسة دي:
+
+</div>
+
+```
+zone lan = eth1
+zone wan = eth0
+rule OUT allow tcp from lan to wan port 443
+masquerade SHARE from lan out wan
+```
+
+<div dir="rtl">
+
+بتطلع:
+
+</div>
+
+```
+chain forward {
+	iifname "eth1" oifname "eth0" meta nfproto ipv4 meta l4proto tcp tcp dport 443 counter accept comment "polc:OUT router.pol:8"
+}
+chain postrouting {
+	iifname "eth1" oifname "eth0" meta nfproto ipv4 counter masquerade comment "polc:SHARE router.pol:9"
+}
+```
+
+<div dir="rtl">
+
+- <code dir="ltr">iifname</code> يعني input interface name: الكارت اللي الظرف **دخل** منه. و<code dir="ltr">oifname</code> الكارت اللي هيخرج منه.
+- الـ NAT بيتكتب في chains لوحده: <code dir="ltr">prerouting</code> **قبل** قواعد السماح (فيه الـ dnat)، و<code dir="ltr">postrouting</code> **بعدها** (فيه masquerade و snat).
+
+عشان كده القواعد دايمًا شايفة العناوين الداخلية: الـ dnat خلص قبلها، والـ masquerade لسه ما اشتغلش.
 
 ## الخطوة 5: selfcheck.py يراجع نفسه
 

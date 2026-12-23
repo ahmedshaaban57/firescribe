@@ -1,0 +1,25 @@
+# Every NAT form in both IP versions, next to zones: used on real kernels (tools/refenv_zones.py) and by z3.
+policy    zonat
+direction forward
+default   deny
+stateful  yes
+family    dual
+zone lan   = eth1, eth2
+zone wan   = eth0
+zone dmz   = eth3
+net pos  = 10.20.0.0/24, fd00:20::/64
+net cams = 10.21.0.0/24, fd00:21::/64
+net web  = 10.30.0.80, fd00:30::80
+net pub  = 203.0.113.5, 2001:db8::5
+rule R1 allow tcp from lan to wan port 443
+rule R2 allow tcp from pos in lan to web in dmz port 80
+rule R3 allow tcp from wan to web in dmz port 443, 8000-8010
+rule R4 deny  icmp from any to dmz type any
+rule R5 allow tcp from any in lan to 10.9.9.9 port any
+rule R6 allow udp from wan to web in dmz port 53
+snat       S1 from pos in lan out wan to pub
+masquerade M1 from cams out wan
+masquerade M2 from lan out eth0
+dnat P1 tcp to pub port 8443 in wan -> web port 443
+dnat P2 tcp to pub port 8000-8010 in wan -> web
+dnat P3 udp to pub port 5353 -> web port 53

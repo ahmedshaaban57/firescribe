@@ -96,10 +96,11 @@ def test_missing_ct_state_vmap_is_caught():
     assert any(d.startswith("stateful") for d in rep.disagreements)
 
 
-def test_nft_parser_refuses_what_it_does_not_model():
+@pytest.mark.parametrize("match", ["tcp sport 80", "ip ttl 5", 'iifname "eth*"', 'iifname != "eth0"'])
+def test_nft_parser_refuses_what_it_does_not_model(match):
     with pytest.raises(zc.NftParseError):
         zc.parse_nft("table inet t {\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy drop;\n"
-                     '\t\tiifname "eth0" accept comment "polc:X a:1"\n\t}\n}\n')
+                     f'\t\t{match} accept comment "polc:X a:1"\n\t}}\n}}\n')
 
 
 def test_z3_decides_ct_states_and_other_protocols():

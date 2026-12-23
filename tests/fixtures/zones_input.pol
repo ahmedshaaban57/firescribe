@@ -1,0 +1,13 @@
+# The machine itself, with zones: SSH only through the admin card, whatever source address the packet claims.
+policy    zin
+direction input
+default   deny
+stateful  yes
+zone admin  = eth1
+zone office = eth2, eth3
+net staff = 10.40.0.0/24
+rule R1 allow tcp  from staff in admin to self port 22
+rule R2 allow tcp  from office, admin  to self port 443
+rule R3 allow icmp from office         to self type echo-request
+rule R4 deny  udp  from staff          to self port 53
+rule R5 allow udp  from any            to self port 53

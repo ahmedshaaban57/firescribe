@@ -1,6 +1,7 @@
-"""Exact shadowing / overlap analysis over (src, dst, dport, proto, family) match spaces.
+"""Exact shadowing / overlap analysis over (src, dst, dport, proto, family, in, out) match spaces.
 
-Each rule's match space is a union of 5-D integer boxes (one IP family per box). A rule is fully
+Each rule's match space is a union of 7-D integer boxes (one IP family per box; `in` and `out` are the
+interfaces, numbered by ir.Interfaces, and cover everything in a policy without zones). A rule is fully
 shadowed when the union of all earlier rules covers it; it partially overlaps
 when an earlier rule intersects it but some region remains. The remainder is
 computed exactly by box subtraction, so the reported "still effective for"
@@ -12,23 +13,24 @@ import ipaddress
 from itertools import product
 
 from .diagnostics import DiagnosticSink
-from .ir import FAMILY_MAX, ICMP_TYPE_NAME, PROTOCOLS, UNIVERSE_OF, IRPolicy, IRRule
+from .ir import FAMILY_MAX, ICMP_TYPE_NAME, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy, IRRule
 
-# src, dst, dport, proto, family (4 or 6). Address intervals are within that family's space.
-Box = tuple[tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int], tuple[int, int]]
+# src, dst, dport, proto, family (4 or 6), in, out. Address intervals are within that family's space.
+Box = tuple[tuple[int, int], ...]
 
 
-def boxes(rule: IRRule) -> list[Box]:
+def boxes(rule: IRRule, ifaces: Interfaces) -> list[Box]:
     pn = PROTOCOLS[rule.proto]
     out = []
     for fam in rule.families:
         out += [tuple(b) for b in product(rule.src.intervals(fam), rule.dst.intervals(fam),
-                                          rule.dport.intervals(), [(pn, pn)], [(fam, fam)])]
+                                          rule.dport.intervals(), [(pn, pn)], [(fam, fam)],
+                                          ifaces.intervals(rule.iif), ifaces.intervals(rule.oif))]
     return out
 
 
 def _intersects(a: Box, b: Box) -> bool:
-    return all(alo <= bhi and blo <= ahi for (alo, ahi), (blo, bhi) in zip(a, b))
+    return all(alo <= bhi and blo <= ahi for (alo, ahi), (blo, bhi) in zip(a, b, strict=True))
 
 
 def _subtract(a: Box, b: Box) -> list[Box]:
@@ -67,10 +69,10 @@ def _cidrs(lo: int, hi: int, fam: int = 4) -> str:
     return ", ".join(nets)
 
 
-def describe(region: list[Box], limit: int = 3) -> str:
+def describe(region: list[Box], ifaces: Interfaces, limit: int = 3) -> str:
     parts = []
     names = {v: k for k, v in PROTOCOLS.items()}
-    for (s, d, p, pr, fm) in region[:limit]:
+    for (s, d, p, pr, fm, i, o) in region[:limit]:
         proto = "/".join(names[x] for x in sorted(names) if pr[0] <= x <= pr[1])
         if proto == "icmp":
             kw = "type"
@@ -82,7 +84,8 @@ def describe(region: list[Box], limit: int = 3) -> str:
             ports = "any" if p == UNIVERSE_OF[proto] else (str(p[0]) if p[0] == p[1] else f"{p[0]}-{p[1]}")
         fam = fm[0]
         tag = "" if fam == 4 else "ipv6 "
-        parts.append(f"{tag}{proto} src {_cidrs(*s, fam)} -> dst {_cidrs(*d, fam)} {kw} {ports}")
+        where = "".join(f" {k} {ifaces.label(iv)}" for k, iv in (("in", i), ("out", o)) if ifaces.label(iv))
+        parts.append(f"{tag}{proto} src {_cidrs(*s, fam)} -> dst {_cidrs(*d, fam)} {kw} {ports}{where}")
     more = f" (+{len(region) - limit} more region(s))" if len(region) > limit else ""
     return "; ".join(parts) + more
 
@@ -103,7 +106,8 @@ def analyze(policy: IRPolicy, sink: DiagnosticSink) -> dict[str, dict]:
     lists tractable).
     """
     facts: dict[str, dict] = {}
-    all_boxes = [boxes(r) for r in policy.rules]
+    ifaces = policy.interfaces
+    all_boxes = [boxes(r, ifaces) for r in policy.rules]
     hulls = [_hull(bs) for bs in all_boxes]
     for i, rule in enumerate(policy.rules):
         mine, hull = all_boxes[i], hulls[i]
@@ -155,11 +159,11 @@ def analyze(policy: IRPolicy, sink: DiagnosticSink) -> dict[str, dict]:
                 "N201",
                 f"rule {rule.rule_id} partially overlaps earlier rule(s) "
                 f"{', '.join(e.rule_id for e in overlapping)}; it is still effective for "
-                f"{describe(remaining)}",
+                f"{describe(remaining, ifaces)}",
                 rule.loc, notes=notes, rule_id=rule.rule_id,
                 help="confirm the earlier rule(s) should win for the overlapping traffic"
-                     + (f" ({describe(taken)})" if taken else ""),
+                     + (f" ({describe(taken, ifaces)})" if taken else ""),
             )
         facts[rule.rule_id] = {"status": status, "overlaps": [e.rule_id for e in overlapping],  # rules that decide part of it
-                               "effective_region": describe(remaining) if remaining else None}
+                               "effective_region": describe(remaining, ifaces) if remaining else None}
     return facts

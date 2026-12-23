@@ -1,0 +1,20 @@
+# The lab gateway: client network on one side, one server on the other.
+
+policy    lab
+direction forward
+default   deny
+stateful  yes
+
+net clients     = 10.20.0.0/24
+net quarantined = 10.20.0.200          # one device we do not trust
+net server      = 10.50.1.10
+
+port https = 443
+port dns   = 53
+
+rule R100 deny  tcp  from quarantined to any    port any
+rule R101 deny  udp  from quarantined to any    port any
+rule R102 deny  icmp from quarantined to any    type any
+rule R200 allow tcp  from clients     to server port https
+rule R300 allow udp  from clients     to server port dns
+rule R400 allow icmp from clients     to server type echo-request

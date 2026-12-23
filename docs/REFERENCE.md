@@ -5,7 +5,7 @@ The short introduction is in the [README](../README.md). This page keeps the det
 ## Overview
 
 `polc` compiles a small declarative access policy (IPv4, or IPv4 plus IPv6 with `family dual`; TCP, UDP and ICMP) into an nftables ruleset you
-review before you load it. It also covers per-rule logging and IPv4 NAT (masquerade, port forwards). Every generated rule traces back to its policy line. Before it writes
+review before you load it. It also covers zones, per-rule logging and NAT (masquerade, snat, port forwards). Every generated rule traces back to its policy line. Before it writes
 anything, polc checks the output against the policy. It also includes:
 - `explain`, which says why a connection is allowed or denied
 - `query`, which finds connections that match a question
@@ -74,21 +74,64 @@ See [docs/WINDOWS_WSL2.md](WINDOWS_WSL2.md).
 log_default yes                 # log what falls through to the default action
 log_group   7                   # send logs to nflog group 7 (ulogd2, `tcpdump -i nflog:7`); default: kernel log
 rule R100 deny tcp from quarantined_pos to any port any log      # prefix "polc:R100 drop "
-
-masquerade M1 from pos_devices out eth0                          # source NAT to eth0's address
-dnat P1 tcp to 203.0.113.5 port 8443 in eth0 -> dashboard port 443   # port forward
 ```
 
-`log` never changes a decision (the self-check and `verify-live` also check which rules log). NAT is IPv4; the
-forward rules are written with internal addresses (dnat runs before them, masquerade after). `eval` and
-`explain` apply the port forward first; W401 warns about a port forward the policy denies for every source.
-Both are checked on real traffic: `tools/refenv_forward.py` reads nflog and the source address the server saw.
-See [examples/store_logged.pol](../examples/store_logged.pol) and [examples/store_nat.pol](../examples/store_nat.pol).
+`log` never changes a decision (the self-check and `verify-live` also check which rules log).
+See [examples/store_logged.pol](../examples/store_logged.pol).
+
+### Zones
+
+```text
+zone lan   = eth1, wlan0        # a name for the network cards of one part of the network
+zone wan   = eth0
+zone dmz   = eth2
+
+rule R1 allow tcp from lan to wan            port 443     # any address, but only between these cards
+rule R2 allow tcp from pos in lan to web in dmz port 443  # the address and the card must both fit
+rule R3 deny  tcp from lan, guest to dmz     port 22      # a list of zones
+```
+
+An address is only what a packet claims. The card it arrives on is a fact, so `pos in lan` also stops someone on the
+internet side who pretends to have a `pos` address. In nft a zone is `iifname` on the source side and `oifname` on the
+destination side.
+
+* An interface belongs to one zone. Rules never apply by themselves inside a zone: `lan` to `lan` needs a rule too.
+* One list holds zones or addresses, not both (E019). A zone cannot sit inside another zone.
+* In `direction input` a zone can only be the source, because the destination is this machine (E018).
+* Interfaces outside every zone still exist: `any` includes them, and the analysis counts them (`(other)`).
+* `eval` and `explain` need `--in ZONE_OR_CARD --out ZONE_OR_CARD` when the rules use zones; `query` accepts them.
+* polc cannot know the real card names of the gateway. A name that does not exist there simply never matches, so check
+  with `ip link`. Shadowing, `diff`, `query`, the self-check, `verify-live` and `audit` all take zones into account.
+
+### NAT
+
+```text
+masquerade M1 from lan out wan                                 # share the gateway's own address
+snat       S1 from pos in lan out wan to 203.0.113.6           # always leave with this fixed address
+dnat       P1 tcp to public_ip port 8443 in wan -> web port 443  # open a public port
+dnat       P2 tcp to public_ip port 50000-50010 in wan -> web    # several ports, each keeps its number
+```
+
+* **Rules use inside addresses.** dnat runs before the forward rules and masquerade/snat after them, so a port forward
+  also needs an `allow` rule to the inside machine. W401 warns when no rule lets anyone through.
+* **The first NAT rule that fits decides**, like the filter rules. W403 warns about a masquerade or snat that never runs.
+* **IPv4 and IPv6** (`family dual`): a name with one address of each version gives both. If one side has only one
+  version, N402 says which one is covered. `masquerade` from a zone or from `any` is IPv4 only, because IPv6 machines
+  normally have public addresses of their own; name the IPv6 network in the source to masquerade it.
+* Without zones, `out` and `in` take an interface name. Once a policy has zones they take a zone or one of its
+  interfaces, so a typo is an error.
+* `eval`, `explain` and `query` follow a port forward from the client's side. `diff` lists added, removed, changed and
+  reordered NAT, and `--fail-on-change` counts it.
+* Not covered: mapping whole networks 1:1, load balancing, and redirecting to the gateway itself. Reaching a server in
+  your own subnet through its public address (hairpin NAT) needs an extra `masquerade` and has not been tested.
+
+See [examples/store_router.pol](../examples/store_router.pol) and [examples/store_nat.pol](../examples/store_nat.pol).
+`tools/refenv_zones.py POLICY` checks all of this on a real kernel, with one network namespace per interface.
 
 Exit codes:
 - **0:** ok.
 - **1:** errors, or warnings with `--strict`. No file is written.
-- **3:** `diff --fail-on-change` found a reachability change, or `audit` found a chain that can override polc (W301).
+- **3:** `diff --fail-on-change` found a reachability or NAT change, or `audit` found a chain that can override polc (W301).
 - **4:** `apply`: the kernel's copy did not match the policy, so it was rolled back.
 - **5:** `apply --check-cmd`: the check failed, so it was rolled back.
 
@@ -164,7 +207,7 @@ policies with different names, so two tables. Example: `examples/server_input.po
 * **W402** warns when a default-deny policy lets nobody reach TCP port 22, so you don't lock yourself out.
 * DHCPv6 answers are not recognised as replies by every setup. A machine that gets its address that way needs its own
   rule: `rule R5 allow udp from fe80::/10 to self port 546`.
-* `masquerade` and `dnat` belong to forward policies (E018). `diff` refuses to compare an input policy with a forward one.
+* `masquerade`, `snat` and `dnat` belong to forward policies (E018). `diff` refuses to compare an input policy with a forward one.
 
 ## Analysis and safety checks
 
@@ -196,8 +239,9 @@ REA is also registered for Claude Code in two ways:
 ```
 polc/        compiler: parser, validate (AST->IR), ir, analysis, nftgen, selfcheck, evaluator, diff, query, cli
 tests/       test_polc.py (milestone 1), test_features.py (selfcheck/diff/explain/acceptance), test_v2.py (UDP/expiry/query/forward), test_ipv6.py (dual-stack), fixtures/
-examples/    pos_payments.pol (+ golden .nft), pos_payments_v2.pol (proposed change), store_gateway.pol (TCP+UDP+expiry), store_dualstack.pol (+ golden .nft, family dual)
-tools/       refenv.py (output hook), refenv_forward.py (routed forward hook), nftprobe.py, compare_upstream.py,
+examples/    pos_payments.pol (+ golden .nft), pos_payments_v2.pol (proposed change), store_gateway.pol (TCP+UDP+expiry), store_dualstack.pol (+ golden .nft, family dual), store_router.pol (zones and NAT)
+tools/       refenv.py (output hook), refenv_forward.py (routed forward hook), refenv_zones.py (zones and NAT, one namespace per interface),
+             nftprobe.py, z3_crosscheck.py, compare_upstream.py,
              rea_mcp.py, rea/ (pinned REA)
 docs/evidence/rea/  FINDINGS.md, evidence/ (capture summaries), transcripts/ (raw MCP exchanges); tools/rea/run_captures.py reruns them
 upstream/    scenario/ and scenario6/ (same tasks in Capirca/Aerleon format), zones/, import/, capirca/ (our inputs for other tools and the files those tools generated from them)

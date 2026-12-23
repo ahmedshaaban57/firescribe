@@ -80,8 +80,10 @@ users still cannot write `port 0`). The tag logic stays in the tool and now repo
 
 ## Limits
 
-* NAT chains are not modelled: the forward chain is checked on the packet as the forward hook sees
-  it (after dnat). `iifname`/`oifname` and other nft statements polc does not emit make the
-  parser stop with an error rather than guess.
+* The forward chain is checked on the packet as the forward hook sees it (after dnat). The two NAT chains are
+  checked on their own: z3 proves that each chain picks the same translation as the policy for every new packet
+  (and that W403 names exactly the source NAT rules that never run). The kernel's port choice when two clients
+  share an address is not modelled. nft statements polc does not emit make the parser stop with an error
+  rather than guess.
 * Shadowing needs one query per pair of rules, so cost grows with the square of the rule count
   (100 rules: about a minute). The equivalence proof is one query.

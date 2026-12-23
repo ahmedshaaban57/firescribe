@@ -70,6 +70,36 @@ rule R20 allow tcp from admins to self port ssh
 
 FireScribe warns you if nobody could reach SSH, so you don't lock yourself out.
 
+## A router with zones
+
+If the gateway has several network cards, choose **New**, then **Router with zones**. A zone names one or more cards:
+
+```
+zone lan   = eth1
+zone guest = wlan0
+zone wan   = eth0
+
+rule OUT allow tcp from lan, guest to wan port 443
+```
+
+- `ip link` on the Linux machine lists the real card names. Change them in the **Zones** panel.
+- `from pos in lan` means this address **and** arriving through this zone, so a faked address is not enough.
+- **Test a connection** then also asks where the connection comes in and goes out.
+
+![The router example: zones on both sides, address translation below the rules](../docs/img/gui-router.png)
+
+## Address translation (NAT)
+
+**Add address translation** offers three choices:
+
+| You want | It writes |
+|---|---|
+| Many machines share the router's address | `masquerade SHARE from lan out wan` |
+| Machines leave with one fixed address | `snat FIXED from pos out wan to 203.0.113.6` |
+| A public port reaches a machine inside | `dnat SITE tcp to public_ip port 443 in wan -> web_server` |
+
+The third also needs a rule that allows the connection to the inside machine. FireScribe warns you if it is missing.
+
 ## Command line
 
 ```

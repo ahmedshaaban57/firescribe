@@ -54,7 +54,7 @@ class NamedSets:
             return None
         key = (fam, nets)
         if key not in self.by_key:
-            base = re.sub(r"[^A-Za-z0-9_]+", "_", m.label).strip("_")[:48] or "addr"
+            base = re.sub(r"[^A-Za-z0-9_]+", "_", m.label.split(" in ")[0]).strip("_")[:48] or "addr"
             if not base[0].isalpha():
                 base = "net_" + base
             name, i = f"{base}_v{fam}", 2
@@ -107,8 +107,17 @@ def rule_line(rule: IRRule, src_name: str) -> str:
     return lines[0]
 
 
+def _ifs(key: str, ifs) -> list[str]:
+    """iifname/oifname compare the interface name, so the file also loads before the interface exists."""
+    if ifs is None:
+        return []
+    q = [f'"{i}"' for i in ifs]
+    return [f"{key} " + (q[0] if len(q) == 1 else "{ " + ", ".join(q) + " }")]
+
+
 def _line(rule: IRRule, src_name: str, fam, sets: "NamedSets | None" = None, group=None) -> str:
-    parts = [] if fam is None else [f"meta nfproto {FAMILY_NAME[fam]}"]
+    parts = _ifs("iifname", rule.iif) + _ifs("oifname", rule.oif) + \
+        ([] if fam is None else [f"meta nfproto {FAMILY_NAME[fam]}"])
     kw = ADDR_KW.get(fam)
     if not rule.src.is_any:
         parts.append(f"{kw} saddr {_addr(rule.src, fam, sets)}")
@@ -186,7 +195,8 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
            f"{' + default action' if policy.log_default else ''} "
            f"({'kernel log' if policy.log_group is None else f'nflog group {policy.log_group}'}, "
            f"prefix polc:<ID> <verdict>)"]
-         if policy.log_default or any(r.log for r in policy.rules) else []) + [
+         if policy.log_default or any(r.log for r in policy.rules) else []) + (
+        [f"# zones:     {'; '.join(f'{z} = ' + ', '.join(ifs) for z, ifs in policy.zones)}"] if policy.zones else []) + [
         "#",
         "# Rule trace (policy order = evaluation order, first match wins):",
     ]
@@ -198,9 +208,7 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
     if not policy.rules:
         L.append("#   (no rules)")
     for n in policy.nat:
-        what = (f"dnat   {n.proto} {n.pub}:{n.pub_port}{' in ' + n.iif if n.iif else ''} -> {n.to}:{n.to_port}"
-                if n.kind == "dnat" else f"masquerade from {n.src.label} out {n.oif}")
-        L.append(f"#   {n.nat_id:<{w}}  {what}  [{src_name}:{n.loc.line}]")
+        L.append(f"#   {n.nat_id:<{w}}  {n.kind:<6} {n}  [{src_name}:{n.loc.line}]")
     for r in policy.expired:
         L.append(f"#   {r.rule_id:<{w}}  EXPIRED {r.expires} (as of {policy.as_of}): NOT emitted  [{src_name}:{r.loc.line}]")
     L += [
@@ -246,34 +254,30 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
 
 def nat_line(n, src_name: str) -> str:
     c = f'comment "polc:{n.nat_id} {src_name}:{n.loc.line}"'
-    if n.kind == "masquerade":
-        parts = [f'oifname "{n.oif}"', "meta nfproto ipv4"]
-        if not n.src.is_any:
-            parts.append(f"ip saddr {_addr(n.src, 4)}")
-        return " ".join(parts + ["counter", "masquerade", c])
-    parts = ([f'iifname "{n.iif}"'] if n.iif else []) + [
-        f"ip daddr {n.pub}", f"meta l4proto {n.proto}", f"{n.proto} dport {n.pub_port}",
-        "counter", f"dnat ip to {n.to}:{n.to_port}", c]
-    return " ".join(parts)
+    kw = ADDR_KW[n.fam]
+    if n.kind == "dnat":
+        to = str(n.to) if n.to_port is None else f"[{n.to}]:{n.to_port}" if n.fam == 6 else f"{n.to}:{n.to_port}"
+        parts = _ifs("iifname", n.iif) + [f"{kw} daddr {n.pub}", f"meta l4proto {n.proto}",
+                                          f"{n.proto} dport {_ports(n.pub_ports)}", "counter", f"dnat {kw} to {to}", c]
+        return " ".join(parts)
+    parts = _ifs("iifname", n.iif) + _ifs("oifname", n.oif) + [f"meta nfproto {FAMILY_NAME[n.fam]}"]
+    if not n.src.is_any:
+        parts.append(f"{kw} saddr {_addr(n.src, n.fam)}")
+    return " ".join(parts + ["counter", "masquerade" if n.kind == "masquerade" else f"snat {kw} to {n.to}", c])
 
 
 def nat_chains(policy: IRPolicy) -> list[str]:
-    """Port forwards (prerouting, priority dstnat) and masquerade (postrouting, priority srcnat).
+    """Port forwards (prerouting, priority dstnat); masquerade and snat (postrouting, priority srcnat).
     The forward chain sees the translated destination and the original source."""
-    if not policy.nat:
-        return []
     src_name = os.path.basename(policy.source_file)
     out = []
-    for kind, chain, hook, prio in (("dnat", "prerouting", "prerouting", "dstnat"),
-                                    ("masquerade", "postrouting", "postrouting", "srcnat")):
-        ns = [n for n in policy.nat if n.kind == kind]
+    for chain, prio, kinds in (("prerouting", "dstnat", ("dnat",)), ("postrouting", "srcnat", ("masquerade", "snat"))):
+        ns = [n for n in policy.nat if n.kind in kinds]
         if not ns:
             continue
         out += ["", f"\tchain {chain} {{",
-                f"\t\ttype nat hook {hook} priority {prio}; policy accept;", ""]
+                f"\t\ttype nat hook {chain} priority {prio}; policy accept;", ""]
         for n in ns:
-            what = (f"{n.proto} {n.pub}:{n.pub_port}{' in ' + n.iif if n.iif else ''} -> {n.to}:{n.to_port}"
-                    if kind == "dnat" else f"from {n.src.label} out {n.oif}")
-            out += [f"\t\t# {n.nat_id} [{src_name}:{n.loc.line}] {kind} {what}", "\t\t" + nat_line(n, src_name)]
+            out += [f"\t\t# {n.nat_id} [{src_name}:{n.loc.line}] {n.kind} {n}", "\t\t" + nat_line(n, src_name)]
         out.append("\t}")
     return out

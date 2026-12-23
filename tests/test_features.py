@@ -94,7 +94,7 @@ def test_diff_finds_changed_reachability_with_responsible_rules():
     https = next(c for c in ch if c.new == ("allow", "R200"))
     assert https.regions == [((int.from_bytes(bytes([10, 20, 0, 128]), "big"),
                                int.from_bytes(bytes([10, 20, 0, 191]), "big")),
-                              (int.from_bytes(bytes([10, 50, 1, 10]), "big"),) * 2, (443, 443), (6, 6), (4, 4))]
+                              (int.from_bytes(bytes([10, 50, 1, 10]), "big"),) * 2, (443, 443), (6, 6), (4, 4), (0, 0), (0, 0))]
 
 
 def test_diff_detects_pure_reordering():
@@ -211,3 +211,12 @@ def test_one_nft_rule_per_policy_rule():
     res = compile_file(str(SAMPLE))
     lines = [l for l in res.nft.splitlines() if 'comment "polc:R' in l]
     assert [l.split('polc:')[1].split()[0] for l in lines] == [r.rule_id for r in res.policy.rules]
+
+
+def test_a_file_saved_with_a_byte_order_mark_compiles_the_same(tmp_path):
+    """Windows PowerShell 5.1 (`Set-Content -Encoding UTF8`) puts three invisible bytes in front of the text."""
+    source = Path(__file__).resolve().parent.parent / "examples" / "pos_payments.pol"
+    marked = tmp_path / "pos_payments.pol"
+    marked.write_bytes(b"\xef\xbb\xbf" + source.read_bytes())
+    r = compile_file(str(marked))
+    assert r.nft and r.nft.replace(str(marked), str(source)) == compile_file(str(source)).nft

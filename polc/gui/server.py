@@ -19,7 +19,7 @@ from importlib import resources
 
 from .. import PRODUCT, __version__
 from ..compiler import compile_text
-from ..evaluator import Packet, evaluate, explain, trace, translate
+from ..evaluator import Packet, evaluate, explain, source_nat_of, trace, translate
 from ..ir import ICMP_TYPES
 from ..services import SERVICES, definition
 from .model import access_table, fixes, model
@@ -45,6 +45,10 @@ def plain(d) -> str:
         return f"rule {d.rule_id} can never run because {others} decides all of its traffic first (with the opposite action)"
     if d.code == "W402":
         return "nobody can reach this machine by SSH (port 22), so you could lock yourself out of a remote machine"
+    if d.code == "W403":
+        return f"address translation {d.message.split()[1]} never runs, because the ones above it already cover everything it would change"
+    if d.code == "W401":
+        return f"port forward {d.message.split()[2]} leads nowhere: no rule allows anyone to reach the machine behind it"
     if d.code == "W105":
         return d.message.replace("it is left OUT of the generated ruleset", "so it is not included")
     if d.code == "E006":
@@ -133,20 +137,26 @@ def api_explain(body: dict) -> dict:
             port = int(body.get("port"))
         except (TypeError, ValueError):
             return {"ok": False, "summary": "port must be a number from 1 to 65535"}
+    pol, ways = res.policy, [str(body.get(k) or "").strip() for k in ("in", "out")]
+    needs = [any(r.iif for r in pol.rules), any(r.oif for r in pol.rules)]
+    if any(n and not w for n, w in zip(needs, ways)):
+        return {"ok": False, "summary": "This policy uses zones: choose where the connection comes in and where it goes out."}
     try:
         pkt, dn = translate(res.policy, Packet(str(body.get("src", "")).strip(), str(body.get("dst", "")).strip(),
-                                                port, proto))
+                                                port, proto, *(pol.interfaces.resolve(w) if w else None for w in ways)))
         d = evaluate(res.policy, pkt)
         lines = explain(res.policy, pkt)
     except ValueError as e:
         return {"ok": False, "summary": f"not a valid connection: {e}"}
+    sn = source_nat_of(pol, pkt) if d.action == "allow" else None
     verdict = "Yes, allowed" if d.action == "allow" else "No, blocked"
     by = "the default action" if d.rule_id == "default" else f"rule {d.rule_id}"
     return {"ok": True, "allowed": d.action == "allow", "rule": d.rule_id,
             "summary": f"{verdict} by {by}.", "explanation": lines, "steps": trace(res.policy, pkt),
             "default": res.policy.default_action,
             "packet": {"src": pkt.src, "dst": pkt.dst, "proto": pkt.proto, "port": pkt.dport},
-            "forwarded_by": dn.nat_id if dn else None}
+            "forwarded_by": dn.nat_id if dn else None,
+            "source_nat": {"id": sn.nat_id, "to": str(sn.to) if sn.to else None} if sn else None}
 
 
 def _n(n: int, word: str) -> str:
@@ -154,7 +164,7 @@ def _n(n: int, word: str) -> str:
 
 
 def api_diff(body: dict) -> dict:
-    from ..diff import diff, describe
+    from ..diff import describe, diff, nat_diff
     old = compile_text(body.get("old", ""), "old.pol", today=_today(body))
     new = compile_text(body.get("new", ""), "new.pol", today=_today(body))
     for label, r in (("old", old), ("new", new)):
@@ -172,15 +182,23 @@ def api_diff(body: dict) -> dict:
     for c in changes:
         if c.reachability_changed:
             now = "Now allowed" if c.new[0] == "allow" else "Now blocked"
-            items.append({"kind": "reachability", "text": f"{now}: {describe(c.regions, limit=3)} "
+            items.append({"kind": "reachability", "text": f"{now}: {describe(c.regions, c.ifaces, limit=3)} "
                           f"(was {who(c.old)}, now {who(c.new)}). Example: {c.example}"})
         else:
-            items.append({"kind": "rule", "text": f"Same result, different rule: {describe(c.regions, limit=2)} "
+            items.append({"kind": "rule", "text": f"Same result, different rule: {describe(c.regions, c.ifaces, limit=2)} "
                           f"is still {who(c.new).split(' by ')[0]}, now by {c.new[1]} instead of {c.old[1]}."})
     reach = sum(1 for i in items if i["kind"] == "reachability")
-    s = ("No difference: both versions allow and block exactly the same traffic." if not items else
+    nat = [{"kind": "nat", "text": {
+        "added": f"New address translation {c['id']}: {c['new']}",
+        "removed": f"Removed address translation {c['id']}: {c['old']}",
+        "changed": f"Changed address translation {c['id']}: was {c['old']}, now {c['new']}",
+        "reordered": f"New order of address translation: was {c['old']}, now {c['new']}"}[c["nat"]]}
+        for c in nat_diff(old.policy, new.policy)]
+    s = ("No difference: both versions allow and block exactly the same traffic." if not items and not nat else
          f"{_n(reach, 'change')} in what is allowed or blocked. "
-         f"{_n(len(items) - reach, 'change')} only in which rule decides.")
+         f"{_n(len(items) - reach, 'change')} only in which rule decides."
+         + (f" {_n(len(nat), 'change')} in address translation." if nat else ""))
+    items += nat
     return {"ok": True, "summary": s, "changes": items}
 
 

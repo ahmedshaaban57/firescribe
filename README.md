@@ -11,6 +11,8 @@ blocked") into an **nftables** rules file for a Linux gateway.
   policy. If they disagree on any probe, you get an error and no file.
 - **It finds rules that can never run.** A dead "block" rule looks like protection and does nothing. FireScribe
   says which earlier rules cover it and offers a fix.
+- **It knows zones and NAT.** Name the parts of your network (`lan`, `guest`, `wan`), share one address, open a
+  public port. IPv4 and IPv6.
 - **Every line has a source.** Each firewall rule carries the name and line of the policy rule it came from.
 - **It lets you back out.** `polc apply` puts the old rules back by itself unless you confirm.
 - **It speaks Arabic too.** One button turns the page into Arabic, right to left ([picture](docs/img/gui-arabic.png)).
@@ -57,6 +59,18 @@ python3 -m polc diff old.pol new.pol                # what does this change open
 sudo python3 -m polc apply shop.pol --allow-host    # Linux: load, verify, roll back unless confirmed
 ```
 
+With zones, a rule also checks which network card the traffic uses, so a faked address is not enough:
+
+```
+zone lan = eth1
+zone wan = eth0
+
+rule OUT allow tcp from lan to wan port 443
+masquerade SHARE from lan out wan
+```
+
+The full router, with a guest network and a web server: [examples/store_router.pol](examples/store_router.pol).
+
 The command is called `polc`, short for policy compiler. Everything it can do: [docs/REFERENCE.md](docs/REFERENCE.md).
 
 ## How we know the rules are right
@@ -70,8 +84,11 @@ The hard tests use judges that share no code with FireScribe.
 | 140 real IPv6 packets | Linux 6.8 kernel in a virtual machine | 140 match |
 | 1000 random `input` policies | z3 solver | 284,216 of 284,216 checks agree; all 946 that compiled proved equal |
 | 789 real packets to a protected machine, IPv4 and IPv6 | Linux kernel | 789 match |
+| 2000 random policies with zones, 874 of them with NAT | z3 solver | 672,557 of 672,557 checks agree; all 1899 that compiled proved equal, NAT included |
+| 828 real packets between zones | Linux kernel, one virtual network per card; 106 packets are IPv6, in a virtual machine | 828 match, including the NAT rule used and the sender address the server saw |
 | 20 random policies, 400 packets each way | Aerleon 1.18.0, another policy compiler | 0 differences |
 | 1514 broken or hostile files | exit code, output, `nft -c` | all handled correctly |
+| 11 kinds of traffic between two separate machines, before and after loading the rules | a gateway VM between a client VM and a server VM ([lab](lab/gateway/README.md)) | 11 of 11 got through without rules, 11 of 11 follow the policy with them |
 | `apply` killed at 20 moments | Linux kernel | old rules came back 20 times |
 
 These tests found two real bugs in FireScribe itself, both fixed. Causes and raw data:
@@ -85,13 +102,13 @@ Linux kernel need root and are skipped, with a reason, where they cannot run.
 - Loading rules needs **Linux** with nftables. Windows and macOS can write, check and explain policies.
 - One policy covers one direction: traffic **through** a gateway (`forward`) or **to** the machine itself (`input`).
   Traffic a machine sends out (`output`) is not covered.
-- Rules match addresses, destination ports and ICMP types. There are no zones, interfaces, source ports or rate limits.
-- NAT is basic and IPv4 only, and `diff` does not look at it.
+- Rules match zones, addresses, destination ports and ICMP types. There are no source ports or rate limits.
+- NAT covers `masquerade`, `snat` and `dnat`. There is no 1:1 mapping of whole networks and no load balancing.
 - It has not been used in a real company network, and Batfish has not been used as a judge.
 - [FirewallFabrik](https://linuxfabrik.github.io/firewallfabrik/) and others have more features. See the
   [comparison](docs/COMPETITOR_STUDY.md).
 
-Planned next: zones, then fuller NAT. Options for each, in Arabic:
+Options for each, in Arabic:
 [docs/WHATS_MISSING_AR.md](docs/WHATS_MISSING_AR.md).
 
 ## Read more

@@ -98,7 +98,7 @@ def convert(pol_path: str, defs_dir: str, name: str | None = None) -> tuple[str,
     """Return (polc policy text, notes). Raises ImportError_ listing every refused term/field."""
     naming, policy, lib = _lib()
     defs = naming.Naming(defs_dir)
-    text = open(pol_path, encoding="utf-8").read()
+    text = open(pol_path, encoding="utf-8-sig").read()
     pol = policy.ParsePolicy(text, definitions=defs, optimize=False,
                              base_dir=os.path.dirname(os.path.dirname(os.path.abspath(pol_path))),
                              filename=pol_path)

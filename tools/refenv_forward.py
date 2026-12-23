@@ -257,7 +257,7 @@ def main():
     probes = [tuple(x.split(",")) for x in a.probe]
     if a.probes_from_diff:
         probes += [(c["example"]["src"], c["example"]["dst"], c["example"]["dport"], c["example"].get("proto", "tcp"))
-                   for c in json.loads(Path(a.probes_from_diff).read_text())]
+                   for c in json.loads(Path(a.probes_from_diff).read_text()) if "example" in c]
     probes = [(x[0], x[1], int(x[2]), x[3] if len(x) > 3 else "tcp") for x in (probes or derive_probes(pol))]
     if a.extra_nft:
         probes = list(dict.fromkeys(probes + extra_overlap_probes(pol, Path(a.extra_nft).read_text())))
@@ -267,10 +267,13 @@ def main():
     # a probe whose src and dst are the same address cannot be routed through the gateway
     skipped = [p for p in probes if p[0] == p[1]]
     probes = [p for p in probes if p[0] != p[1]]
-    from polc.evaluator import masquerade_of, translate
+    from polc.evaluator import source_nat_of, translate
+    if pol.uses_interfaces:
+        sys.exit("refenv_forward: this policy has zones; use tools/refenv_zones.py, which builds one network per interface")
     if pol.nat and not a.raw_nft:
         base_srcs = sorted({x[0] for x in probes if ":" not in x[0]})[:3] + ["192.0.2.77"]
-        probes += [(s, str(n.pub), n.pub_port, n.proto) for n in pol.nat if n.kind == "dnat" for s in base_srcs]
+        probes += [(s, str(n.pub), n.pub_ports.ranges[0].lo, n.proto) for n in pol.nat
+                   if n.kind == "dnat" and n.fam == 4 for s in base_srcs]
         probes = list(dict.fromkeys(probes))
     # what the server side sees: the destination after the port forwards (prerouting dnat)
     wire = {x: translate(pol, Packet(*x)) for x in probes}
@@ -386,8 +389,8 @@ def main():
                 row["dnat"] = [dn.nat_id, f"{fwd_pkt.dst}:{fwd_pkt.dport}"]
             if observed == "allow" and proto in ("tcp", "udp") and table:
                 # source NAT: the server must see the gateway's address exactly when a masquerade rule applies
-                m = masquerade_of(pol, fwd_pkt, oif="gw-s")
-                want_peer = LINKS[1][3] if m else s
+                m = source_nat_of(pol, fwd_pkt, oif="gw-s")
+                want_peer = s if not m else str(m.to) if m.to else LINKS[1][5 if ":" in s else 3]
                 seen_peer = last_peer(proto, fwd_pkt.dst, fwd_pkt.dport)
                 row["peer"] = [want_peer, seen_peer] + ([m.nat_id] if m else [])
                 ok = ok and seen_peer == want_peer
@@ -426,7 +429,7 @@ def main():
     nftv = subprocess.run(["nft", "--version"], capture_output=True, text=True).stdout.strip()
     for r in rows:
         nat = (f"  dnat {r['dnat'][0]} -> {r['dnat'][1]}" if "dnat" in r else "") + \
-              (f"  server saw src {r['peer'][1]}" + (f" (masquerade {r['peer'][2]})" if len(r['peer']) > 2 else "")
+              (f"  server saw src {r['peer'][1]}" + (f" (rewritten by {r['peer'][2]})" if len(r['peer']) > 2 else "")
                if "peer" in r and (len(r["peer"]) > 2 or r["peer"][0] != r["peer"][1]) else "")
         print(f"{'OK  ' if r['agree'] else 'DIFF'} {r['proto']} {r['src']:>15} -> {fmt(r['dst'], r['dport'])} "
               f"predicted {r['predicted'][0]:5} by {r['predicted'][1]:<8} "

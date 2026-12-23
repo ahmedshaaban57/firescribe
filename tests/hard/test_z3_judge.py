@@ -12,11 +12,11 @@ TODAY = datetime.date(2026, 12, 21)
 
 
 def _one(job):
-    seed, direction = job
+    seed, direction, zones = job
     import z3_crosscheck as zc
     from gen import random_policy
     from polc.compiler import compile_text
-    text = random_policy(seed, direction=direction)
+    text = random_policy(seed, direction=direction, zones=zones)
     res = compile_text(text, "h.pol", today=TODAY)
     if not res.ok:
         codes = sorted({d.code for d in res.sink.errors})
@@ -25,15 +25,15 @@ def _one(job):
     return {"seed": seed, "compiled": True, "checks": rep.checks, "agree": rep.agreements,
             "equivalent": rep.equivalent, "disagreements": rep.disagreements[:5],
             "rules": len(res.policy.rules), "v6": any(6 in r.families for r in res.policy.rules),
-            "icmp": any(r.proto == "icmp" for r in res.policy.rules),
+            "nat": len(res.policy.nat), "icmp": any(r.proto == "icmp" for r in res.policy.rules),
             "shadowed": sum(1 for v in rep.rules.values() if str(v.get("polc_status", "")).startswith("shadowed"))}
 
 
-@pytest.mark.parametrize("direction", ["forward", "input"])
-def test_z3_judges_random_policies(direction):
-    n = env_int("POLC_HARD_N", 3000) // (1 if direction == "forward" else 3)
+@pytest.mark.parametrize("direction,zones", [("forward", False), ("input", False), ("forward", True), ("input", True)])
+def test_z3_judges_random_policies(direction, zones):
+    n = env_int("POLC_HARD_N", 3000) // (1 if direction == "forward" and not zones else 3)
     with mp.Pool() as p:
-        res = p.map(_one, [(i, direction) for i in range(n)], chunksize=8)
+        res = p.map(_one, [(i, direction, zones) for i in range(n)], chunksize=8)
     ok = [x for x in res if x["compiled"]]
     bad = [x for x in ok if x["disagreements"] or x["equivalent"] is not True]
     refused = {}
@@ -41,10 +41,10 @@ def test_z3_judges_random_policies(direction):
         if not x["compiled"]:
             for c in x["codes"]:
                 refused[c] = refused.get(c, 0) + 1
-    summary = {"hook": direction, "policies": n, "compiled": len(ok), "refused": n - len(ok), "refused_by_code": refused,
+    summary = {"hook": direction, "zones_and_nat": zones, "policies": n, "compiled": len(ok), "refused": n - len(ok), "refused_by_code": refused,
                "checks": sum(x["checks"] for x in ok), "agree": sum(x["agree"] for x in ok),
                "equivalence_proved": sum(1 for x in ok if x["equivalent"] is True),
                "with_ipv6": sum(1 for x in ok if x["v6"]), "with_icmp": sum(1 for x in ok if x["icmp"]),
-               "with_shadowed_rules": sum(1 for x in ok if x["shadowed"]), "failures": bad[:50]}
-    write_result("z3" if direction == "forward" else "z3_input", summary)
+               "with_nat": sum(1 for x in ok if x["nat"]), "with_shadowed_rules": sum(1 for x in ok if x["shadowed"]), "failures": bad[:50]}
+    write_result("z3" + ("_input" if direction == "input" else "") + ("_zones" if zones else ""), summary)
     assert not bad, f"{len(bad)} policies where z3 and polc disagree, first: {bad[:3]}"

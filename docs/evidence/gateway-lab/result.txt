@@ -1,0 +1,43 @@
+Every probe is sent twice: first with no rules on the gateway, then with the rules made from lab.pol.
+
+[1] The gateway without rules: everything must get through, otherwise a later block proves nothing.
+    gateway: 5.15.0-160-generic | nftables v1.0.2 (Lester Gooch) | forwarding=1
+             tables:
+    11/11 got through. Ping reply ttl=63 (64 minus one hop: it crossed the gateway)
+
+[2] Load the rules on the gateway: polc apply, then polc confirm.
+    polc: loaded table inet polc_lab (6 policy rules)
+    polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe
+    polc: run `polc confirm lab` within 60s to keep this ruleset; otherwise the previous one is restored automatically
+    polc: confirmed; lab stays loaded
+
+[3] The same traffic again.
+    id   what                                       policy says        real result      
+    P1   normal device opens the https service      allow (R200)       open         OK
+    P2   normal device asks DNS                     allow (R300)       open         OK
+    P3   normal device pings the server             allow (R400)       open         OK
+    P4   normal device tries ssh                    deny (default)     silent       OK
+    P5   normal device tries port 8080              deny (default)     silent       OK
+    P6   normal device tries NTP                    deny (default)     silent       OK
+    P7   quarantined device tries https             deny (R100)        silent       OK
+    P8   quarantined device tries DNS               deny (R101)        silent       OK
+    P9   quarantined device pings the server        deny (R102)        silent       OK
+    P10  server opens a connection to the client    deny (default)     silent       OK
+    P11  server pings the client                    deny (default)     silent       OK
+
+[4] The gateway's own counters, one line per rule:
+    counter packets 30 bytes 1896 ct state vmap { invalid : drop, established : accept, related : accept } comment "polc:builtin ct-state"
+    ip saddr 10.20.0.200 meta l4proto tcp counter packets 2 bytes 120 drop comment "polc:R100 lab.pol:15"
+    ip saddr 10.20.0.200 meta l4proto udp counter packets 1 bytes 43 drop comment "polc:R101 lab.pol:16"
+    ip saddr 10.20.0.200 meta l4proto icmp counter packets 2 bytes 168 drop comment "polc:R102 lab.pol:17"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 tcp dport 443 counter packets 1 bytes 60 accept comment "polc:R200 lab.pol:18"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 udp dport 53 counter packets 1 bytes 43 accept comment "polc:R300 lab.pol:19"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 icmp type echo-request counter packets 1 bytes 84 accept comment "polc:R400 lab.pol:20"
+
+[5] A mistake: load rules that forgot https, and do not confirm. The gateway must undo it alone (12 seconds).
+    polc: loaded table inet polc_lab (1 policy rules)
+    polc: verified: the kernel's copy of the table gives the policy's decision on every boundary probe
+    polc: run `polc confirm lab` within 12s to keep this ruleset; otherwise the previous one is restored automatically
+    https with the mistake: silent.  https after the automatic undo: open.
+
+RESULT: PASS (11 kinds of traffic, 62 seconds)

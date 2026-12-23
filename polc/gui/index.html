@@ -45,7 +45,7 @@
     <div class="main-col">
       <div id="cards">
         <div class="panel scene" id="scene"></div>
-        <div class="bar"><button class="primary" id="add-rule">Add rule</button><button id="add-net">Add network</button><button id="add-port">Add service</button></div>
+        <div class="bar"><button class="primary" id="add-rule">Add rule</button><button id="add-net">Add network</button><button id="add-port">Add service</button><button id="add-zone">Add zone</button><button id="add-nat">Add address translation</button></div>
         <ol class="rules" id="rule-list"></ol>
         <div class="default" id="default-row"></div>
         <div class="nat" id="nat"></div>
@@ -59,6 +59,7 @@
       <div class="panel" id="check"><h2>Check</h2><div id="status" class="status idle" role="status">Checking</div><ul class="issues" id="issues"></ul></div>
       <div class="panel"><h2>Networks</h2><ul class="names" id="nets"></ul></div>
       <div class="panel"><h2>Services</h2><ul class="names" id="ports"></ul></div>
+      <div class="panel" id="zones-panel"><h2>Zones</h2><ul class="names" id="zones"></ul></div>
     </aside>
   </div>
 </section>
@@ -75,6 +76,8 @@
     <label>To address<input id="q-dst" list="addr-list" placeholder="10.50.1.10" autocomplete="off" required></label>
     <label>Type<select id="q-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">Ping (ICMP)</option></select></label>
     <label id="q-port-l">Port<input id="q-port" placeholder="443" autocomplete="off" inputmode="numeric"></label>
+    <label class="zoned" hidden>Comes in from<select id="q-in"></select></label>
+    <label class="zoned" id="q-out-l" hidden>Goes out to<select id="q-out"></select></label>
     <button class="primary" id="ask">Send it</button>
     <datalist id="addr-list"></datalist>
     <div class="tries" id="tries"></div>
@@ -114,6 +117,8 @@
     <article><h2>Port and service</h2><p>One machine offers many services, and the port number says which one you want: 443 is secure web, 53 is name lookup, 22 is remote login.</p></article>
     <article><h2>TCP, UDP and ICMP</h2><p>TCP opens a conversation and checks that everything arrived. UDP sends short messages without checking. ICMP carries network messages such as ping.</p></article>
     <article><h2>Stateful</h2><p>The gate remembers conversations it allowed, so the answers come back in without a rule of their own.</p></article>
+    <article><h2>Zone</h2><p>A name for the network cards of one part of the network: <code>zone lan = eth1</code>. An address only says who a connection claims to be. The card it arrives through can't be faked from far away, so a zone also catches a false address.</p></article>
+    <article><h2>Address translation (NAT)</h2><p>The gateway rewrites addresses on the way through. <code>masquerade</code> lets many machines share the gateway's own address, <code>snat</code> gives them a fixed address that you choose, and <code>dnat</code> sends a public port to a machine inside. Rules always use the inside address.</p></article>
     <article><h2>nftables</h2><p>The firewall built into the Linux kernel. {{PRODUCT}} writes its rules file for you and checks that the file means what your policy says.</p></article>
   </div>
 </section>
@@ -123,7 +128,9 @@
 <dialog id="d-rule"><form method="dialog" id="f-rule"><h2 id="fr-title">Add rule</h2>
   <div class="choice" role="radiogroup" aria-label="Action"><label class="allow"><input type="radio" name="act" value="allow" checked><span>Allow</span></label><label class="deny"><input type="radio" name="act" value="deny"><span>Block</span></label></div>
   <label>From<input id="fr-src" autocomplete="off" placeholder="a network name, an address, or any"></label><div class="chips" id="fr-src-c"></div>
+  <label class="zoned" hidden>Comes in from zone<select id="fr-in"></select></label>
   <label>To<input id="fr-dst" autocomplete="off" placeholder="a network name, an address, or any"></label><div class="chips" id="fr-dst-c"></div>
+  <label class="zoned" id="fr-out-l" hidden>Goes out to zone<select id="fr-out"></select></label>
   <div class="two"><label>Type<select id="fr-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">Ping (ICMP)</option></select></label>
   <label><span id="fr-what">Service or port</span><input id="fr-port" autocomplete="off" placeholder="https, 443, 8000-8100 or any"></label></div><div class="chips" id="fr-port-c"></div>
   <details><summary>More options</summary><div class="two"><label>Rule name<input id="fr-id" autocomplete="off" maxlength="32"></label><label>Last day it applies<input type="date" id="fr-exp"></label></div>
@@ -137,6 +144,17 @@
   <label>Name<input id="fn-name" autocomplete="off" maxlength="40"></label>
   <label><span id="fn-what">Addresses</span><input id="fn-values" autocomplete="off"></label><p class="hint" id="fn-hint"></p>
   <p class="err" id="fn-err" role="alert"></p>
+  <div class="foot"><button type="button" class="cancel">Cancel</button><button class="primary" value="ok">Save</button></div></form></dialog>
+
+<dialog id="d-nat"><form method="dialog" id="f-nat"><h2 id="ft-title">Add address translation</h2>
+  <label>What should it do?<select id="ft-kind"><option value="masquerade"></option><option value="snat"></option><option value="dnat"></option></select></label><p class="hint" id="ft-hint"></p>
+  <div class="ft-out two"><label>From<input id="ft-src" autocomplete="off" placeholder="a network, a zone, or any"></label><label>Leaving through<input id="ft-oif" list="if-list" autocomplete="off" placeholder="a zone, or a network card such as eth0"></label></div>
+  <label class="ft-snat">New address<input id="ft-new" autocomplete="off" placeholder="203.0.113.6"></label>
+  <div class="ft-in two"><label>Public address<input id="ft-pub" list="net-list" autocomplete="off" placeholder="203.0.113.5"></label><label>Public port<input id="ft-ports" autocomplete="off" placeholder="8443, or 8000-8010"></label></div>
+  <div class="ft-in two"><label>Machine inside<input id="ft-to" list="net-list" autocomplete="off" placeholder="10.30.0.80"></label><label>Port inside (empty: the same)<input id="ft-toport" autocomplete="off" placeholder="443"></label></div>
+  <div class="ft-in two"><label>Type<select id="ft-proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label><label>Arriving through (empty: anywhere)<input id="ft-iif" list="if-list" autocomplete="off" placeholder="a zone, or a network card such as eth0"></label></div>
+  <datalist id="if-list"></datalist><datalist id="net-list"></datalist>
+  <p class="err" id="ft-err" role="alert"></p>
   <div class="foot"><button type="button" class="cancel">Cancel</button><button class="primary" value="ok">Save</button></div></form></dialog>
 
 <dialog id="d-new"><form method="dialog"><h2>Start a new policy</h2><p class="hint">This replaces the policy on the screen. Undo brings it back.</p><div class="templates" id="templates"></div><div class="foot"><button type="button" class="cancel">Cancel</button></div></form></dialog>

@@ -13,7 +13,9 @@ anonymous and named sets, `!=`), tcp/udp/th dport, ip protocol / ip6 nexthdr, ic
 ct state (and a ct state vmap). Statements counter/log/comment are no-ops. Verdicts accept, drop,
 reject, jump, goto, return and the chain policy are followed (jumps up to depth 16).
 
-Anything else (iifname, marks, limit, fib, iptables-nft `xt` matches, ...) is *unknown*. When a
+`iifname`/`oifname` are decided when the probe says where it arrives and leaves (policies with zones).
+
+Anything else (marks, interfaces the probe does not state, limit, fib, iptables-nft `xt` matches, ...) is *unknown*. When a
 rule's known matches could all be true and it has an unknown match, both outcomes are explored
 (the rule matches / does not match); if both reach the same final verdict, that verdict is
 certain. Otherwise the result for that packet is "unknown at handle N" (W303). polc never guesses
@@ -24,7 +26,7 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass
 
-from .ir import FAMILY_MAX, ICMP_TYPES
+from .ir import FAMILY_MAX, ICMP_TYPES, OTHER_IF
 
 L4 = {"tcp": "tcp", "udp": "udp", "icmp": "icmp", "ipv6-icmp": "icmp", "icmpv6": "icmp",
       6: "tcp", 17: "udp", 1: "icmp", 58: "icmp"}
@@ -178,6 +180,11 @@ def _match(m, pkt, s, d, sets) -> bool:
             hit = any(L4.get(x) == pkt.proto for x in _vals(right, named))
         elif key == "nfproto":
             hit = any({"ipv4": 4, "ipv6": 6}.get(x) == s.version for x in _vals(right, named))
+        elif key in ("iifname", "oifname"):
+            name = pkt.iif if key == "iifname" else pkt.oif
+            if name in (None, OTHER_IF):
+                raise Unknown(f"meta {key}")
+            hit = any(name.startswith(x[:-1]) if x.endswith("*") else name == x for x in _vals(right, named))
         else:
             raise Unknown(f"meta {key}")
     elif "ct" in left:
@@ -356,6 +363,11 @@ def _meet(a, b):
     return False
 
 
+def _shared_if(mine, theirs):
+    """An interface for a probe of a zoned rule: one the other table's rule names too, if there is one."""
+    return None if mine is None else next((i for i in mine if i in (theirs or ())), mine[0])
+
+
 def overlap_probes(rs: Ruleset, chains, policy):
     """For each polc allow rule x each foreign rule that can stop a packet, one probe in both."""
     from .evaluator import Packet
@@ -370,7 +382,7 @@ def overlap_probes(rs: Ruleset, chains, policy):
                 continue
             seen.add(k)
             for r in rs.rules.get(k, []):
-                src = dst = ports = None
+                src = dst = ports = iif = oif = None
                 proto = None
                 for e in r["expr"]:
                     m = e.get("match")
@@ -392,14 +404,18 @@ def overlap_probes(rs: Ruleset, chains, policy):
                         ports = vals
                         if pl.get("protocol") in ("tcp", "udp"):
                             proto = pl["protocol"]
+                    elif left.get("meta", {}).get("key") == "iifname":
+                        iif = vals
+                    elif left.get("meta", {}).get("key") == "oifname":
+                        oif = vals
                     elif left.get("meta", {}).get("key") == "l4proto":
                         ps = {L4.get(x) for x in vals}
                         proto = ps.pop() if len(ps) == 1 else proto
-                foreign.append((src, dst, ports, proto))
+                foreign.append((src, dst, ports, proto, iif, oif))
     for r in policy.rules:
         if r.action != "allow":
             continue
-        for src, dst, ports, proto in foreign:
+        for src, dst, ports, proto, fi, fo in foreign:
             if proto and proto != r.proto:
                 continue
             for fam in r.families:
@@ -422,7 +438,8 @@ def overlap_probes(rs: Ruleset, chains, policy):
                 b = b if b is not None else int(ipaddress.ip_address("198.51.100.1" if fam == 4 else "2001:db8:1::1"))
                 if a > FAMILY_MAX[fam] or b > FAMILY_MAX[fam]:
                     continue
-                out.append(Packet(str(ip_of(a, fam)), str(ip_of(b, fam)), p, r.proto))
+                out.append(Packet(str(ip_of(a, fam)), str(ip_of(b, fam)), p, r.proto,
+                                  _shared_if(r.iif, fi), _shared_if(r.oif, fo)))
     return out
 
 

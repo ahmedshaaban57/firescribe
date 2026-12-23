@@ -1,0 +1,2861 @@
+{
+ "policy": "tests/fixtures/zones_nat.pol",
+ "kernel": "6.8.0-155-generic",
+ "hook": "forward",
+ "probes": [
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.30.0.80:80 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [fd00:30::80]:80 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::",
+   "source_expected": "fd00:20::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:1 in eth1 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "udp 0.0.0.1 -> 10.30.0.80:53 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R6"
+   ],
+   "observed": [
+    "allow",
+    "R6"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8::1 -> [fd00:30::80]:53 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R6"
+   ],
+   "observed": [
+    "allow",
+    "R6"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:1 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [fd00:30::80]:80 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.5",
+   "source_expected": "203.0.113.5",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "2001:db8::5",
+   "source_expected": "2001:db8::5",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "fd00:31:3::1",
+   "source_expected": "fd00:31:3::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M2"
+   ],
+   "nat_observed": [
+    "M2"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8000 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth1 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R6"
+   ],
+   "observed": [
+    "allow",
+    "R6"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth1 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R6"
+   ],
+   "observed": [
+    "allow",
+    "R6"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.30.0.81:80 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [fd00:30::81]:80 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "icmp 192.0.2.1 -> 198.51.100.1 type echo-request in other0 out eth3",
+   "predicted": [
+    "deny",
+    "R4"
+   ],
+   "observed": [
+    "deny",
+    "R4"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "icmp 2001:db8::1 -> 2001:db8:1::1 type echo-request in other0 out eth3",
+   "predicted": [
+    "deny",
+    "R4"
+   ],
+   "observed": [
+    "deny",
+    "R4"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:80 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:80 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::9",
+   "source_expected": "fd00:20::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:444 in eth1 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.1 -> 10.30.0.80:53 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R6"
+   ],
+   "observed": [
+    "allow",
+    "R6"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 10.9.9.9:1 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [fd00:30::80]:80 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.5",
+   "source_expected": "203.0.113.5",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "2001:db8::5",
+   "source_expected": "2001:db8::5",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 10.30.0.80:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [fd00:30::80]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "fd00:31:3::1",
+   "source_expected": "fd00:31:3::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M2"
+   ],
+   "nat_observed": [
+    "M2"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8444 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8010 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8010 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth1 out eth3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.30.0.81:81 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::ffff:ffff:ffff:ffff -> [fd00:30::81]:81 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::9",
+   "source_expected": "fd00:20::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::9",
+   "source_expected": "fd00:20::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:443 in eth1 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.9.9.9:1 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:8000 in eth3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.5",
+   "source_expected": "203.0.113.5",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [2001:db8:1::1]:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "2001:db8::5",
+   "source_expected": "2001:db8::5",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 0.0.0.1:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [2001:db8:1::1]:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "fd00:31:3::1",
+   "source_expected": "fd00:31:3::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M2"
+   ],
+   "nat_observed": [
+    "M2"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8000 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth1 out eth3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.30.0.80:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [fd00:30::80]:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::",
+   "source_expected": "fd00:20::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::9",
+   "source_expected": "fd00:20::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:443 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.30.0.80:80 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:8000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.5",
+   "source_expected": "203.0.113.5",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::9 -> [fd00:30::80]:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "2001:db8::5",
+   "source_expected": "2001:db8::5",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 10.30.0.80:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [fd00:30::80]:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "fd00:31:3::1",
+   "source_expected": "fd00:31:3::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M2"
+   ],
+   "nat_observed": [
+    "M2"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8444 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8010 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth2 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.30.0.80:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::ffff:ffff:ffff:ffff -> [fd00:30::80]:80 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R2"
+   ],
+   "observed": [
+    "allow",
+    "R2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::ffff:ffff:ffff:ffff",
+   "source_expected": "fd00:20::ffff:ffff:ffff:ffff",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 10.30.0.80:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.21.0.9",
+   "source_expected": "10.21.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [fd00:30::80]:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:21::9",
+   "source_expected": "fd00:21::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.30.0.80:80 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 198.51.100.1:443 in eth2 out eth0",
+   "predicted": [
+    "allow",
+    "R1"
+   ],
+   "observed": [
+    "allow",
+    "R1"
+   ],
+   "nat": [
+    "M2"
+   ],
+   "nat_observed": [
+    "M2"
+   ],
+   "source_seen": "172.31.3.1",
+   "source_expected": "172.31.3.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth2 out eth3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth2 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.21.0.9 -> 10.30.0.80:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.21.0.9",
+   "source_expected": "10.21.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:21::9 -> [fd00:30::80]:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:21::9",
+   "source_expected": "fd00:21::9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:444 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.9:444 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::81]:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8010 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:8010 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth1 out eth3",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:8000 in eth3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8011 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth2 out eth3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:8000 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth1 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:8000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8000 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 10.30.0.80:443 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:444 in eth1 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.81:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8010 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 10.30.0.80:8010 in eth0 out eth3",
+   "predicted": [
+    "allow",
+    "R3"
+   ],
+   "observed": [
+    "allow",
+    "R3"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth2 out eth1",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth1 out eth3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8011 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth3 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth0 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:444 in eth2 out eth1",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8::1 -> [fd00:30::80]:53 in eth3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5354 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth3 out eth2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth2 out eth3",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.9.9.10:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8::1 -> [fd00:30::80]:53 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5354 in eth2 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 192.0.2.77 -> 203.0.113.5:5353 in eth3 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 2001:db8:77::1 -> [2001:db8::5]:5353 in eth3 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P3"
+   ],
+   "nat_observed": [
+    "P3"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.9.9.9:1 in eth2 out other0",
+   "predicted": [
+    "allow",
+    "R5"
+   ],
+   "observed": [
+    "allow",
+    "R5"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  }
+ ],
+ "mismatches": 0,
+ "ipv6_skipped": 0
+}

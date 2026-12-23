@@ -1,0 +1,77 @@
+# Three separate machines:   client (10.20.0.15) --- gateway --- server (10.50.1.10)
+#
+# The two cables are VirtualBox "internal networks": only these machines are on them. The client and the
+# server have no cable between them, so anything they say to each other must be forwarded by the gateway.
+# Every machine also has the ordinary Vagrant NAT card (eth0), used only to manage it over ssh.
+# Its port on the laptop (4711 to 4713, or the next free one up to 4760) answers only on the laptop itself. Vagrant's usual 2222 is not used:
+# Windows with Hyper-V features on often reserves it.
+# Nothing here touches the firewall or the network cards of the laptop that runs it.
+
+ROOT = File.expand_path("../..", __dir__)
+CLIENTS = "firescribe-clients"
+SERVERS = "firescribe-servers"
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.box_check_update = false
+  config.vm.boot_timeout = 900
+  config.vm.usable_port_range = 4711..4760
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.provider "virtualbox" do |vb|
+    vb.memory = Integer(ENV.fetch("LAB_MEMORY", "384"))   # lab.py uses 1024 for the very first start, see below
+    vb.cpus = 1
+    vb.gui = false
+    vb.check_guest_additions = false
+  end
+
+  # The image carries boot files with every driver in the world, and a machine with little memory cannot even
+  # unpack them (kernel panic at 512 MB). Keep only this machine's drivers; after that 384 MB is enough.
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    echo 'MODULES=dep' > /etc/initramfs-tools/conf.d/firescribe
+    update-initramfs -u -k "$(uname -r)" 2>&1 | tail -1
+    ls -lh "/boot/initrd.img-$(uname -r)" | awk '{print "boot files are now " $5}'
+  SH
+
+  config.vm.define "gateway" do |m|
+    m.vm.hostname = "gateway"
+    m.vm.network "forwarded_port", id: "ssh", guest: 22, host: 4711, host_ip: "127.0.0.1", auto_correct: true
+    m.vm.provider("virtualbox") { |vb| vb.name = "firescribe-gateway" }
+    m.vm.network "private_network", ip: "10.20.0.254", virtualbox__intnet: CLIENTS
+    m.vm.network "private_network", ip: "10.50.1.254", virtualbox__intnet: SERVERS
+    m.vm.provision "file", source: File.join(ROOT, "polc"), destination: "/tmp/firescribe/polc"
+    m.vm.provision "shell", inline: <<~SH
+      set -e
+      command -v nft python3 >/dev/null
+      rm -rf /opt/firescribe && mv /tmp/firescribe /opt/firescribe && chown -R root:root /opt/firescribe
+      echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-firescribe.conf
+      sysctl -q -p /etc/sysctl.d/90-firescribe.conf
+    SH
+  end
+
+  config.vm.define "server" do |m|
+    m.vm.hostname = "server"
+    m.vm.network "forwarded_port", id: "ssh", guest: 22, host: 4712, host_ip: "127.0.0.1", auto_correct: true
+    m.vm.provider("virtualbox") { |vb| vb.name = "firescribe-server" }
+    m.vm.network "private_network", ip: "10.50.1.10", virtualbox__intnet: SERVERS
+    m.vm.provision "file", source: "service.py", destination: "/tmp/service.py"
+    m.vm.provision "file", source: "probe.py", destination: "/tmp/probe.py"
+    m.vm.provision "shell", path: "endpoint.sh", args: ["10.50.1.10", "443,8080", "53,123"]
+    m.vm.provision "shell", run: "always", inline: "ip route replace 10.20.0.0/24 via 10.50.1.254"
+  end
+
+  config.vm.define "client" do |m|
+    m.vm.hostname = "client"
+    m.vm.network "forwarded_port", id: "ssh", guest: 22, host: 4713, host_ip: "127.0.0.1", auto_correct: true
+    m.vm.provider("virtualbox") { |vb| vb.name = "firescribe-client" }
+    m.vm.network "private_network", ip: "10.20.0.15", virtualbox__intnet: CLIENTS
+    m.vm.provision "file", source: "service.py", destination: "/tmp/service.py"
+    m.vm.provision "file", source: "probe.py", destination: "/tmp/probe.py"
+    m.vm.provision "shell", path: "endpoint.sh", args: ["10.20.0.15", "8080", ""]
+    m.vm.provision "shell", run: "always", inline: <<~SH
+      dev=$(ip -o -4 addr show to 10.20.0.15 | awk '{print $2; exit}')
+      ip addr replace 10.20.0.200/24 dev "$dev"      # the second, quarantined device
+      ip route replace 10.50.1.0/24 via 10.20.0.254
+    SH
+  end
+end

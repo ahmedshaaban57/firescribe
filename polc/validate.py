@@ -21,7 +21,8 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 RULE_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,31}$")
 PORT_RE = re.compile(r"^(\d+)(?:-(\d+))?$")
 IFNAME_RE = re.compile(r"^[A-Za-z0-9_.@:+-]{1,15}$")  # Linux IFNAMSIZ 16 incl. NUL; no quotes or spaces
-RESERVED = {"any", "self", "tcp", "udp", "icmp", "from", "to", "port", "type", "rule", "net", "allow", "deny"}
+RESERVED = {"any", "self", "tcp", "udp", "icmp", "from", "to", "port", "type", "rule", "net", "allow", "deny", "in"}
+ZONE_RESERVED = {"other", "out"}
 DIRECTIONS = ("forward", "input")
 OTHER_HOOKS = {"output", "prerouting", "postrouting", "ingress", "egress"}
 
@@ -43,6 +44,7 @@ class _Lowerer:
         self.families: tuple[int, ...] = (4,)
         self.nets: dict[str, tuple] = {}   # name -> (AddrMatch nets tuple, Loc)
         self.ports: dict[str, tuple] = {}  # name -> (tuple[PortRange], Loc)
+        self.zones: dict[str, tuple] = {}  # name -> (tuple of interface names, Loc)
         self.used: set[str] = set()
         self.broken: set[str] = set()  # defined, but with invalid values (already reported)
 
@@ -106,10 +108,16 @@ class _Lowerer:
             if d.name in seen:
                 self.sink.error("E003", f"'{d.name}' is defined more than once", d.name_loc,
                                 notes=[(seen[d.name], "first defined here")],
-                                help="net and port names share one namespace; rename one of them")
+                                help="net, port and zone names share one namespace; rename one of them")
                 continue
             seen[d.name] = d.name_loc
-            if d.kind == "net":
+            if d.kind == "zone":
+                ifs = [self.zone_member(v) for v in d.values]
+                if None not in ifs:
+                    self.zones[d.name] = (tuple(dict.fromkeys(ifs)), d.name_loc)
+                else:
+                    self.broken.add(d.name)
+            elif d.kind == "net":
                 nets = [self.addr_literal(v) for v in d.values]
                 if None not in nets:
                     self.nets[d.name] = (_collapse(nets), d.name_loc)
@@ -122,8 +130,17 @@ class _Lowerer:
                 else:
                     self.broken.add(d.name)
 
+    def zone_member(self, r: Ref) -> Optional[str]:
+        name = self.ifname(r, "E019")
+        for z, (ifs, loc) in self.zones.items():
+            if name in ifs:
+                self.sink.error("E019", f"interface '{name}' is already in zone '{z}'", r.loc, notes=[(loc, "defined here")],
+                                help="traffic arrives through one interface, so an interface belongs to one zone")
+                return None
+        return name
+
     def check_name(self, name: str, loc: Loc, what: str) -> bool:
-        if name in RESERVED or not NAME_RE.match(name):
+        if name in RESERVED or (what == "zone" and name in ZONE_RESERVED) or not NAME_RE.match(name):
             self.sink.error(
                 "E011", f"invalid {what} name '{name}'", loc,
                 help="names are lowercase letters, digits and '_', start with a letter, "
@@ -133,6 +150,45 @@ class _Lowerer:
         return True
 
     # ---- rule references -----------------------------------------------
+    def side_match(self, refs: list[Ref], in_refs: list[Ref], side: str):
+        """One side of a rule: (addresses, interfaces). `lan` alone is `any in lan`."""
+        zoned = [r for r in refs if r.text in self.zones]
+        if not zoned and not in_refs:
+            return self.addr_match(refs, side), None
+        first = (in_refs or zoned)[0]
+        if side == "destination" and self.ast.direction is not None and self.ast.direction.value == "input":
+            self.sink.error("E018", "a zone cannot be a destination in `direction input`", first.loc,
+                            help="the destination is this machine: write `to self`")
+            return None, None
+        if zoned and in_refs:
+            self.sink.error("E019", f"'{zoned[0].text}' is a zone, so it cannot be inside another zone", zoned[0].loc,
+                            help=f"write a network name before `in`, or just `{zoned[0].text}`")
+            return None, None
+        if zoned and len(zoned) != len(refs):
+            other = next(r for r in refs if r.text not in self.zones)
+            self.sink.error("E019", f"'{zoned[0].text}' is a zone and '{other.text}' is not; one list cannot mix them",
+                            other.loc, help=f"for addresses that must also arrive or leave through that zone, write "
+                                            f"`{other.text} in {zoned[0].text}`; otherwise use two rules")
+            return None, None
+        ifs = self.zone_list(in_refs or zoned)
+        m = self.addr_match(refs, side) if in_refs else AddrMatch(None, "any")
+        if ifs is None or m is None:
+            return None, None
+        names = ", ".join(r.text for r in in_refs or zoned)
+        return AddrMatch(m.nets, f"{m.label} in {names}" if in_refs else names), ifs
+
+    def zone_list(self, refs: list[Ref]) -> Optional[tuple]:
+        out, ok = [], True
+        for r in refs:
+            if r.text in self.zones:
+                self.used.add(r.text)
+                out += self.zones[r.text][0]
+            else:
+                ok = False
+                if r.text not in self.broken:
+                    self.undefined(r, "zone", self.zones)
+        return tuple(dict.fromkeys(out)) if ok else None
+
     def addr_match(self, refs: list[Ref], side: str) -> Optional[AddrMatch]:
         if any(r.text == "any" for r in refs):
             if len(refs) > 1:
@@ -160,7 +216,7 @@ class _Lowerer:
             elif r.text in self.broken:
                 ok = False  # its definition already reported an error
             else:
-                self.undefined(r, "net", self.nets)
+                self.undefined(r, "net", {**self.nets, **self.zones})
                 ok = False
         if not ok:
             return None
@@ -223,9 +279,10 @@ class _Lowerer:
             elif r.text in self.ports:
                 self.used.add(r.text)
                 ranges.extend(self.ports[r.text][0])
-            elif r.text in self.nets:
-                self.sink.error("E004", f"'{r.text}' is a network, not a port", r.loc,
-                                notes=[(self.nets[r.text][1], "defined here")],
+            elif r.text in self.nets or r.text in self.zones:
+                kind, where = ("network", self.nets) if r.text in self.nets else ("zone", self.zones)
+                self.sink.error("E004", f"'{r.text}' is a {kind}, not a port", r.loc,
+                                notes=[(where[r.text][1], "defined here")],
                                 help="use a `port` name or a literal port after `port`")
                 ok = False
             elif r.text in self.broken:
@@ -244,7 +301,7 @@ class _Lowerer:
         elif kind == "port" and r.text in WELL_KNOWN:
             help = f"define it first: `{_service_definition(r.text)}` (see `polc services`)"
         else:
-            example = "port name = 443" if kind == "port" else "net name = 10.0.0.0/24"
+            example = {"port": "port name = 443", "net": "net name = 10.0.0.0/24", "zone": "zone name = eth1"}[kind]
             help = f"define it with `{example.replace('name', r.text)}` before use"
         self.sink.error("E004", f"undefined {kind} '{r.text}'", r.loc, help=help)
 
@@ -365,8 +422,8 @@ class _Lowerer:
                                     help="write `port <ports>`")
                 ok = False
 
-            src = self.addr_match(r.src, "source")
-            dst = self.addr_match(r.dst, "destination")
+            src, iif = self.side_match(r.src, r.src_in, "source")
+            dst, oif = self.side_match(r.dst, r.dst_in, "destination")
             dport = self.icmp_match(r.ports) if proto == "icmp" and r.ports_kw == "type" else \
                 (self.port_match(r.ports) if r.ports_kw == "port" else None)
             expires = None
@@ -401,7 +458,7 @@ class _Lowerer:
                     help=f"intended if {side.label} is single-stack; otherwise add its "
                          f"{'/'.join('IPv%d' % f for f in lost)} prefix")
             if ok and src and dst and dport:
-                rule = IRRule(r.rule_id, act, proto, src, dst, dport, r.id_loc, len(out), expires, fams, r.log)
+                rule = IRRule(r.rule_id, act, proto, src, dst, dport, r.id_loc, len(out), expires, fams, r.log, iif, oif)
                 if expires is not None and expires < self.today:
                     self.expired.append(rule)
                     self.sink.warning(
@@ -417,39 +474,80 @@ class _Lowerer:
         return out
 
     # ---- NAT ------------------------------------------------------------
-    def ifname(self, r: Ref) -> Optional[str]:
+    def ifname(self, r: Ref, code: str = "E016") -> Optional[str]:
         if not IFNAME_RE.match(r.text):
-            self.sink.error("E016", f"invalid interface name '{r.text}'", r.loc,
+            self.sink.error(code, f"invalid interface name '{r.text}'", r.loc,
                             help="1-15 characters: letters, digits and _ . @ : + - (e.g. eth0, wan, enp3s0)")
             return None
         return r.text
 
-    def host4(self, r: Ref, what: str):
-        """A single IPv4 host: a literal or a net name holding exactly one /32."""
-        if r.text == "any":
-            self.sink.error("E016", f"{what} cannot be 'any'", r.loc, help="give one IPv4 address")
+    def nat_interfaces(self, r: Ref) -> Optional[tuple]:
+        """A zone, or an interface name. In a policy with zones the interface must be in one of them, so that a
+        mistyped zone name is an error and not an interface that does not exist."""
+        if r.text in self.zones:
+            self.used.add(r.text)
+            return self.zones[r.text][0]
+        if r.text in self.broken:
+            return None
+        if self.zones and not any(r.text in ifs for ifs, _ in self.zones.values()):
+            self.undefined(r, "zone", self.zones)
+            return None
+        name = self.ifname(r)
+        return None if name is None else (name,)
+
+    def hosts(self, r: Ref, what: str) -> Optional[dict]:
+        """{IP version: address}: one address, or a net name with at most one address per IP version."""
+        if r.text == "any" or r.text in self.zones:
+            self.sink.error("E016", f"{what} cannot be '{r.text}'", r.loc, help="give one address")
             return None
         m = self.addr_match([r], what)
         if m is None:
             return None
-        if len(m.nets) != 1 or m.nets[0].version != 4 or m.nets[0].prefixlen != 32:
-            self.sink.error("E016", f"{what} '{r.text}' must be one IPv4 address", r.loc,
-                            help="NAT in polc is IPv4 only and translates to/from a single address")
+        out = {n.version: n.network_address for n in m.nets if n.prefixlen == n.max_prefixlen}
+        if len(out) != len(m.nets):
+            self.sink.error("E016", f"{what} '{r.text}' must be one address", r.loc,
+                            help="write one address, or a name that holds one IPv4 and/or one IPv6 address")
             return None
-        return m.nets[0].network_address
+        return out
 
-    def one_port(self, r: Ref) -> Optional[int]:
-        pm = self.port_match([r])
+    def nat_families(self, n, a: dict, b_fams, a_what: str, b_what: str) -> tuple:
+        """IP versions both sides have; N402 when one side has a version the other lacks."""
+        both = tuple(f for f in self.families if f in a and f in b_fams)
+        if not both:
+            self.sink.error("E016", f"{n.kind} {n.nat_id}: {a_what} and {b_what} have no IP version in common", n.id_loc,
+                            help="NAT never turns IPv4 into IPv6; use addresses of the same version")
+        elif set(a) ^ set(b_fams):
+            self.sink.note("N402", f"{n.kind} {n.nat_id} translates {'/'.join('IPv%d' % f for f in both)} only: "
+                                   f"{a_what} and {b_what} do not both have the other version", n.id_loc)
+        return both
+
+    def nat_ports(self, n):
+        """(public ports, internal port or None for "every port keeps its number")."""
+        pm = self.port_match(n.pub_ports)
         if pm is None:
-            return None
-        if pm.is_any or len(pm.ranges) != 1 or pm.ranges[0].lo != pm.ranges[0].hi:
-            self.sink.error("E016", f"port '{r.text}' must be a single port", r.loc,
-                            help="a port forward maps one public port to one internal port")
-            return None
-        return pm.ranges[0].lo
+            return None, None
+        if pm.is_any:
+            self.sink.error("E016", "a port forward cannot take `port any`", n.pub_ports[0].loc,
+                            help="list the ports to forward, e.g. `port 80, 443` or `port 8000-8010`")
+            return None, None
+        single = len(pm.ranges) == 1 and pm.ranges[0].lo == pm.ranges[0].hi
+        if n.to_port is None:
+            return pm, pm.ranges[0].lo if single else None
+        tm = self.port_match([n.to_port])
+        if tm is None:
+            return None, None
+        if tm.is_any or len(tm.ranges) != 1 or tm.ranges[0].lo != tm.ranges[0].hi:
+            self.sink.error("E016", f"port '{n.to_port.text}' must be a single port", n.to_port.loc,
+                            help="after the arrow, name one internal port, or leave it out to keep the numbers")
+            return None, None
+        if not single:
+            self.sink.error("E016", "several public ports cannot become one internal port", n.to_port.loc,
+                            help="leave out the port after the arrow: every port then keeps its number")
+            return None, None
+        return pm, tm.ranges[0].lo
 
     def nat(self, taken: dict) -> list[IRNat]:
-        out, keys = [], {}
+        out = []
         if self.ast.nat and self.ast.direction is not None and self.ast.direction.value == "input":
             self.sink.error("E018", f"{self.ast.nat[0].kind} needs `direction forward`", self.ast.nat[0].id_loc,
                             help="address translation belongs in the policy for routed traffic")
@@ -467,42 +565,53 @@ class _Lowerer:
                 ok = False
             else:
                 taken[n.nat_id] = n.id_loc
-            if n.kind == "masquerade":
-                src = self.addr_match(n.src, "source")
-                if src is not None and not src.is_any and any(x.version == 6 for x in src.nets):
-                    self.sink.error("E016", "masquerade is IPv4 only in polc", n.src[0].loc,
-                                    help="list IPv4 networks only (IPv6 normally needs no NAT)")
-                    src = None
-                oif = self.ifname(n.oif)
-                if ok and src is not None and oif is not None:
-                    out.append(IRNat(n.nat_id, "masquerade", n.id_loc, src=src, oif=oif))
-                continue
-            proto = n.proto.text
-            if proto not in ("tcp", "udp"):
-                self.sink.error("E016", f"dnat protocol must be tcp or udp, found '{proto}'", n.proto.loc,
-                                help="a port forward is for TCP or UDP")
-                ok = False
-            pub, to = self.host4(n.pub, "public address"), self.host4(n.to, "internal address")
-            pport = self.one_port(n.pub_port)
-            tport = self.one_port(n.to_port) if n.to_port is not None else pport
-            iif = self.ifname(n.iif) if n.iif is not None else None
-            if n.iif is not None and iif is None:
-                ok = False
-            if not ok or None in (pub, to, pport, tport):
-                continue
-            key = (proto, pub, pport)
-            if key in keys:
-                self.sink.error("E017", f"dnat {n.nat_id} forwards {proto} {pub}:{pport} again", n.id_loc,
-                                notes=[(keys[key], "first forwarded here")],
-                                help="the first dnat rule wins; remove or change one of them")
-                continue
-            keys[key] = n.id_loc
-            out.append(IRNat(n.nat_id, "dnat", n.id_loc, proto=proto, pub=pub, pub_port=pport, iif=iif,
-                             to=to, to_port=tport))
+            new = self.port_forward(n, out) if n.kind == "dnat" else self.source_nat(n)
+            if ok:
+                out += new
+        return out
+
+    def source_nat(self, n) -> list[IRNat]:
+        (src, iif), oif = self.side_match(n.src, n.src_in, "source"), self.nat_interfaces(n.oif)
+        to = self.hosts(n.to, "new source address") if n.kind == "snat" else {}
+        if src is None or oif is None or to is None:
+            return []
+        if n.kind == "snat":
+            fams = self.nat_families(n, to, self.families if src.is_any else src.families(),
+                                     "the new address", "the source")
+        elif src.is_any:
+            fams = (4,)  # hiding IPv6 behind one address is rarely wanted: only when IPv6 networks are named
+            if 6 in self.families:
+                self.sink.note("N402", f"masquerade {n.nat_id} translates IPv4 only; IPv6 leaves with its own addresses", n.id_loc,
+                               help="IPv6 normally needs no NAT; name the IPv6 networks if you do want it")
+        else:
+            fams = tuple(f for f in self.families if f in src.families())
+        return [IRNat(n.nat_id, n.kind, n.id_loc, f, src=src, iif=iif, oif=oif, oif_label=n.oif.text, to=to.get(f)) for f in fams]
+
+    def port_forward(self, n, before: list[IRNat]) -> list[IRNat]:
+        proto = n.proto.text
+        if proto not in ("tcp", "udp"):
+            self.sink.error("E016", f"dnat protocol must be tcp or udp, found '{proto}'", n.proto.loc,
+                            help="a port forward is for TCP or UDP")
+        pub, to = self.hosts(n.pub, "public address"), self.hosts(n.to, "internal address")
+        ports, to_port = self.nat_ports(n)
+        iif = self.nat_interfaces(n.iif) if n.iif is not None else None
+        if proto not in ("tcp", "udp") or None in (pub, to, ports) or (n.iif is not None and iif is None):
+            return []
+        out = [IRNat(n.nat_id, "dnat", n.id_loc, f, proto=proto, pub=pub[f], pub_ports=ports, iif=iif,
+                     iif_label=n.iif.text if n.iif else None, to=to[f], to_port=to_port)
+               for f in self.nat_families(n, pub, to, "the public address", "the internal address")]
+        for x in out:
+            for o in before:
+                if o.kind == "dnat" and (o.proto, o.pub) == (x.proto, x.pub) and _ports_meet(o.pub_ports, x.pub_ports) \
+                        and (o.iif is None or x.iif is None or set(o.iif) & set(x.iif)):
+                    self.sink.error("E017", f"dnat {n.nat_id} forwards {x.proto} {x.pub} port {ports.label} again", n.id_loc,
+                                    notes=[(o.loc, "first forwarded here")],
+                                    help="the first dnat rule wins; remove or change one of them")
+                    return []
         return out
 
     def unused(self):
-        for name, (_, loc) in sorted({**self.nets, **self.ports}.items()):
+        for name, (_, loc) in sorted({**self.nets, **self.ports, **self.zones}.items()):
             if name not in self.used:
                 self.sink.warning("W103", f"'{name}' is defined but never used", loc,
                                   help="remove it, or reference it from a rule")
@@ -528,6 +637,10 @@ def _merge_ports(ranges) -> tuple[PortRange, ...]:
     return tuple(out)
 
 
+def _ports_meet(a: PortMatch, b: PortMatch) -> bool:
+    return any(x.lo <= y.hi and y.lo <= x.hi for x in a.ranges for y in b.ranges)
+
+
 def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
           today: Optional[datetime.date] = None) -> Optional[IRPolicy]:
     lw = _Lowerer(ast, sink, today or datetime.date.today())
@@ -547,5 +660,6 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
         direction=direction, default_action=default, stateful=stateful,
         rules=tuple(rules), expired=tuple(lw.expired), families=lw.families, log_default=lw.log_default,
         log_group=lw.log_group, nat=tuple(nat),
+        zones=tuple((n, ifs) for n, (ifs, _) in lw.zones.items()),
         as_of=lw.today if any(r.expires for r in ast.rules) else None,
     )

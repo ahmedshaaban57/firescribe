@@ -292,7 +292,7 @@ def test_diff_example_avoids_ipv6_loopback_and_special_block():
     from polc.compiler import compile_file
     pol = compile_file("examples/store_dualstack.pol").policy
     for b, _act, _rid in partition(pol):
-        ex = example(b)
+        ex = example(b, pol.interfaces)
         for a in (ex.src, ex.dst):
             if ":" in a:
                 import ipaddress

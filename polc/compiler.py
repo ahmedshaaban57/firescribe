@@ -60,6 +60,6 @@ def compile_text(text: str, file: str = "<policy>", strict: bool = False, today=
 
 
 def compile_file(path: str, strict: bool = False, today=None, set_threshold: int = SET_THRESHOLD) -> Result:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         text = f.read()
     return compile_text(text, path, strict, today, set_threshold)

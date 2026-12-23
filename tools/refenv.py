@@ -116,8 +116,8 @@ def derive_probes(policy, cap=240):
         if b[2] == (0, 0) and b[3][0] != 1:
             continue  # a TCP/UDP port-0-only region: no socket can be opened on port 0 (see above)
         if b[2][0] == 0 and b[3][0] != 1 and b[2][1] > 0:
-            b = (b[0], b[1], (1, b[2][1]), b[3], b[4])  # same region minus port 0
-        ex = example(b)
+            b = (b[0], b[1], (1, b[2][1]), *b[3:])  # same region minus port 0
+        ex = example(b, policy.interfaces)
         rep = (ex.src, ex.dst, ex.dport, ex.proto)
         if rep not in seen:
             seen.add(rep); reps.append(rep)
@@ -264,7 +264,7 @@ def main():
     probes = [tuple(x.split(",")) for x in a.probe]  # SRC,DST,PORT[,PROTO]
     if a.probes_from_diff:
         probes += [(c["example"]["src"], c["example"]["dst"], c["example"]["dport"], c["example"].get("proto", "tcp"))
-                   for c in json.loads(Path(a.probes_from_diff).read_text())]
+                   for c in json.loads(Path(a.probes_from_diff).read_text()) if "example" in c]
     probes = probes or derive_probes(pol)
     probes = [(x[0], x[1], int(x[2]), x[3] if len(x) > 3 else "tcp") for x in probes]
 

@@ -108,6 +108,32 @@ port ntp   = 123
 rule R100 allow tcp from terminals to payment port https
 rule R200 allow udp from terminals to infra   port dns, ntp
 """},
+    {"id": "router", "title": "Router with zones",
+     "about": "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.",
+     "text": """\
+# A router. A zone is a name for the network cards of one part of the network.
+policy    router
+direction forward
+default   deny
+stateful  yes
+
+zone lan   = eth1
+zone guest = wlan0
+zone dmz   = eth2
+zone wan   = eth0
+
+net web_server = 10.30.0.80
+net public_ip  = 203.0.113.5
+port web       = 80, 443
+port https     = 443
+
+rule OUT  allow tcp from lan, guest to wan               port web
+rule WEB1 allow tcp from lan        to web_server in dmz port web
+rule WEB2 allow tcp from wan        to web_server in dmz port https
+
+masquerade SHARE from lan, guest out wan
+dnat       SITE  tcp to public_ip port 443 in wan -> web_server
+"""},
     {"id": "blank", "title": "Empty policy",
      "about": "Everything is blocked until you add a rule.",
      "text": """\

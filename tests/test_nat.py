@@ -1,4 +1,4 @@
-"""NAT: masquerade and port forwards (dnat), IPv4.
+"""NAT: masquerade, snat and port forwards (dnat), IPv4 and IPv6.
 
 The forward rules see the translated destination and the original source. The kernel test routes
 real connections through refenv_forward's gateway and checks three things per probe: the decision,
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from polc.compiler import compile_file, compile_text
-from polc.evaluator import Packet, evaluate, masquerade_of, translate
+from polc.evaluator import Packet, evaluate, source_nat_of, translate
 from polc.selfcheck import nat_tuples, read_nat, selfcheck
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,9 +71,9 @@ def test_evaluator_translates_port_forwards():
 
 def test_masquerade_lookup():
     pol = _c("masquerade M1 from lan out wan0\n").policy
-    assert masquerade_of(pol, Packet("10.20.0.5", "8.8.8.8", 80)).nat_id == "M1"
-    assert masquerade_of(pol, Packet("10.21.0.5", "8.8.8.8", 80)) is None
-    assert masquerade_of(pol, Packet("10.20.0.5", "8.8.8.8", 80), oif="lan0") is None
+    assert source_nat_of(pol, Packet("10.20.0.5", "8.8.8.8", 80)).nat_id == "M1"
+    assert source_nat_of(pol, Packet("10.21.0.5", "8.8.8.8", 80)) is None
+    assert source_nat_of(pol, Packet("10.20.0.5", "8.8.8.8", 80), oif="lan0") is None
 
 
 def test_dead_port_forward_is_a_warning_and_partial_is_a_note():
@@ -89,18 +89,93 @@ def test_dead_port_forward_is_a_warning_and_partial_is_a_note():
 
 @pytest.mark.parametrize("line,code", [
     ("dnat P1 tcp to 203.0.113.0/24 port 80 -> web\n", "E016"),            # not one address
-    ("dnat P1 tcp to 203.0.113.5 port 80-90 -> web\n", "E016"),            # not one port
+    ("dnat P1 tcp to 203.0.113.5 port 80-90 -> web port 80\n", "E016"),    # many ports cannot become one
+    ("dnat P1 tcp to 203.0.113.5 port any -> web\n", "E016"),
     ("dnat P1 icmp to 203.0.113.5 port 80 -> web\n", "E016"),
     ("dnat P1 tcp to 203.0.113.5 port 80 in bad\"name -> web\n", "E016"),
     ("masquerade M1 from lan out this-name-is-too-long0\n", "E016"),
     ("masquerade R1 from lan out wan0\n", "E010"),                          # ID clash with a filter rule
     ("dnat P1 tcp to 203.0.113.5 port 80 -> web\ndnat P2 tcp to 203.0.113.5 port 80 -> web port 81\n", "E017"),
     ("dnat P1 tcp to 203.0.113.5 port 80 web\n", "E001"),                   # missing ->
-    ("snat S1 from lan to 203.0.113.5\n", "E008"),
+    ("snat S1 from lan to 203.0.113.5\n", "E001"),                          # missing out
+    ("snat S1 from lan out wan0 to 203.0.113.0/24\n", "E016"),             # not one address
+    ("dnat P1 tcp to 203.0.113.5 port 80-90 -> web\ndnat P2 tcp to 203.0.113.5 port 85 -> web\n", "E017"),
+    ("zone wan = eth0\nmasquerade M1 from lan out eth9\n", "E004"),        # zones in use: a typo cannot pass
 ])
 def test_nat_errors(line, code):
     res = _c(line)
     assert not res.ok and code in [d.code for d in res.sink.items], res.sink.render()
+
+
+DUAL = HEAD.replace("default deny", "default deny\nfamily dual").replace(
+    "net web = 10.50.1.10", "net web = 10.50.1.10, fd00:50::10\nnet pub = 203.0.113.5, 2001:db8::5")
+
+
+def codes(res):
+    return [d.code for d in res.sink.items]
+
+
+def test_one_line_covers_both_ip_versions():
+    res = compile_text(DUAL + "dnat P1 tcp to pub port 8443 -> web port 443\nsnat S1 from any out wan0 to pub\n", "p.pol")
+    assert res.ok, res.sink.render()
+    assert "ip daddr 203.0.113.5" in res.nft and "dnat ip to 10.50.1.10:443" in res.nft
+    assert "ip6 daddr 2001:db8::5" in res.nft and "dnat ip6 to [fd00:50::10]:443" in res.nft
+    assert "snat ip to 203.0.113.5" in res.nft and "snat ip6 to 2001:db8::5" in res.nft
+    assert read_nat(res.nft) == nat_tuples(res.policy) and selfcheck(res.policy, res.nft) == []
+    pkt, n = translate(res.policy, Packet("2001:db8:9::1", "2001:db8::5", 8443))
+    assert (n.nat_id, pkt.dst, pkt.dport) == ("P1", "fd00:50::10", 443)
+    assert evaluate(res.policy, pkt).rule_id == "R1"
+
+
+def test_a_missing_ip_version_is_noted():
+    res = compile_text(DUAL + "dnat P1 tcp to pub port 8443 -> 10.50.1.10 port 443\n", "p.pol")
+    assert res.ok and "N402" in codes(res) and "dnat ip6" not in res.nft
+
+
+def test_snat_uses_the_fixed_address():
+    res = _c("snat S1 from 10.20.0.7 out wan0 to 203.0.113.9\nmasquerade M1 from lan out wan0\n")
+    pol = res.policy
+    assert (source_nat_of(pol, Packet("10.20.0.7", "8.8.8.8", 80)).nat_id,
+            source_nat_of(pol, Packet("10.20.0.8", "8.8.8.8", 80)).nat_id) == ("S1", "M1")
+    assert str(source_nat_of(pol, Packet("10.20.0.7", "8.8.8.8", 80)).to) == "203.0.113.9"
+    assert selfcheck(pol, res.nft.replace("snat ip to 203.0.113.9", "snat ip to 203.0.113.8"))
+
+
+def test_the_first_source_nat_rule_wins_and_a_dead_one_is_a_warning():
+    dead = _c("masquerade M1 from lan out wan0\nsnat S1 from 10.20.0.7 out wan0 to 203.0.113.9\n")
+    assert "W403" in codes(dead) and "S1" in next(d.message for d in dead.sink.items if d.code == "W403")
+    assert "W403" not in codes(_c("masquerade M1 from lan out wan0\nsnat S1 from lan out wan1 to 203.0.113.9\n"))
+
+
+def test_a_port_range_keeps_its_numbers():
+    res = _c("dnat P1 tcp to 203.0.113.5 port 8000-8010, 443 -> web\n")
+    assert res.ok, res.sink.render()
+    assert "dnat ip to 10.50.1.10 " in res.nft
+    for port in (443, 8000, 8010):
+        assert translate(res.policy, Packet("198.51.100.7", "203.0.113.5", port))[0].dport == port
+    assert translate(res.policy, Packet("198.51.100.7", "203.0.113.5", 8011))[1] is None
+
+
+def test_diff_lists_nat_changes_and_fail_on_change_counts_them(tmp_path):
+    from polc.diff import nat_diff
+    a, b = tmp_path / "a.pol", tmp_path / "b.pol"
+    a.write_text(HEAD + "dnat P1 tcp to 203.0.113.5 port 8443 -> web port 443\n")
+    b.write_text(HEAD + "dnat P1 tcp to 203.0.113.5 port 8443 -> 10.50.1.11 port 443\n")
+    assert nat_diff(compile_file(str(a)).policy, compile_file(str(b)).policy)
+    assert nat_diff(compile_file(str(a)).policy, compile_file(str(a)).policy) == []
+    run = lambda x, y: subprocess.run([PY, "-m", "polc", "diff", str(x), str(y), "--fail-on-change"],
+                                      capture_output=True, text=True, cwd=ROOT)
+    assert run(a, a).returncode == 0
+    r = run(a, b)
+    assert r.returncode != 0 and "P1" in r.stdout
+
+
+def test_query_answers_from_the_clients_side():
+    from polc.query import search_nat
+    pol = _c("dnat P1 tcp to 203.0.113.5 port 8443 -> web port 443\n").policy
+    outside = dict(src="198.51.100.7", dst="203.0.113.5")
+    assert search_nat(pol, "allow", ports="8443", **outside)
+    assert not search_nat(pol, "allow", ports="8444", **outside)
 
 
 def test_cli_eval_and_explain_apply_the_port_forward():

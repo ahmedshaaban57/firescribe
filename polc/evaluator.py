@@ -11,9 +11,9 @@ modelled here.
 from __future__ import annotations
 
 import ipaddress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from .ir import IRPolicy
+from .ir import OTHER_IF, IRPolicy
 
 DEFAULT = "default"
 
@@ -24,8 +24,13 @@ class Packet:
     dst: str
     dport: int
     proto: str = "tcp"
+    iif: str | None = None  # interface it arrives on; None or "(other)": one no zone names
+    oif: str | None = None  # interface it leaves by
 
     def __str__(self):
+        return self._flow() + (f" in {self.iif}" if self.iif else "") + (f" out {self.oif}" if self.oif else "")
+
+    def _flow(self):
         if self.proto == "icmp":
             from .ir import ICMP_TYPE_NAME
             return f"icmp {self.src} -> {self.dst} type {ICMP_TYPE_NAME.get(self.dport, self.dport)}"
@@ -42,6 +47,13 @@ class Decision:
         return f"{self.action} (by {self.rule_id})"
 
 
+def matches(r, pkt: Packet, src, dst) -> bool:
+    """Does one IR rule match? src and dst are pkt's addresses, already parsed."""
+    return r.proto == pkt.proto and src.version in r.families and (r.iif is None or pkt.iif in r.iif) \
+        and (r.oif is None or pkt.oif in r.oif) \
+        and r.src.contains(src) and r.dst.contains(dst) and r.dport.contains(pkt.dport)
+
+
 def evaluate(policy: IRPolicy, pkt: Packet) -> Decision:
     if pkt.proto not in ("tcp", "udp", "icmp"):
         # policies describe TCP, UDP and ICMP only; everything else gets the default action.
@@ -51,7 +63,7 @@ def evaluate(policy: IRPolicy, pkt: Packet) -> Decision:
     if src.version != dst.version:
         raise ValueError(f"source {pkt.src} and destination {pkt.dst} are different IP versions")
     for r in policy.rules:
-        if r.proto == pkt.proto and src.version in r.families and r.src.contains(src) and r.dst.contains(dst) and r.dport.contains(pkt.dport):
+        if matches(r, pkt, src, dst):
             return Decision(r.action, r.rule_id)
     return Decision(policy.default_action, DEFAULT)
 
@@ -59,27 +71,35 @@ def evaluate(policy: IRPolicy, pkt: Packet) -> Decision:
 def translate(policy: IRPolicy, pkt: Packet):
     """Apply the policy's port forwards (dnat) as the prerouting hook would.
 
-    Returns (packet as the forward hook sees it, the dnat rule or None). `in <ifname>` is not
-    modelled: a packet is assumed to arrive on the dnat rule's interface.
+    Returns (packet as the forward hook sees it, the dnat rule or None). A packet that does not say where it
+    arrives (iif None) is assumed to arrive where the port forward listens.
     """
-    if pkt.proto in ("tcp", "udp") and ":" not in pkt.dst:
+    if pkt.proto in ("tcp", "udp"):
         d = ipaddress.ip_address(pkt.dst)
         for n in policy.nat:
-            if n.kind == "dnat" and n.proto == pkt.proto and n.pub == d and n.pub_port == pkt.dport:
-                return Packet(pkt.src, str(n.to), n.to_port, pkt.proto), n
+            if n.kind == "dnat" and n.proto == pkt.proto and n.pub == d and n.pub_ports.contains(pkt.dport) \
+                    and (n.iif is None or pkt.iif is None or pkt.iif in n.iif):
+                port = pkt.dport if n.to_port is None else n.to_port
+                return replace(pkt, dst=str(n.to), dport=port), n
     return pkt, None
 
 
-def masquerade_of(policy: IRPolicy, pkt: Packet, oif: str | None = None):
-    """The masquerade rule that rewrites this (forwarded, allowed) packet's source, if any.
-    With oif=None the outgoing interface is not checked."""
-    if ":" in pkt.src:
-        return None
-    s = ipaddress.ip_address(pkt.src)
+def source_nat_of(policy: IRPolicy, pkt: Packet, oif: str | None = None):
+    """The masquerade or snat rule that rewrites this (forwarded, allowed) packet's source, if any.
+    An interface the packet does not state is not checked."""
+    s, oif = ipaddress.ip_address(pkt.src), oif or pkt.oif
     for n in policy.nat:
-        if n.kind == "masquerade" and (oif is None or n.oif == oif) and n.src.contains(s):
+        if n.kind != "dnat" and n.fam == s.version and (oif is None or oif in n.oif) \
+                and (n.iif is None or pkt.iif is None or pkt.iif in n.iif) and n.src.contains(s):
             return n
     return None
+
+
+def _interface(policy: IRPolicy, name) -> str:
+    if name in (None, OTHER_IF):
+        return "an interface outside every zone"
+    zone = next((z for z, ifs in policy.zones if name in ifs), None)
+    return f"{zone} ({name})" if zone else name
 
 
 def trace(policy: IRPolicy, pkt: Packet) -> list[dict]:
@@ -97,10 +117,14 @@ def trace(policy: IRPolicy, pkt: Packet) -> list[dict]:
             misses.append(f"IPv{src.version} is not compiled for this rule "
                           f"({'/'.join('IPv%d' % f for f in r.families)} only)")
         else:
+            for ifs, got, verb, label in ((r.iif, pkt.iif, "arrives through", r.src.label),
+                                          (r.oif, pkt.oif, "leaves through", r.dst.label)):
+                if ifs is not None and got not in ifs:
+                    misses.append(f"it {verb} {_interface(policy, got)}, not {label.split(' in ')[-1]}")
             if not r.src.contains(src):
-                misses.append(f"source {pkt.src} not in {r.src.label}")
+                misses.append(f"source {pkt.src} not in {r.src.label.split(' in ')[0]}")
             if not r.dst.contains(dst):
-                misses.append(f"destination {pkt.dst} not in {r.dst.label}")
+                misses.append(f"destination {pkt.dst} not in {r.dst.label.split(' in ')[0]}")
         if pkt.proto == r.proto and not r.dport.contains(pkt.dport):
             what = "ICMP type" if r.proto == "icmp" else "port"
             misses.append(f"{what} {pkt.dport} not in {r.dport.label}")
@@ -138,9 +162,7 @@ def evaluate_many(policy: IRPolicy, packets) -> list[Decision]:
     rules = policy.rules
 
     def pred(i, pkt, s, d):
-        r = rules[i]
-        return r.proto == pkt.proto and s.version in r.families and r.src.contains(s) and \
-            r.dst.contains(d) and r.dport.contains(pkt.dport)
+        return matches(rules[i], pkt, s, d)
     fm = FirstMatch(len(rules), [intervals_of_match(r.src) for r in rules],
                     [intervals_of_match(r.dst) for r in rules], pred)
     out = []

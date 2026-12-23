@@ -1,0 +1,14 @@
+# A mistake on purpose: same policy name, but the https rule was forgotten.
+# lab.py loads it without confirming, to show that the gateway goes back to the good rules by itself.
+
+policy    lab
+direction forward
+default   deny
+stateful  yes
+
+net clients = 10.20.0.0/24
+net server  = 10.50.1.10
+
+port dns = 53
+
+rule R300 allow udp from clients to server port dns

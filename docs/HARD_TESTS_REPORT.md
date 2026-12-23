@@ -75,6 +75,32 @@ proved, kernel IPv4 0 mismatches, normal suite 296 passed, nine older examples b
 fuzzing and killing `polc apply`.
 Raw JSON: docs/evidence/hard/run4/.
 
+## Run 5: zones and NAT, 2026-12-22
+
+The generator now also writes zones (rules on one zone, several zones, or addresses inside a zone) and, in forward
+policies, masquerade, snat and port forwards. z3 reads the interface matches and both NAT chains from the generated
+text. `tools/refenv_zones.py` builds one network namespace per interface plus one outside every zone, and compares
+four things per packet: allowed or not, the deciding rule, the NAT rule, and the source address the server saw.
+
+| Judge | Size | Result |
+|---|---|---|
+| z3, forward with zones | 1000 policies, 938 compiled (874 with NAT, 413 with IPv6), 62 refused (E013) | 381,266 / 381,266 agree, 938 / 938 proved equal |
+| z3, input with zones | 1000 policies, 961 compiled, 39 refused (E013) | 291,291 / 291,291 agree, 961 / 961 proved equal |
+| Kernel 6.18, random policies | 20 policies, 548 packets, 153 of them translated | 548 / 548 (IPv4 only: 205 IPv6 packets could not be sent on this kernel) |
+| Kernel 6.8 in a virtual machine, two fixed policies | 280 packets, 106 of them IPv6 (48 IPv6 packets translated) | 280 / 280 |
+
+Normal suite: 343 passed. One older test first failed because it used `iifname` as its example of something the z3
+reader refuses; the reader understands it now, so the test uses other statements.
+
+The older policies without zones were judged again on the new code with the same totals as before: 814,230 / 814,230
+forward and 284,216 / 284,216 input. Not repeated: the random kernel run without zones, Aerleon, fuzzing and killing
+`polc apply`.
+
+Random zone policies were not run over IPv6 on a real kernel; the two fixed policies there use every NAT form in both
+IP versions. Not tried: real network cards, hairpin NAT, and
+a comparison with Aerleon on interface rules.
+Raw JSON: docs/evidence/hard/run5/.
+
 ### Found later by CI (GitHub runner, kernel 7.0 with IPv6)
 The first CI run failed two normal kernel tests on GitHub's runner: one IPv6 TCP connection that the
 firewall's allow rule had counted (so the rule let it through) got no reply within 0.5 s. Cause: the

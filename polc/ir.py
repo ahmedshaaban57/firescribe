@@ -105,22 +105,97 @@ class IRRule:
     expires: Optional[datetime.date] = None
     families: tuple[int, ...] = (4,)  # IP versions this rule can match
     log: bool = False  # nft `log` statement on this rule (no effect on the decision)
+    iif: Optional[tuple[str, ...]] = None  # zones: interfaces the traffic may arrive on (None: any)
+    oif: Optional[tuple[str, ...]] = None  # zones: interfaces it may leave by (None: any)
 
 
 @dataclass(frozen=True)
 class IRNat:
-    """One NAT rule (IPv4). masquerade: src/oif. dnat: proto, pub:pub_port [iif] -> to:to_port."""
+    """One NAT rule for one IP version (a rule written for both becomes two, with the same ID).
+
+    masquerade: src [iif], oif. snat: src [iif], oif -> to. dnat: proto, pub, pub_ports [iif] -> to [to_port].
+    """
     nat_id: str
-    kind: str                 # "masquerade" | "dnat"
+    kind: str                 # "masquerade" | "snat" | "dnat"
     loc: Loc
+    fam: int = 4
     src: Optional[AddrMatch] = None
-    oif: Optional[str] = None
+    oif: Optional[tuple[str, ...]] = None
+    oif_label: Optional[str] = None   # as written: a zone or an interface
     proto: Optional[str] = None
-    pub: Optional[object] = None      # ipaddress.IPv4Address
-    pub_port: Optional[int] = None
-    iif: Optional[str] = None
-    to: Optional[object] = None       # ipaddress.IPv4Address
-    to_port: Optional[int] = None
+    pub: Optional[object] = None      # ipaddress address
+    pub_ports: Optional[PortMatch] = None
+    iif: Optional[tuple[str, ...]] = None
+    iif_label: Optional[str] = None
+    to: Optional[object] = None       # ipaddress address
+    to_port: Optional[int] = None     # None: every port keeps its number
+
+    def __str__(self):
+        def ap(a, p):
+            return (f"[{a}]" if self.fam == 6 else str(a)) + (f":{p}" if p is not None else "")
+        if self.kind == "dnat":
+            ports = ",".join(str(r) for r in self.pub_ports.ranges)
+            return (f"{self.proto} {ap(self.pub, ports)}{' in ' + self.iif_label if self.iif else ''}"
+                    f" -> {ap(self.to, self.to_port)}")
+        return f"from {self.src.label} out {self.oif_label}" + (f" to {self.to}" if self.kind == "snat" else "")
+
+
+OTHER_IF = "(other)"  # any interface the policy does not name
+
+
+class Interfaces:
+    """The interfaces one or more policies name, as numbers, so that "where it arrives" and "where it leaves"
+    are two more dimensions of the exact analysis. 0 is every interface that no policy names."""
+
+    def __init__(self, *policies):
+        self.zones: dict[str, tuple[str, ...]] = {}
+        for p in reversed(policies):  # the last policy's zone names win in descriptions
+            for name, ifs in p.zones:
+                self.zones.setdefault(name, ifs)
+        names = [i for ifs in self.zones.values() for i in ifs]  # a zone's interfaces stay next to each other
+        for p in policies:
+            for x in (*p.rules, *p.nat):
+                names += [*(x.iif or ()), *(x.oif or ())]
+        self.names = tuple(dict.fromkeys(names))
+        self._number = {n: i for i, n in enumerate(self.names, 1)}
+        self.all = (0, len(self.names))
+
+    def intervals(self, ifs) -> list[tuple[int, int]]:
+        if ifs is None:
+            return [self.all]
+        out = []
+        for k in sorted(self._number.get(i, 0) for i in ifs):
+            if out and k <= out[-1][1] + 1:
+                out[-1] = (out[-1][0], k)
+            else:
+                out.append((k, k))
+        return out
+
+    def example(self, iv) -> Optional[str]:
+        return None if tuple(iv) == self.all else OTHER_IF if iv[0] == 0 else self.names[iv[0] - 1]
+
+    def label(self, iv) -> Optional[str]:
+        """Zone names where a whole zone is meant, interface names otherwise; None for "any interface"."""
+        if tuple(iv) == self.all:
+            return None
+        left = [self.names[k - 1] for k in range(max(iv[0], 1), iv[1] + 1)]
+        out = []
+        for z, ifs in self.zones.items():
+            if ifs and set(ifs) <= set(left):
+                out.append(z)
+                left = [i for i in left if i not in ifs]
+        return ", ".join(out + left + (["outside every zone"] if iv[0] == 0 else []))
+
+    def resolve(self, text: str) -> str:
+        """What a person typed (a zone, an interface of the policy, or `other`) as one interface."""
+        if text in self.zones:
+            return self.zones[text][0]
+        if text in self.names:
+            return text
+        if text in ("other", OTHER_IF):
+            return OTHER_IF
+        raise ValueError(f"'{text}' is not a zone or interface of this policy; use one of: "
+                         + ", ".join([*self.zones, *self.names, "other"]))
 
 
 @dataclass(frozen=True)
@@ -138,3 +213,13 @@ class IRPolicy:
     log_default: bool = False  # log packets that reach the default action
     log_group: Optional[int] = None  # nflog group for log statements (None: kernel log)
     nat: tuple = ()  # IRNat rules, in policy order
+    zones: tuple = ()  # (zone name, interfaces) in policy order
+
+    @cached_property
+    def interfaces(self) -> Interfaces:
+        return Interfaces(self)
+
+    @property
+    def uses_interfaces(self) -> bool:
+        """Does any rule look at where traffic arrives or leaves?"""
+        return any(r.iif or r.oif for r in self.rules)

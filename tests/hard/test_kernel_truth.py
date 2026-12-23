@@ -75,3 +75,31 @@ def test_kernel_fate_matches_policy(fam, direction, tmp_path):
                                     "kernel": subprocess.run(["uname", "-r"], capture_output=True, text=True).stdout.strip(),
                                     "failures": bad[:20]})
     assert not bad, bad[:3]
+
+
+def test_kernel_zones_and_nat(tmp_path):
+    """Random policies with zones and NAT, one namespace per interface (tools/refenv_zones.py): fate, deciding rule,
+    NAT rule and the source address the server sees. IPv6 probes are sent only where the kernel has IPv6."""
+    from gen import random_policy
+    from polc.compiler import compile_text
+    n, rows, seed = env_int("POLC_HARD_KERNEL_ZONES_N", 20), [], 0
+    while len(rows) < n and seed < n * 5:
+        seed += 1
+        text = random_policy(70_000 + seed, stateful="yes", log=False, zones=True)
+        res = compile_text(text, "z.pol", today=datetime.date.fromisoformat(TODAY))
+        if not res.ok:
+            continue
+        pol, out = tmp_path / f"z{seed}.pol", tmp_path / f"z{seed}.json"
+        pol.write_text(text)
+        r = subprocess.run([sys.executable, str(ROOT / "tools/refenv_zones.py"), str(pol), "--today", TODAY, "--cap", "40",
+                            "--timeout", "0.4", "--json", str(out)], capture_output=True, text=True, timeout=900)
+        data = json.loads(out.read_text()) if out.exists() else {"probes": []}
+        rows.append({"seed": seed, "rc": r.returncode, "sent": len(data["probes"]), "skipped": data.get("ipv6_skipped"),
+                     "translated": sum(1 for p in data["probes"] if p["nat"]), "mismatches": data.get("mismatches"),
+                     "tail": (r.stdout + r.stderr).strip().splitlines()[-2:], "policy": text if r.returncode else None})
+    bad = [x for x in rows if x["rc"] != 0 or x["mismatches"]]
+    write_result("kernel_zones", {
+        "policies": len(rows), "packets": sum(x["sent"] for x in rows), "translated": sum(x["translated"] for x in rows),
+        "ipv6_not_sent": sum(x["skipped"] or 0 for x in rows), "failed_policies": len(bad), "failures": bad[:20],
+        "kernel": subprocess.run(["uname", "-r"], capture_output=True, text=True).stdout.strip()})
+    assert not bad, bad[:3]

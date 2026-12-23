@@ -140,7 +140,7 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
             continue
         rid = cid.split()[0].removeprefix("polc:")
         rule = {"id": rid, "verdict": None, "proto": None, "fams": {4, 6}, "src": None, "dst": None, "ports": None,
-                 "log": False}
+                "log": False, "iif": None, "oif": None}
         ok = True
         for e in r["expr"]:
             if "counter" in e:
@@ -162,6 +162,8 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
                     rule["fams"] = rule["fams"] & ({4} if right == "icmp" else {6})
                 else:
                     rule["proto"] = right
+            elif left.get("meta", {}).get("key") in ("iifname", "oifname"):
+                rule[left["meta"]["key"][:3]] = _elems(right, sets)
             elif left.get("meta", {}).get("key") == "nfproto":
                 rule["fams"] = {4} if right == "ipv4" else {6}
             elif "payload" in left:
@@ -196,50 +198,54 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
 
 def read_live_nat(table: str, family: str = "inet") -> list[tuple]:
     """NAT rules of a loaded polc table, in the same tuple form as selfcheck.nat_tuples()."""
-    dn, mq = [], []
+    dn, sn = [], []
     for o in list_json("table", family, table):
         r = o.get("rule")
-        if not r or r.get("chain") not in ("prerouting", "postrouting"):
+        if r and r.get("chain") in ("prerouting", "postrouting"):
+            (dn if r["chain"] == "prerouting" else sn).append(_live_nat_rule(r) or ("unreadable", r.get("handle")))
+    return dn + sn
+
+
+def _live_nat_rule(r: dict) -> tuple | None:
+    if not r.get("comment", "").startswith("polc:"):
+        return None
+    rid = r["comment"].split()[0].removeprefix("polc:")
+    f = dict.fromkeys(("iif", "oif", "saddr", "daddr", "proto", "dport", "fam"))
+    act = None
+    for e in r["expr"]:
+        m = e.get("match")
+        if "counter" in e:
             continue
-        rid = r.get("comment", "").split()[0].removeprefix("polc:") if r.get("comment", "").startswith("polc:") \
-            else None
-        f = {"iif": None, "oif": None, "daddr": None, "saddr": None, "proto": None, "dport": None}
-        act, ok = None, rid is not None
-        for e in r["expr"]:
-            m = e.get("match")
-            if "counter" in e:
-                continue
-            if "dnat" in e:
-                act = ("dnat", e["dnat"].get("addr"), e["dnat"].get("port"))
-            elif "masquerade" in e:
-                act = ("masquerade",)
-            elif m and m.get("op") == "==":
-                left, right = m["left"], m["right"]
-                key = left.get("meta", {}).get("key")
-                pl = left.get("payload", {})
-                if key in ("iifname", "oifname"):
-                    f[key[:3]] = right
-                elif key == "nfproto" and right == "ipv4":
-                    pass
-                elif key == "l4proto":
-                    f["proto"] = right
-                elif pl.get("protocol") == "ip" and pl.get("field") in ("saddr", "daddr"):
-                    vals = _elems(right, {})
-                    f[pl["field"]] = None if vals is None else tuple(sorted(str(n) for n in _nets(vals)))
-                elif pl.get("protocol") in ("tcp", "udp") and pl.get("field") == "dport":
-                    f["proto"], f["dport"] = pl["protocol"], right
-                else:
-                    ok = False
-            else:
-                ok = False
-        if not ok or act is None:
-            (dn if r["chain"] == "prerouting" else mq).append(("unreadable", r.get("handle")))
-        elif act[0] == "dnat":
-            pub = f["daddr"][0].split("/")[0] if f["daddr"] and len(f["daddr"]) == 1 else f["daddr"]
-            dn.append(("dnat", rid, f["proto"], pub, f["dport"], f["iif"], act[1], act[2]))
+        kind = next((k for k in ("dnat", "snat", "masquerade") if k in e), None)
+        if kind:
+            act = (kind, e[kind] or {})
+            continue
+        if not m or m.get("op") not in ("==", "in"):
+            return None
+        left, vals = m["left"], _elems(m["right"], {})
+        key, pl = left.get("meta", {}).get("key"), left.get("payload", {})
+        if vals is None:
+            return None
+        if key in ("iifname", "oifname"):
+            f[key[:3]] = tuple(sorted(vals))
+        elif key == "nfproto":
+            f["fam"] = {"ipv4": 4, "ipv6": 6}.get(vals[0])
+        elif key == "l4proto":
+            f["proto"] = vals[0]
+        elif pl.get("protocol") in ("ip", "ip6") and pl.get("field") in ("saddr", "daddr"):
+            f["fam"] = 4 if pl["protocol"] == "ip" else 6
+            f[pl["field"]] = tuple(sorted(str(n) for n in _nets(vals)))
+        elif pl.get("protocol") in ("tcp", "udp") and pl.get("field") == "dport":
+            f["proto"] = pl["protocol"]
+            f["dport"] = tuple(sorted((int(a), int(b or a)) for a, _, b in (v.partition("-") for v in vals)))
         else:
-            mq.append(("masquerade", rid, f["oif"], f["saddr"]))
-    return dn + mq
+            return None
+    if act is None or set(act[1]) - {"addr", "port", "family"}:
+        return None
+    if act[0] == "dnat":
+        pub = f["daddr"][0].split("/")[0] if f["daddr"] and len(f["daddr"]) == 1 else f["daddr"]
+        return ("dnat", rid, f["fam"], f["proto"], pub, f["dport"], f["iif"], act[1].get("addr"), act[1].get("port"))
+    return (act[0], rid, f["fam"], f["iif"], f["oif"], f["saddr"], act[1].get("addr"))
 
 
 def verify(policy, table: str | None = None) -> list[str]:

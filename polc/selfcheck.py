@@ -11,6 +11,7 @@ from __future__ import annotations
 import bisect
 import ipaddress
 import itertools
+import math
 import re
 
 from .analysis import ip_of
@@ -47,44 +48,64 @@ def chain_lines(nft_text: str, chain: str) -> list[str]:
     return out
 
 
+_NAT_IF = r'(?:iifname (?P<iif>\{[^}]*\}|\S+) )?'
 _NAT_RE = {
-    "dnat": re.compile(r'^\s*(?:iifname "(?P<iif>[^"]+)" )?ip daddr (?P<pub>[\d.]+) meta l4proto (?P<proto>tcp|udp) '
-                       r'(?P=proto) dport (?P<pport>\d+) counter dnat ip to (?P<to>[\d.]+):(?P<tport>\d+) '
-                       r'comment "polc:(?P<id>\S+) '),
-    "masquerade": re.compile(r'^\s*oifname "(?P<oif>[^"]+)" meta nfproto ipv4 (?:ip saddr (?P<src>\{[^}]*\}|\S+) )?'
-                             r'counter masquerade comment "polc:(?P<id>\S+) '),
+    "prerouting": re.compile(r'^\s*' + _NAT_IF + r'(?P<ip>ip6?) daddr (?P<pub>\S+) meta l4proto (?P<proto>tcp|udp) '
+                             r'(?P=proto) dport (?P<ports>\{[^}]*\}|\S+) counter (?P<kind>dnat) (?P=ip) to '
+                             r'(?:\[(?P<to6>[^\]]+)\]:(?P<p6>\d+)|(?P<to4>[\d.]+):(?P<p4>\d+)|(?P<to>\S+)) '
+                             r'comment "polc:(?P<id>\S+) '),
+    "postrouting": re.compile(r'^\s*' + _NAT_IF + r'oifname (?P<oif>\{[^}]*\}|\S+) meta nfproto ipv(?P<fam>[46]) '
+                              r'(?:(?P<ip>ip6?) saddr (?P<src>\{[^}]*\}|\S+) )?counter '
+                              r'(?:(?P<kind>masquerade)|snat (?P<ip2>ip6?) to (?P<to>\S+)) comment "polc:(?P<id>\S+) '),
 }
 
 
+def _names(v):
+    return None if v is None else tuple(sorted(x.strip('"') for x in _items(v)))
+
+
+def _port_pairs(items) -> tuple:
+    return tuple(sorted((int(lo), int(hi or lo)) for lo, _, hi in (x.partition("-") for x in items)))
+
+
 def read_nat(nft_text: str) -> list[tuple]:
-    """NAT rules of polc's output as comparable tuples; a line in a NAT chain that does not parse
-    is returned as ('unreadable', line)."""
+    """NAT rules of polc's output as comparable tuples (see nat_tuples); a line in a NAT chain that does not
+    parse is returned as ('unreadable', line)."""
     out = []
-    for kind, chain in (("dnat", "prerouting"), ("masquerade", "postrouting")):
+    for chain, pattern in _NAT_RE.items():
         for line in chain_lines(nft_text, chain):
             if 'comment "polc:' not in line:
                 continue
-            m = _NAT_RE[kind].match(line)
+            m = pattern.match(line)
             if not m:
                 out.append(("unreadable", line.strip()))
-            elif kind == "dnat":
-                out.append(("dnat", m["id"], m["proto"], m["pub"], int(m["pport"]), m["iif"], m["to"], int(m["tport"])))
+            elif chain == "prerouting":
+                port = m["p6"] or m["p4"]
+                out.append(("dnat", m["id"], 6 if m["ip"] == "ip6" else 4, m["proto"], m["pub"],
+                            _port_pairs(_items(m["ports"])), _names(m["iif"]), m["to6"] or m["to4"] or m["to"],
+                            int(port) if port else None))
+            elif {m["ip"], m["ip2"]} - {None, "ip" if m["fam"] == "4" else "ip6"}:
+                out.append(("unreadable", line.strip()))  # an address of the other IP version
             else:
                 src = None if m["src"] is None else tuple(sorted(str(ipaddress.ip_network(x)) for x in _items(m["src"])))
-                out.append(("masquerade", m["id"], m["oif"], src))
+                out.append((m["kind"] or "snat", m["id"], int(m["fam"]), _names(m["iif"]), _names(m["oif"]), src, m["to"]))
     return out
 
 
 def nat_tuples(policy: IRPolicy) -> list[tuple]:
-    out = []
-    for n in policy.nat:
-        if n.kind == "dnat":
-            out.append(("dnat", n.nat_id, n.proto, str(n.pub), n.pub_port, n.iif, str(n.to), n.to_port))
-    for n in policy.nat:
-        if n.kind == "masquerade":
-            out.append(("masquerade", n.nat_id, n.oif,
-                        None if n.src.is_any else tuple(sorted(str(x) for x in n.src.nets_of(4)))))
-    return out
+    """What the NAT chains must contain: port forwards first (prerouting), then the source rules (postrouting)."""
+    def names(ifs):
+        return None if ifs is None else tuple(sorted(ifs))
+    return [("dnat", n.nat_id, n.fam, n.proto, str(n.pub), tuple((r.lo, r.hi) for r in n.pub_ports.ranges), names(n.iif),
+             str(n.to), n.to_port) for n in policy.nat if n.kind == "dnat"] + \
+           [(n.kind, n.nat_id, n.fam, names(n.iif), names(n.oif),
+             None if n.src.is_any else tuple(sorted(str(x) for x in n.src.nets_of(n.fam))),
+             str(n.to) if n.to else None) for n in policy.nat if n.kind != "dnat"]
+
+
+def _field(line: str, key: str):
+    m = re.search(rf"\b{key} (\{{[^}}]*\}}|\S+)", line)
+    return m and m.group(1)
 
 
 def read_rules(nft_text: str, chain: str = "forward"):
@@ -147,6 +168,7 @@ def read_rules(nft_text: str, chain: str = "forward"):
         rules.append({
             "id": m.group(1), "verdict": verdict, "proto": proto, "fams": fams,
             "log": bool(re.search(r"\slog\s", bare)),
+            "iif": _names(_field(line, "iifname")), "oif": _names(_field(line, "oifname")),
             "src": None if sa is None else [ipaddress.ip_network(x) for x in sa],
             "dst": None if da is None else [ipaddress.ip_network(x) for x in da],
             "ports": ports,
@@ -175,16 +197,20 @@ def _in(idx, ip) -> bool:
     return k >= 0 and int(ip) <= ends[k]
 
 
+def _hits(r, pkt: Packet, s, d) -> bool:
+    return pkt.proto == r["proto"] and s.version in r["fams"] \
+        and (r["iif"] is None or pkt.iif in r["iif"]) and (r["oif"] is None or pkt.oif in r["oif"]) \
+        and (r["_src"] is None or _in(r["_src"], s)) and (r["_dst"] is None or _in(r["_dst"], d)) \
+        and (r["ports"] is None or any(lo <= pkt.dport <= hi for lo, hi in r["ports"]))
+
+
 def run_text(default, rules, pkt: Packet):
     s, d = ipaddress.ip_address(pkt.src), ipaddress.ip_address(pkt.dst)
     for r in rules:
         if "_src" not in r:
             r["_src"] = None if r["src"] is None else _index(r["src"])
             r["_dst"] = None if r["dst"] is None else _index(r["dst"])
-        if pkt.proto == r["proto"] and s.version in r["fams"] \
-                and (r["_src"] is None or _in(r["_src"], s)) \
-                and (r["_dst"] is None or _in(r["_dst"], d)) \
-                and (r["ports"] is None or any(lo <= pkt.dport <= hi for lo, hi in r["ports"])):
+        if _hits(r, pkt, s, d):
             return r["verdict"], r["id"]
     return default, "default"
 
@@ -198,10 +224,7 @@ def run_text_many(default, rules, packets) -> list[tuple[str, str]]:
             r["_dst"] = None if r["dst"] is None else _index(r["dst"])
 
     def pred(i, pkt, s, d):
-        r = rules[i]
-        return pkt.proto == r["proto"] and s.version in r["fams"] \
-            and (r["_src"] is None or _in(r["_src"], s)) and (r["_dst"] is None or _in(r["_dst"], d)) \
-            and (r["ports"] is None or any(lo <= pkt.dport <= hi for lo, hi in r["ports"]))
+        return _hits(rules[i], pkt, s, d)
     fm = FirstMatch(len(rules), [intervals_of_nets(r["src"]) for r in rules],
                     [intervals_of_nets(r["dst"]) for r in rules], pred)
     out = []
@@ -233,6 +256,9 @@ def boundary_probes(policy: IRPolicy, limit: int = 8000) -> list[Packet]:
     product is generated lazily, so it never materializes more than `limit` packets. When it
     would be truncated, `limit` more probes are aimed at each rule in turn (its own boundary
     addresses x its own port edges, sampled evenly), so large policies keep per-rule coverage.
+
+    A policy with zones multiplies all of this by every pair of interfaces (and "an interface nobody named"), so
+    an over-long product is sampled evenly instead of cut off.
     """
     srcs = {4: {"192.0.2.1", "0.0.0.0", "255.255.255.255"}, 6: {"2001:db8::1", "::", "ffff:" * 7 + "ffff"}}
     dsts = {4: {"198.51.100.1", "0.0.0.0", "255.255.255.255"}, 6: {"2001:db8:1::1", "::", "ffff:" * 7 + "ffff"}}
@@ -251,9 +277,13 @@ def boundary_probes(policy: IRPolicy, limit: int = 8000) -> list[Packet]:
     values = {"tcp": sorted(ports), "udp": sorted(ports)}
     if any(r.proto == "icmp" for r in policy.rules):
         values["icmp"] = sorted(set(ICMP_TYPES.values()) | {5})
-    size = {f: sum(len(srcs[f]) * len(dsts[f]) * len(v) for v in values.values()) for f in (4, 6)}
+    ways = interface_pairs(policy)
+    size = {f: len(ways) * sum(len(srcs[f]) * len(dsts[f]) * len(v) for v in values.values()) for f in (4, 6)}
 
     def product(f, n):
+        if len(ways) > 1:
+            dims = [(proto, sorted(srcs[f]), sorted(dsts[f]), values[proto], ways) for proto in values]
+            return [Packet(s, d, p, proto, *w) for proto, *axes in dims for s, d, p, w in _spread(axes, n // len(dims))]
         it = (Packet(s, d, p, proto) for proto in values
               for s in sorted(srcs[f]) for d in sorted(dsts[f]) for p in values[proto])
         return list(itertools.islice(it, n))
@@ -268,6 +298,30 @@ def boundary_probes(policy: IRPolicy, limit: int = 8000) -> list[Packet]:
     else:
         head = product(4, share) + product(6, limit - share)
     return head + targeted_probes(policy, limit)
+
+
+def interface_pairs(policy: IRPolicy) -> list[tuple]:
+    """Every (in, out) pair the policy can tell apart; [(None, None)] when no rule looks at interfaces."""
+    if not policy.uses_interfaces:
+        return [(None, None)]
+    outs = [None] if policy.direction == "input" else [None, *policy.interfaces.names]
+    return list(itertools.product([None, *policy.interfaces.names], outs))
+
+
+def _spread(axes: list[list], n: int):
+    """Up to n combinations of the axes, spread evenly over the full product (all of them if they fit)."""
+    size = math.prod(map(len, axes))
+    step = 1
+    if size > n:  # a step near size * 0.618 with no common factor visits distinct, well spread positions
+        step = max(1, int(size * 0.6180339887))
+        while math.gcd(step, size) != 1:
+            step += 1
+    for k in range(min(n, size)):
+        i, combo = k * step % size, []
+        for axis in reversed(axes):
+            i, j = divmod(i, len(axis))
+            combo.append(axis[j])
+        yield tuple(reversed(combo))
 
 
 def _inside(m, fam: int, any4: str, any6: str) -> list[str]:
@@ -286,8 +340,9 @@ def _inside_ports(m) -> list[int]:
 def targeted_probes(policy: IRPolicy, limit: int) -> list[Packet]:
     """About `limit` probes spread over the rules: each rule's boundary points and port edges."""
     per_rule = max(16, limit // max(1, len(policy.rules)))
-    out = []
+    out, ways = [], interface_pairs(policy)
     for r in policy.rules:
+        here = ((r.iif or (None,))[-1], (r.oif or (None,))[-1])  # a way this rule covers
         if r.proto == "icmp":
             rports = sorted(set(ICMP_TYPES.values()) | {5})
         else:
@@ -297,13 +352,14 @@ def targeted_probes(policy: IRPolicy, limit: int) -> list[Packet]:
             s_pts = _points(r.src, f, 6) or (["192.0.2.1"] if f == 4 else ["2001:db8::1"])
             d_pts = _points(r.dst, f, 6) or (["198.51.100.1"] if f == 4 else ["2001:db8:1::1"])
             # inside the rule: first and last address of its first and last networks, edge ports
-            out += [Packet(s, d, p, r.proto) for s, d in zip(_inside(r.src, f, "192.0.2.1", "2001:db8::1"),
+            out += [Packet(s, d, p, r.proto, *here) for s, d in zip(_inside(r.src, f, "192.0.2.1", "2001:db8::1"),
                                                              _inside(r.dst, f, "198.51.100.1", "2001:db8:1::1"))
                     for p in _inside_ports(r.dport)]
             combos = list(itertools.product(("icmp",) if r.proto == "icmp" else ("tcp", "udp"),
                                             s_pts, d_pts, rports[:6]))
             step = max(1, len(combos) // (per_rule // len(r.families) or 1))
-            out += [Packet(s, d, p, proto) for proto, s, d, p in combos[::step]]
+            out += [Packet(s, d, p, proto, *(here if k % 2 else ways[k // 2 % len(ways)]))
+                    for k, (proto, s, d, p) in enumerate(combos[::step])]
     return out
 
 

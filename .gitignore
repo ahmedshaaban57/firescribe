@@ -42,3 +42,6 @@ out/
 
 # START_POLC.bat first-run marker
 .polc-ready
+
+# The gateway lab (VMs) keeps its state here
+.vagrant/

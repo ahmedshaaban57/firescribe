@@ -1,0 +1,2121 @@
+{
+ "policy": "examples/store_router.pol",
+ "kernel": "6.8.0-155-generic",
+ "hook": "forward",
+ "probes": [
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::",
+   "source_expected": "fd00:20::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:80 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:80 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:80 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:50000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:50000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:80 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50000 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50000 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 198.51.100.1:442 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [2001:db8:1::1]:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::",
+   "source_expected": "fd00:20::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:443 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:50000 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:50000 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.81:443 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:80 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8444 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50010 in eth0 out eth1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50010 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": "2001:db8:77::1",
+   "source_expected": "2001:db8:77::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 198.51.100.1:444 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20::ffff:ffff:ffff:ffff -> [2001:db8:1::1]:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::ffff:ffff:ffff:ffff",
+   "source_expected": "fd00:20::ffff:ffff:ffff:ffff",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:443 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:0:1:: -> [2001:db8:1::1]:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20:0:1::",
+   "source_expected": "fd00:20:0:1::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:80 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:80 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:50010 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::81]:443 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50000 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.0 -> 198.51.100.1:442 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 198.51.100.1:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 0.0.0.1:80 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:20:: -> [2001:db8:1::1]:443 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:20::",
+   "source_expected": "fd00:20::",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8444 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:8443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P1"
+   ],
+   "nat_observed": [
+    "P1"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50010 in eth0 out wlan0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.0 -> 198.51.100.1:444 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 198.51.100.1:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R100"
+   ],
+   "observed": [
+    "allow",
+    "R100"
+   ],
+   "nat": [
+    "S1"
+   ],
+   "nat_observed": [
+    "S1"
+   ],
+   "source_seen": "203.0.113.6",
+   "source_expected": "203.0.113.6",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:443 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff -> [2001:db8:1::1]:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "source_expected": "fd00:1f:ffff:ffff:ffff:ffff:ffff:ffff",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:80 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 10.30.0.80:443 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.81:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8443 in wlan1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50000 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.255 -> 198.51.100.1:443 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:80 in eth1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:80 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.9 -> 10.30.0.80:443 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.9",
+   "source_expected": "10.20.0.9",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 10.30.0.80:50010 in eth0 out eth2",
+   "predicted": [
+    "allow",
+    "R400"
+   ],
+   "observed": [
+    "allow",
+    "R400"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in wlan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:8444 in wlan1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50010 in eth0 out wlan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:443 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "2001:db8::1",
+   "source_expected": "2001:db8::1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:80 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::81]:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:80 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in eth1 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.81:80 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in wlan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8:77::1 -> [2001:db8::5]:50010 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [
+    "P2"
+   ],
+   "nat_observed": [
+    "P2"
+   ],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:443 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:80 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:80 in wlan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [fd00:30::80]:443 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50011 in eth1 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 0.0.0.1:80 in wlan1 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 10.30.0.80:443 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.77",
+   "source_expected": "192.0.2.77",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.30.0.80:80 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:80 in eth2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50000 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 198.51.100.1:443 in wlan0 out eth0",
+   "predicted": [
+    "allow",
+    "R200"
+   ],
+   "observed": [
+    "allow",
+    "R200"
+   ],
+   "nat": [
+    "M1"
+   ],
+   "nat_observed": [
+    "M1"
+   ],
+   "source_seen": "172.31.5.1",
+   "source_expected": "172.31.5.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 10.30.0.80:80 in wlan0 out eth2",
+   "predicted": [
+    "allow",
+    "R300"
+   ],
+   "observed": [
+    "allow",
+    "R300"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 10.30.0.80:50000 in eth0 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 2001:db8::1 -> [2001:db8:1::1]:80 in eth1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.77 -> 203.0.113.5:50010 in wlan0 out eth0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  }
+ ],
+ "mismatches": 0,
+ "ipv6_skipped": 0
+}

@@ -12,7 +12,7 @@ from .compiler import compile_file
 from .nftgen import SET_THRESHOLD
 import json
 
-from .diff import diff, render
+from .diff import diff, nat_diff, render
 from .evaluator import Packet, evaluate, explain
 
 
@@ -66,15 +66,23 @@ def _main(argv=None) -> int:
     x.add_argument("--proto", default="tcp", choices=["tcp", "udp", "icmp"])
     x.add_argument("--type", dest="icmp_type", help="ICMP type for --proto icmp (default echo-request)")
 
+    for p in (e, x):
+        p.add_argument("--in", dest="iif", metavar="ZONE",
+                       help="zone (or interface) the connection arrives through; needed when the policy's rules use zones "
+                            "(`other`: an interface outside every zone)")
+        p.add_argument("--out", dest="oif", metavar="ZONE", help="zone (or interface) it leaves through")
+
     q = sub.add_parser("query", help="find connections matching a question, e.g. what can quarantined POS reach?")
     q.add_argument("policy")
     q.add_argument("--src", help="source CIDR (default any)")
     q.add_argument("--dst", help="destination CIDR (default any)")
     q.add_argument("--dport", help="port or LO-HI (default any)")
     q.add_argument("--proto", choices=["tcp", "udp", "icmp"], help="default: all the policy uses")
+    q.add_argument("--in", dest="iif", metavar="ZONE", help="arriving through this zone or interface (default any)")
+    q.add_argument("--out", dest="oif", metavar="ZONE", help="leaving through this zone or interface (default any)")
     q.add_argument("--action", choices=["allow", "deny"], help="only connections with this decision")
 
-    df = sub.add_parser("diff", help="exact reachability diff between two policies")
+    df = sub.add_parser("diff", help="exact diff between two policies: who can reach what, and NAT rules")
     df.add_argument("old")
     df.add_argument("new")
     df.add_argument("--json", metavar="FILE", help="also write the changes as JSON")
@@ -83,7 +91,7 @@ def _main(argv=None) -> int:
     df.add_argument("--new-today", type=datetime.date.fromisoformat, metavar="YYYY-MM-DD",
                     help="expiry date for NEW (default --today)")
     df.add_argument("--fail-on-change", action="store_true",
-                    help="exit 3 if any connection changes between allow and deny")
+                    help="exit 3 if any connection changes between allow and deny, or any NAT rule changes")
 
     for p in (c, k, e, x, q, df):
         p.add_argument("--today", metavar="YYYY-MM-DD", type=datetime.date.fromisoformat,
@@ -176,24 +184,42 @@ def _main(argv=None) -> int:
         else:
             sys.stdout.write(res.nft)
     elif a.cmd == "eval":
-        from .evaluator import masquerade_of, translate
-        pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto))
+        from .evaluator import source_nat_of, translate
+        sent = Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a))
+        pkt, dn = translate(res.policy, sent)
         d = evaluate(res.policy, pkt)
         via = f" (port forward {dn.nat_id}: forward hook sees {pkt})" if dn else ""
-        m = masquerade_of(res.policy, pkt) if d.action == "allow" else None
-        tail = f"; source masqueraded by {m.nat_id} when it leaves {m.oif}" if m else ""
-        print(f"{Packet(a.src, a.dst, a.dport, a.proto)} => {d}{via}{tail}")
+        m = source_nat_of(res.policy, pkt) if d.action == "allow" else None
+        tail = "" if not m else f"; source masqueraded by {m.nat_id} when it leaves {m.oif_label}" \
+            if m.kind == "masquerade" else f"; source changed to {m.to} by {m.nat_id} when it leaves {m.oif_label}"
+        print(f"{sent} => {d}{via}{tail}")
     elif a.cmd == "query":
-        from .query import render as qrender, search
-        sys.stdout.write(qrender(search(res.policy, a.action, a.src, a.dst, a.dport, a.proto)))
+        from .query import render as qrender, search_nat
+        sys.stdout.write(qrender(res.policy, search_nat(res.policy, a.action, a.src, a.dst, a.dport, a.proto,
+                                                        a.iif, a.oif)))
     elif a.cmd == "explain":
         from .evaluator import translate
-        pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto))
+        pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a)))
         if dn:
-            print(f"port forward {dn.nat_id} [{dn.loc.file}:{dn.loc.line}]: {a.dst}:{a.dport} -> {dn.to}:{dn.to_port} "
+            print(f"port forward {dn.nat_id} [{dn.loc.file}:{dn.loc.line}]: {a.dst}:{a.dport} -> {pkt.dst}:{pkt.dport} "
                   f"(prerouting, before the forward rules)")
         print("\n".join(explain(res.policy, pkt)))
     return 0
+
+
+def _ways(policy, a) -> tuple:
+    """--in/--out as interfaces. Required once a rule looks at them: guessing could show the wrong decision."""
+    need = [("--in", a.iif, any(r.iif for r in policy.rules))]
+    if policy.direction == "input":
+        if a.oif:
+            raise ValueError("--out makes no sense for `direction input`: the connection ends at this machine")
+    else:
+        need.append(("--out", a.oif, any(r.oif for r in policy.rules)))
+    missing = [flag for flag, given, used in need if used and not given]
+    if missing:
+        raise ValueError(f"this policy's rules use zones, so say where the connection arrives and leaves: add "
+                         f"{' and '.join(missing)} (one of: {', '.join([z for z, _ in policy.zones] + ['other'])})")
+    return tuple(None if v is None else policy.interfaces.resolve(v) for v in (a.iif, a.oif))
 
 
 def _diff(a) -> int:
@@ -209,11 +235,11 @@ def _diff(a) -> int:
         sys.stderr.write(f"polc: cannot diff: {a.old} is `direction {pols[0].direction}` and {a.new} is "
                          f"`direction {pols[1].direction}`; they filter different traffic\n")
         return 1
-    changes = diff(*pols)
+    changes, nat = diff(*pols), nat_diff(*pols)
     sys.stdout.write(f"diff {a.old} -> {a.new}\n" + render(changes, *pols))
     if a.json:
-        _write_atomic(a.json, json.dumps([c.to_dict() for c in changes], indent=2) + "\n")
-    if a.fail_on_change and any(c.reachability_changed for c in changes):
+        _write_atomic(a.json, json.dumps([c.to_dict() for c in changes] + nat, indent=2) + "\n")
+    if a.fail_on_change and (nat or any(c.reachability_changed for c in changes)):
         return 3
     return 0
 

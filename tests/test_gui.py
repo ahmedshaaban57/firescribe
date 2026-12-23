@@ -163,7 +163,14 @@ def test_access_table_agrees_with_the_evaluator():
         edges = {ipaddress.ip_address(x) for v in nets.values() for n in v
                  for x in (ipaddress.ip_network(n)[0], ipaddress.ip_network(n)[-1])}
         edges |= {ipaddress.ip_address("198.51.100.7")}
-        inside = lambda name: [e for e in edges if name in ("any", "self") or any(e in ipaddress.ip_network(n) for n in nets.get(name, [name]))]
+        zones, cards = dict(pol.zones), [c for _, cs in pol.zones for c in cs] + [None]
+
+        def inside(label):
+            """(address, interface) pairs of one row or column: `any`, a network, a zone, or `network in zone`."""
+            name, _, zone = label.partition(" in ")
+            ifs = [c for z in (zone or name).split(", ") if z in zones for c in zones[z]] or cards
+            return [(e, i) for e in edges for i in ifs if name in ("any", "self") or name in zones
+                    or any(e in ipaddress.ip_network(n) for n in nets.get(name, [name]))]
         svc = {(r.proto, r.dport.label): r.dport for r in pol.rules}
         for s, row in zip(a["sources"], a["cells"]):
             for t, cell in zip(a["destinations"], row):
@@ -173,8 +180,8 @@ def test_access_table_agrees_with_the_evaluator():
                             r.action == "allow" and (r.proto, r.dport.label) == (proto, label) for r in pol.rules):
                         continue  # services that only appear in block rules have no entry
                     port = pm.intervals()[0][0]
-                    got = {evaluate(pol, Packet(str(x), str(y), port, proto)).action
-                           for x in inside(s) for y in inside(t) if x.version == y.version}
+                    got = {evaluate(pol, Packet(str(x), str(y), port, proto, iif=i, oif=o)).action
+                           for x, i in inside(s) for y, o in inside(t) if x.version == y.version}
                     want = scope.get((proto, label))
                     if want == "all":
                         assert got <= {"allow"}, (s, t, label)
@@ -238,3 +245,21 @@ def test_arabic_is_served_and_english_stays_the_default(srv):
     assert st == 200 and set(d) == {"exact", "patterns", "codes"} and "FireScribe" in str(d["exact"]) and "{{PRODUCT}}" not in str(d)
     st, page = req(srv, "GET", "/")
     assert b'<html lang="en"' in page
+
+
+def test_zones_and_address_translation_reach_the_page(srv):
+    from polc.gui.templates import TEMPLATES
+    text = next(t["text"] for t in TEMPLATES if "zone " in t["text"])
+    _, d = req(srv, "POST", "/api/compile", {"text": text})
+    assert not d["errors"] and not d["warnings"]           # a starter must open clean
+    assert {z["name"] for z in d["model"]["zones"]} == {"lan", "guest", "dmz", "wan"}
+    assert {n["id"] for n in d["model"]["nat"]} == {"SHARE", "SITE"}
+    ask = dict(text=text, src="198.51.100.7", dst="203.0.113.5", proto="tcp", port=443)
+    _, a = req(srv, "POST", "/api/explain", {**ask, "in": "wan", "out": "dmz"})
+    assert a["allowed"] and a["rule"] == "WEB2" and a["forwarded_by"] == "SITE"
+    _, b = req(srv, "POST", "/api/explain", {**ask, "in": "guest", "out": "dmz"})
+    assert not b["allowed"]
+    _, c = req(srv, "POST", "/api/explain", {**ask, "src": "10.20.0.5", "dst": "198.51.100.7", "in": "lan", "out": "wan"})
+    assert c["source_nat"]["id"] == "SHARE"
+    _, e = req(srv, "POST", "/api/diff", {"old": text, "new": text.replace("in wan -> web_server", "in wan -> 10.30.0.81")})
+    assert "SITE" in json.dumps(e)

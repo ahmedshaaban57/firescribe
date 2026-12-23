@@ -28,8 +28,15 @@ Comparisons (all must agree; any difference is printed as DISAGREE):
   sample      boundary + random packets -> polc evaluate() vs z3's first match
   emitted     the rule IDs present in the nft text vs polc's non-expired rules (expiry)
 
-Not modelled: NAT chains (prerouting dnat / postrouting masquerade; the forward chain is checked on
-the translated packet), interfaces, ct states other than the ones the vmap names.
+  nat         for EVERY new packet, the NAT chains in the nft text send it to the same address and port and give
+              it the same new source as the policy's NAT rules; polc's translate() and source_nat_of() agree on
+              samples, and W403 (a source rule that never runs) is printed exactly when z3 finds no packet for it
+
+Interfaces (zones) are two more free variables of the packet: the name it arrives through and leaves by, where
+any name that the ruleset does not mention is possible too.
+
+Not modelled: the address masquerade picks (it is the interface's own), ct states other than the ones the vmap
+names, and how routing chooses the outgoing interface (every combination is checked).
 
 z3 is an optional dependency for this tool only (`pip install z3-solver`); polc itself never imports
 it. Usage:
@@ -87,6 +94,7 @@ class NftRule:
     matches: list                # list of (field, values)
     verdict: str | None          # accept / drop / None (no verdict: evaluation continues)
     vmap: dict | None = None     # ct state -> verdict (ct state vmap rule)
+    nat: tuple | None = None     # (dnat / snat / masquerade, new address or None, new port or None)
     text: str = ""
 
 
@@ -150,7 +158,7 @@ def parse_nft(text: str, chain_name: str = "forward") -> NftChain:
             break
         if not ln:
             continue
-        m = re.match(r"^type filter hook \w+ priority \S+; policy (accept|drop);$", ln)
+        m = re.match(r"^type (?:filter|nat) hook \w+ priority \S+; policy (accept|drop);$", ln)
         if m:
             policy = m.group(1)
             continue
@@ -162,7 +170,7 @@ def parse_nft(text: str, chain_name: str = "forward") -> NftChain:
 
 def _parse_rule(line: str) -> NftRule:
     toks = _TOKEN.findall(line)
-    matches, verdict, vmap, rid = [], None, None, None
+    matches, verdict, vmap, rid, nat = [], None, None, None, None
     i = 0
 
     def need(n):
@@ -203,6 +211,25 @@ def _parse_rule(line: str) -> NftRule:
             else:
                 raise NftParseError(f"meta {key} not supported: {line}")
             i += 3
+        elif t in ("iifname", "oifname"):
+            need(1)
+            names = [x.strip('"') for x in _elements(toks[i + 1])]
+            if any("*" in x for x in names):
+                raise NftParseError(f"interface wildcard not supported: {line}")
+            matches.append((t[:3], names))
+            i += 2
+        elif t == "masquerade":
+            nat, i = (t, None, None), i + 1
+        elif t in ("dnat", "snat"):
+            need(3)
+            if toks[i + 1] not in ("ip", "ip6") or toks[i + 2] != "to":
+                raise NftParseError(f"unsupported {t}: {line}")
+            m = re.match(r"^(?:\[([^\]]+)\]:(\d+)|([\d.]+):(\d+)|(\S+))$", toks[i + 3])
+            addr = ipaddress.ip_address(m[1] or m[3] or m[5])
+            if addr.version != (4 if toks[i + 1] == "ip" else 6):
+                raise NftParseError(f"{t} {toks[i + 1]} to an address of the other family: {line}")
+            nat = (t, addr, int(m[2] or m[4]) if m[2] or m[4] else None)
+            i += 4
         elif t == "iif":
             need(1)
             if toks[i + 1] != '"lo"':
@@ -263,7 +290,7 @@ def _parse_rule(line: str) -> NftRule:
         raise NftParseError(f"rule without polc comment: {line}")
     if vmap is not None and verdict is not None:
         raise NftParseError(f"vmap rule with a verdict: {line}")
-    return NftRule(rid, matches, verdict, vmap, line)
+    return NftRule(rid, matches, verdict, vmap, nat, line)
 
 
 # --------------------------------------------------------------------------------------------
@@ -272,10 +299,12 @@ def _parse_rule(line: str) -> NftRule:
 class Model:
     """A symbolic packet and the chain's first-match semantics over it."""
 
-    def __init__(self, chain: NftChain, local: bool = False):
+    def __init__(self, chain: NftChain, local: bool = False, names: dict | None = None):
         """local: an input chain. Loopback and IPv6 neighbour discovery are outside what a policy describes, so
         they are left out of the packets compared here and checked on their own (check_input_builtins)."""
         self.chain = chain
+        self.names = {} if names is None else names  # interface name -> number; other numbers: any other name
+        self.iif, self.oif = z3.Int("iifname"), z3.Int("oifname")
         self.lo = z3.Bool("iif_lo")
         self.fam = z3.Int("nfproto")
         self.s4, self.d4 = z3.BitVec("saddr4", 32), z3.BitVec("daddr4", 32)
@@ -296,7 +325,7 @@ class Model:
         for r, c in zip(chain.rules, self.conds):
             if r.vmap is not None:
                 self.terms.append(z3.And(c, z3.Or([self.ct == CT[s] for s in r.vmap])))
-            elif r.verdict is not None:
+            elif r.verdict is not None or r.nat is not None:
                 self.terms.append(c)
             else:
                 self.terms.append(z3.BoolVal(False))
@@ -349,11 +378,16 @@ class Model:
                 ors.append(self.dport == int(e))
         return z3.Or(ors)
 
+    def _if_in(self, var, names):
+        return z3.Or([var == self.names.setdefault(n, len(self.names) + 1) for n in names])
+
     def _cond(self, r: NftRule):
         cs = []
         for fld, val in r.matches:
             if fld == "lo":
                 cs.append(self.lo)
+            elif fld in ("iif", "oif"):
+                cs.append(self._if_in(self.iif if fld == "iif" else self.oif, val))
             elif fld == "fam":
                 cs.append(z3.Or([self.fam == v for v in val]))
             elif fld == "proto":
@@ -394,13 +428,15 @@ class Model:
         fam = val(self.fam)
         src = ipaddress.ip_address(val(self.s4)) if fam == 4 else ipaddress.IPv6Address(val(self.s6))
         dst = ipaddress.ip_address(val(self.d4)) if fam == 4 else ipaddress.IPv6Address(val(self.d6))
-        return {"fam": fam, "src": str(src), "dst": str(dst), "proto": val(self.proto),
+        back = {v: k for k, v in self.names.items()}
+        return {"iif": back.get(val(self.iif)), "oif": back.get(val(self.oif)), "fam": fam, "src": str(src), "dst": str(dst), "proto": val(self.proto),
                 "dport": val(self.dport), "itype": val(self.itype), "ct": CT_STATES[val(self.ct)]}
 
     def fix(self, p: dict):
         """Constraints that pin the symbolic packet to a concrete one."""
         cs = [self.fam == p["fam"], self.proto == p["proto"], self.dport == p["dport"],
-              self.itype == p["itype"], self.ct == CT[p["ct"]]]
+              self.itype == p["itype"], self.ct == CT[p["ct"]],
+              self.iif == self.names.get(p.get("iif"), 0), self.oif == self.names.get(p.get("oif"), 0)]
         if p["fam"] == 4:
             cs += [self.s4 == int(ipaddress.IPv4Address(p["src"])), self.d4 == int(ipaddress.IPv4Address(p["dst"]))]
         else:
@@ -487,7 +523,7 @@ def to_polc_packet(p: dict):
         else:
             name = ICMP6_TO_NAME.get(p["itype"])
             dport = ICMP4_TYPE[name] if name in ICMP4_TYPE else 254  # 254: no named ICMPv4 type
-    return Packet(p["src"], p["dst"], dport, proto or f"proto{p['proto']}")
+    return Packet(p["src"], p["dst"], dport, proto or f"proto{p['proto']}", p.get("iif"), p.get("oif"))
 
 
 def ir_decision(model: Model, policy, index: dict):
@@ -498,7 +534,8 @@ def ir_decision(model: Model, policy, index: dict):
     for r in reversed(policy.rules):
         alts = []
         for fam in r.families:
-            cs = [model.fam == fam]
+            cs = [model.fam == fam] + [model._if_in(v, ifs) for v, ifs in ((model.iif, r.iif), (model.oif, r.oif))
+                                       if ifs is not None]
             for m, var in ((r.src, model.s4 if fam == 4 else model.s6), (r.dst, model.d4 if fam == 4 else model.d6)):
                 if m.nets is not None:
                     cs.append(model._addr_in(var, fam, "{" + ", ".join(str(n) for n in m.nets if n.version == fam) + "}"))
@@ -517,6 +554,66 @@ def ir_decision(model: Model, policy, index: dict):
             alts.append(z3.And(cs))
         dec = z3.If(z3.Or(alts), z3.IntVal(index[r.rule_id]), dec)
     return dec
+
+
+NAT_KIND = {"dnat": 1, "snat": 2, "masquerade": 3}
+
+
+def _nat_outcome(model: Model, cases):
+    """z3 terms (kind, new address, new port) of the first case that matches; kind 0 and unchanged otherwise.
+    cases: [(condition, kind, address or None, port or None)]"""
+    kind, addr, port = z3.IntVal(0), z3.BitVecVal(0, 128), model.dport
+    for cond, k, a, p in reversed(cases):
+        kind = z3.If(cond, z3.IntVal(NAT_KIND[k]), kind)
+        addr = z3.If(cond, z3.BitVecVal(int(a) if a is not None else 0, 128), addr)
+        port = z3.If(cond, z3.BitVecVal(p, 16) if p is not None else model.dport, port)
+    return kind, addr, port
+
+
+def check_nat(text: str, pol, sink, rep, names: dict, rng: random.Random, samples: int) -> None:
+    from polc.evaluator import source_nat_of, translate
+    for chain, kinds in (("prerouting", ("dnat",)), ("postrouting", ("masquerade", "snat"))):
+        rules = [n for n in pol.nat if n.kind in kinds]
+        present = re.search(rf"^\tchain {chain} \{{", text, re.M) is not None
+        rep.check(present == bool(rules), f"nat: chain {chain} is {'present' if present else 'missing'}")
+        if not present or not rules:
+            continue
+        model = Model(parse_nft(text, chain), names=names)
+        rep.check(model.chain.policy == "accept" and all(r.nat for r in model.chain.rules), f"nat: odd rule in {chain}")
+        nft = _nat_outcome(model, [(c, *r.nat) for r, c in zip(model.chain.rules, model.conds)])
+        cases = []
+        for n in rules:  # the policy language's meaning, written here from the rule's data
+            s, d = (model.s4, model.d4) if n.fam == 4 else (model.s6, model.d6)
+            cs = [model.fam == n.fam] + [model._if_in(v, ifs) for v, ifs in ((model.iif, n.iif), (model.oif, n.oif)) if ifs]
+            if n.kind == "dnat":
+                cs += [model.proto == PROTO_OF[n.proto], d == int(n.pub),
+                       z3.Or([z3.And(z3.UGE(model.dport, r.lo), z3.ULE(model.dport, r.hi)) for r in n.pub_ports.ranges])]
+            elif n.src.nets is not None:
+                cs.append(model._addr_in(s, n.fam, "{" + ", ".join(str(x) for x in n.src.nets if x.version == n.fam) + "}"))
+            cases.append((z3.And(cs), n.kind, n.to, n.to_port))
+        want = _nat_outcome(model, cases)
+        cex = model.solve(model.ct == CT["new"], z3.Or([a != b for a, b in zip(nft, want)]))
+        rep.check(cex is None, f"nat: {chain} differs from the policy for {cex and to_polc_packet(model.packet_of(cex))}")
+        if chain == "postrouting":
+            dead = {rid for rid in model.ids if model.solve(model.first_is_id(rid)) is None}
+            said = {n.nat_id for n in rules for x in sink.items if x.code == "W403" and x.loc == n.loc}
+            rep.check(dead == said, f"nat: never used per z3 {sorted(dead)}, W403 printed for {sorted(said)}")
+        hits = [p for c, *_ in cases if (m := model.solve(model.ct == CT["new"], c)) is not None
+                for p in [model.packet_of(m)]]
+        for p in hits + boundary_packets(model, rng, samples):
+            pk = to_polc_packet(p)
+            m = model.solve(*model.fix(p))
+            kind, addr, port = (m.eval(x, model_completion=True).as_long() for x in nft)
+            # polc treats an interface the packet leaves out as "wherever the rule applies"; name it here
+            pk = type(pk)(pk.src, pk.dst, pk.dport, pk.proto, p.get("iif") or "(other)",
+                          p.get("oif") or "(other)")
+            if chain == "prerouting":
+                new, n = translate(pol, pk)
+                got = (1, int(ipaddress.ip_address(new.dst)), new.dport) if n else (0, 0, port)
+            else:
+                n = source_nat_of(pol, pk)
+                got = (NAT_KIND[n.kind], int(n.to) if n.to else 0, port) if n else (0, 0, port)
+            rep.check(got == (kind, addr, port), f"nat sample {chain} {pk}: polc {got}, z3 {(kind, addr, port)}")
 
 
 def check_input_builtins(model: Model, rep) -> None:
@@ -579,7 +676,8 @@ def boundary_packets(model: Model, rng: random.Random, n_random: int) -> list[di
                     "dst": str(ipaddress.ip_address(rng.choice(pool)) if fam == 4 else ipaddress.IPv6Address(rng.choice(pool))),
                     "proto": rng.choice((6, 6, 17, 17, 1, 58, 132)),
                     "dport": rng.choice(sorted(ports)) if rng.random() < 0.8 else rng.randint(0, 65535),
-                    "itype": rng.choice(itypes), "ct": "new"})
+                    "itype": rng.choice(itypes), "ct": "new",
+                    **({k: rng.choice([None, *model.names]) for k in ("iif", "oif")} if model.names else {})})
     return out
 
 
@@ -687,6 +785,9 @@ def crosscheck_text(text: str, file: str = "<policy>", today=None, samples: int 
         d = evaluate(pol, pk)
         rep.check((d.rule_id, d.action) == (zid, zact), f"sample {pk}: polc evaluate {d}, z3 {zact} by {zid}")
         rep.check((dm.rule_id, dm.action) == (zid, zact), f"sample {pk}: polc evaluate_many {dm}, z3 {zact} by {zid}")
+
+    if pol.nat:
+        check_nat(nft_text if nft_text is not None else res.nft, pol, res.sink, rep, model.names, rng, min(samples, 60))
 
     # stateful: z3 confirms which ct states the builtin vmap decides (polc models new flows only)
     if pol.stateful:
