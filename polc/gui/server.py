@@ -6,16 +6,28 @@ compiles, explains and diffs in memory and hands the nft text to the browser for
 Safety: requests must name 127.0.0.1/localhost in the Host header (blocks DNS-rebinding pages), POSTs must
 carry the header `X-Polc: 1` (a cross-site form or image cannot set it without a CORS preflight, which this
 server never grants), and request bodies are capped at 2 MB.
+
+Starting it twice: the page keeps the policy in the browser's storage, which belongs to one address and port. A
+second copy on another port would therefore look empty. So a second start opens the copy that is already running,
+or, when that copy is from before an update, stops it and takes over its port.
 """
 from __future__ import annotations
 
 import datetime
+import hashlib
+import http.client
+import ipaddress
 import json
 import re
+import socket
 import threading
+import time
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 
 from .. import PRODUCT, __version__
 from ..compiler import compile_text
@@ -26,12 +38,19 @@ from .model import access_table, fixes, model
 from .templates import TEMPLATES
 
 MAX_BODY = 2 * 1024 * 1024
-POLICY_FILE = "policy.pol"
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
           "/app.css": ("app.css", "text/css; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/ar.json": ("ar.json", "application/json; charset=utf-8"),
           "/logo.svg": ("logo.svg", "image/svg+xml")}
+PORTS_TRIED = 20                # the first port and the 19 after it
+NAME = re.compile(r"^[ \t]*policy[ \t]+([\w-]+)", re.M)
 COMMENT = re.compile(r'comment "polc:(\S+) [^"]*:(\d+)"')
+
+
+def policy_file(text: str) -> str:
+    """The name the Save button gives the policy, so the file:line in the nft comments points to a file that exists."""
+    m = NAME.search(text)
+    return (m[1] if m else "policy") + ".pol"
 
 
 # ---- plain words ------------------------------------------------------------------------------------------
@@ -110,7 +129,7 @@ def _today(body):
 
 def api_compile(body: dict) -> dict:
     text, today = body.get("text", ""), _today(body)
-    res = compile_text(text, POLICY_FILE, today=today)
+    res = compile_text(text, policy_file(text), today=today)
     fix = fixes(text, res, today)
     diags = [(d.severity, _diag(d, fix.get(i, ()))) for i, d in enumerate(res.sink.items)]
     out = {"ok": res.ok, "summary": summary(res), "errors": [x for s, x in diags if s == "error"],
@@ -124,7 +143,8 @@ def api_compile(body: dict) -> dict:
 
 
 def api_explain(body: dict) -> dict:
-    res = compile_text(body.get("text", ""), POLICY_FILE, today=_today(body))
+    text = body.get("text", "")
+    res = compile_text(text, policy_file(text), today=_today(body))
     if res.policy is None:
         return {"ok": False, "summary": summary(res)}
     proto = body.get("proto", "tcp")
@@ -136,7 +156,15 @@ def api_explain(body: dict) -> dict:
         try:
             port = int(body.get("port"))
         except (TypeError, ValueError):
+            port = 0
+        if not 1 <= port <= 65535:
             return {"ok": False, "summary": "port must be a number from 1 to 65535"}
+    for k in ("src", "dst"):
+        try:
+            ipaddress.ip_address(str(body.get(k, "")).strip())
+        except ValueError:
+            return {"ok": False, "summary": f"'{body.get(k, '')}' is not the address of one machine. Write one such as "
+                                            "10.20.0.15, not a name or a whole network."}
     pol, ways = res.policy, [str(body.get(k) or "").strip() for k in ("in", "out")]
     needs = [any(r.iif for r in pol.rules), any(r.oif for r in pol.rules)]
     if any(n and not w for n, w in zip(needs, ways)):
@@ -208,7 +236,23 @@ def api_services(_body=None) -> dict:
 
 
 def api_meta() -> dict:
-    return {"product": PRODUCT, "version": __version__, "templates": TEMPLATES, **api_services()}
+    return {"product": PRODUCT, "version": __version__, "build": build(), "templates": TEMPLATES, **api_services()}
+
+
+@lru_cache(maxsize=None)
+def asset(name: str) -> bytes:
+    """Read once and kept: an update on disk must not mix a new page with the old program that is still running."""
+    return resources.files("polc.gui").joinpath(name).read_bytes().replace(b"{{PRODUCT}}", PRODUCT.encode())
+
+
+@lru_cache(maxsize=None)
+def build() -> str:
+    """Changes whenever any file of the program changes, so a running copy can tell if it is the same one."""
+    root, h = Path(__file__).resolve().parent.parent, hashlib.sha256()
+    for f in sorted(root.rglob("*")):
+        if f.is_file() and "__pycache__" not in f.parts:
+            h.update(f.relative_to(root).as_posix().encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()[:16]
 
 
 ROUTES = {"/api/compile": api_compile, "/api/explain": api_explain, "/api/diff": api_diff}
@@ -244,8 +288,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": "forbidden host"})
         if self.path in ASSETS:
             name, ctype = ASSETS[self.path]
-            page = resources.files("polc.gui").joinpath(name).read_bytes()
-            return self._send(200, page.replace(b"{{PRODUCT}}", PRODUCT.encode()), ctype)
+            return self._send(200, asset(name), ctype)
         if self.path == "/api/meta":
             return self._json(200, api_meta())
         if self.path == "/api/services":
@@ -257,6 +300,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": "forbidden host"})
         if self.headers.get("X-Polc") != "1":
             return self._json(403, {"error": "missing X-Polc header"})
+        if self.path == "/api/stop":          # only another start of this program asks for it (see serve)
+            self._json(200, {"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return None
         fn = ROUTES.get(self.path)
         if fn is None:
             return self._json(404, {"error": "not found"})
@@ -278,24 +325,84 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(500, {"ok": False, "summary": f"internal error: {type(e).__name__}: {e}"})
 
 
+class Server(ThreadingHTTPServer):
+    # http.server asks to reuse the address. On Windows that lets two programs listen on one port at the same time.
+    allow_reuse_address = not hasattr(socket, "SO_EXCLUSIVEADDRUSE")
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def make_server(port: int = 8765) -> ThreadingHTTPServer:
     last = None
-    for p in ([port] + list(range(port + 1, port + 20)) if port else [0]):
+    for p in (range(port, min(port + PORTS_TRIED, 65536)) if port else [0]):
         try:
-            return ThreadingHTTPServer(("127.0.0.1", p), Handler)
+            return Server(("127.0.0.1", p), Handler)
         except OSError as e:
             last = e
     raise OSError(f"no free port near {port}: {last}")
 
 
+def _call(port: int, method: str, path: str) -> dict | None:
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        c.request(method, path, headers={"X-Polc": "1"})
+        r = c.getresponse()
+        data = json.loads(r.read(MAX_BODY)) if r.status == 200 else None
+        return data if isinstance(data, dict) else None
+    except (OSError, http.client.HTTPException, ValueError):
+        return None                     # nothing there, or some other program
+    finally:
+        c.close()
+
+
+def running(port: int) -> list[tuple[int, str]]:
+    """(port, build) of every copy of this program that already answers on one of the ports we would use."""
+    ports = range(port, min(port + PORTS_TRIED, 65536))
+    with ThreadPoolExecutor(PORTS_TRIED) as pool:   # together: Windows needs a second to refuse each closed port
+        found = pool.map(lambda p: _call(p, "GET", "/api/meta"), ports)
+        return [(p, str(m.get("build", ""))) for p, m in zip(ports, found) if m and m.get("product") == PRODUCT]
+
+
+def _replace(port: int) -> ThreadingHTTPServer | None:
+    """Stop the older copy on this port and take its place, or None if it does not know how to stop."""
+    if not _call(port, "POST", "/api/stop"):
+        return None
+    for _ in range(50):
+        try:
+            return Server(("127.0.0.1", port), Handler)
+        except OSError:
+            time.sleep(0.1)
+    return None
+
+
 def serve(port: int = 8765, open_browser: bool = True) -> int:
-    srv = make_server(port)
+    srv, copies = None, running(port) if port else []
+    for p, b in copies:
+        if b == build():
+            url = f"http://127.0.0.1:{p}/"
+            print(f"{PRODUCT} is already running: {url}")
+            if open_browser:
+                webbrowser.open(url)
+            return 0
+    for p, _ in copies:
+        srv = _replace(p)
+        if srv:
+            print(f"An older {PRODUCT} was still running. It was stopped, and this one took its place.")
+            break
+        print(f"An older {PRODUCT} is still running on port {p}. Close its window: your policy is on the page it opened.")
+    srv = srv or make_server(port)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
-    print(f"{PRODUCT} (polc gui): open {url}  (Ctrl+C to stop; this page only compiles and explains, it never applies rules)")
+    print(f"{PRODUCT} (polc gui): open {url}  (Ctrl+C to stop; this page only compiles and explains, it never applies rules)",
+          flush=True)
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()
+        print(f"{PRODUCT}: stopped, because a newer copy was started")
     except KeyboardInterrupt:
         print("\npolc gui: stopped")
     finally:

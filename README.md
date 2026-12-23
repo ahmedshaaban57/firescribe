@@ -24,6 +24,8 @@ blocked") into an **nftables** rules file for a Linux gateway.
 2. Download this repository (green **Code** button, **Download ZIP**) and unzip it.
 3. On Windows double-click **`START_POLC.bat`**. On Linux or macOS run `python3 -m polc gui`.
 
+For a desktop icon on Windows, double-click `ADD_DESKTOP_ICON.bat` once.
+
 Your browser opens the page. Press **New**, choose **Small shop**, and fix the mistake we left in it. The
 [five-minute walk-through](how-to-use/README.md) shows how. &nbsp;|&nbsp; [الشرح بالعربي](how-to-use/README_AR.md)
 

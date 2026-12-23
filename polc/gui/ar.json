@@ -177,6 +177,7 @@
   "Write at least one port.": "اكتب منفذًا واحدًا على الأقل.",
   "An address looks like 10.20.0.15 or 10.20.0.0/24.": "العنوان يُكتب هكذا: 10.20.0.15 أو 10.20.0.0/24.",
   "A port looks like 443 or 8000-8100.": "المنفذ يُكتب هكذا: 443 أو 8000-8100.",
+  "Updated from the other tab": "تم التحديث من التبويب الآخر",
   "Copied": "تم النسخ",
   "The browser did not allow copying. Use Download nft.": "المتصفح لم يسمح بالنسخ. استخدم زر التنزيل.",
   "Starting point updated": "تم تحديث نقطة البداية",
@@ -257,6 +258,7 @@
   "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.": "راوتر لبيت أو محل: الشبكة الداخلية والضيوف يخرجون بعنوان إنترنت واحد، ومنفذ عام يوصل إلى خادم ويب."
  },
  "patterns": [
+    ["^'(.*)' is not the address of one machine\\. Write one such as 10\\.20\\.0\\.15, not a name or a whole network\\.$", "$1 ليس عنوان جهاز واحد. اكتب عنوانًا مثل 10.20.0.15، لا اسمًا ولا شبكة كاملة."],
     ["^How to fix: add an allow rule for (tcp|udp) to (\\S+) port (\\S+), or remove (\\S+)$", "طريقة الإصلاح: أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"],
     ["^How to fix: the first NAT rule that fits decides; move (\\S+) up, or delete it$", "طريقة الإصلاح: أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"],
   [

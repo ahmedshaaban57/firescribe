@@ -148,7 +148,7 @@ dialog form { padding:22px; display:grid; gap:12px; } dialog h2 { font-size:20px
 .templates { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .templates button { text-align:start; white-space:normal; padding:14px; } .templates small { display:block; font-weight:400; color:var(--muted); margin-top:3px; }
 .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#122763; color:#fff; padding:10px 12px 10px 18px; border-radius:12px; display:flex; gap:16px; align-items:center; box-shadow:0 10px 30px #0a112955; border:1px solid #ffffff2e; } .toast button { background:var(--gold); border:0; color:#2b1d00; padding:5px 13px; }
 
-@media (max-width:1100px) { .cols { grid-template-columns:minmax(0,1fr); } .rail { width:auto; } .rail a { font-size:0; gap:0; } .local { display:none; } .tester { grid-template-columns:1fr 1fr; } }
+@media (max-width:1100px) { .top { flex-wrap:wrap; } .cols { grid-template-columns:minmax(0,1fr); } .rail { width:auto; } .rail a { font-size:0; gap:0; } .local { display:none; } .tester { grid-template-columns:1fr 1fr; } }
 @media (max-width:760px) {
   .top { flex-wrap:wrap; padding:10px 14px; } .doc { border:0; padding:0; } .actions { flex-wrap:wrap; }
   .shell { flex-direction:column; } .rail { flex-direction:row; border-inline-end:0; border-bottom:1px solid var(--line); padding:6px; justify-content:space-between; }

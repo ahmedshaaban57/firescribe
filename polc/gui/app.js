@@ -421,6 +421,10 @@ $("policy").addEventListener("input", () => { const v = $("policy").value; clear
 $("policy").addEventListener("blur", () => { if (timer) { clearTimeout(timer); timer = 0; setText($("policy").value, "", true); } });
 $("policy").addEventListener("scroll", syncScroll);
 $("undo").onclick = undo; $("redo").onclick = redo; $("toast").lastElementChild.onclick = undo;
+addEventListener("storage", (e) => {    // the page is open twice: both tabs show the same policy, so neither overwrites the other
+  if (e.key !== "policy" || e.newValue === null || e.newValue === text) return;
+  clearTimeout(timer); timer = 0; document.querySelectorAll("dialog[open]").forEach(d => d.close()); setText(e.newValue, "Updated from the other tab", true);
+});
 addEventListener("keydown", (e) => { if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return; const k = e.key.toLowerCase(); if (k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === "y") { e.preventDefault(); redo(); } });
 $("m-cards").onclick = () => mode("cards"); $("m-text").onclick = () => mode("text"); $("pill").onclick = () => { location.hash = "#rules"; $("check").scrollIntoView({block: "nearest"}); };
 $("add-rule").onclick = () => ruleDialog(null); $("add-net").onclick = () => nameDialog("net"); $("add-port").onclick = () => nameDialog("port"); $("add-zone").onclick = () => nameDialog("zone"); $("add-nat").onclick = () => natDialog(); $("ft-kind").onchange = natKind; $("f-nat").addEventListener("submit", saveNat);

@@ -22,6 +22,13 @@ The full explanation, in Arabic, is in [how-we-made-it](../how-we-made-it/README
 1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) and tick "Add python.exe to PATH".
 2. Double-click `START_POLC.bat` in the project folder. Your browser opens by itself.
 3. Keep the black window open while you work. Closing it stops FireScribe.
+4. For an icon on the desktop, double-click `ADD_DESKTOP_ICON.bat` once. From then on, the icon starts FireScribe.
+
+Starting it a second time opens the page that is already running. After an update, start it again: the new version
+takes the place of the old one, and your policy is still on the page. If you move the project folder, run
+`ADD_DESKTOP_ICON.bat` again.
+
+The page keeps your work in this browser only. Press **Save policy** for a copy you can keep.
 
 **Linux or macOS**
 
@@ -135,6 +142,7 @@ Loaded rules are lost at reboot. To keep them, include the file from your system
 |---|---|
 | "needs Python 3.10 or newer" | Install Python with "Add to PATH" ticked, then start again |
 | The browser did not open | Copy the address from the black window |
+| The icon does nothing, or its picture is blank | The folder was moved. Double-click `ADD_DESKTOP_ICON.bat` in its new place |
 | The page stopped answering | The black window was closed. Start it again |
 | The download button is off | The policy has an error. Fix it first |
 | An allowed connection is still blocked on the gateway | Another firewall table may block it: `sudo python3 -m polc audit shop.pol` |

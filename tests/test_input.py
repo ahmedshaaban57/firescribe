@@ -22,7 +22,7 @@ def codes(text):
 
 
 def _netns():
-    return all(map(shutil.which, ("unshare", "nsenter", "nft"))) and \
+    return all(map(shutil.which, ("unshare", "nsenter", "nft", "ip"))) and \
         subprocess.run(["unshare", "-m", "-n", "true"], capture_output=True).returncode == 0
 
 

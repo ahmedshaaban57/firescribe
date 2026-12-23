@@ -2,6 +2,8 @@
 import http.client
 import json
 import re
+import subprocess
+import sys
 import threading
 from html.parser import HTMLParser
 from pathlib import Path
@@ -70,6 +72,21 @@ def test_explain_allowed_and_blocked(srv):
     assert d["summary"] == "No, blocked by the default action."
     _, d = req(srv, "POST", "/api/explain", {"text": OK, "src": "nonsense", "dst": "10.9.0.1", "proto": "tcp", "port": 443})
     assert not d["ok"]
+
+
+@pytest.mark.parametrize("over, says", [
+    ({"port": 70000}, "from 1 to 65535"), ({"port": 0}, "from 1 to 65535"), ({"port": ""}, "from 1 to 65535"),
+    ({"src": "terminals"}, "'terminals' is not the address of one machine"),
+    ({"dst": "10.9.0.0/24"}, "'10.9.0.0/24' is not the address of one machine"),
+])
+def test_explain_refuses_what_is_not_a_connection(srv, over, says):
+    _, d = req(srv, "POST", "/api/explain", {"text": OK, "src": "10.0.0.5", "dst": "10.9.0.1", "proto": "tcp", "port": 443, **over})
+    assert not d["ok"] and says in d["summary"]
+
+
+def test_comments_name_the_file_the_save_button_makes(srv):
+    _, d = req(srv, "POST", "/api/compile", {"text": OK.replace("policy t", "policy branch_7")})
+    assert 'comment "polc:R1 branch_7.pol:6"' in d["nft"]
 
 
 def test_diff_in_plain_words(srv):
@@ -263,3 +280,78 @@ def test_zones_and_address_translation_reach_the_page(srv):
     assert c["source_nat"]["id"] == "SHARE"
     _, e = req(srv, "POST", "/api/diff", {"old": text, "new": text.replace("in wan -> web_server", "in wan -> 10.30.0.81")})
     assert "SITE" in json.dumps(e)
+
+
+# ---- starting it twice, and after an update -----------------------------------------------------------------
+@pytest.fixture
+def quiet_ports(monkeypatch):
+    """A free port, no browser, and only two ports tried, so tests never meet a FireScribe the developer has open."""
+    from polc.gui import server
+    opened = []
+    monkeypatch.setattr(server.webbrowser, "open", opened.append)
+    monkeypatch.setattr(server, "PORTS_TRIED", 2)
+    s = server.make_server(0); port = s.server_address[1]; s.server_close()
+    return server, port, opened
+
+
+def _start(server, port):
+    t = threading.Thread(target=server.serve, args=(port, False), daemon=True)
+    t.start()
+    for _ in range(50):
+        if server.running(port):
+            return t
+        t.join(0.1)
+    raise AssertionError("did not start")
+
+
+def test_second_start_opens_the_running_copy(quiet_ports, capsys):
+    server, port, opened = quiet_ports
+    first = _start(server, port)
+    assert server.serve(port, True) == 0                         # returns at once instead of starting a second copy
+    assert opened == [f"http://127.0.0.1:{port}/"] and "already running" in capsys.readouterr().out
+    assert first.is_alive()
+    server._call(port, "POST", "/api/stop"); first.join(5)
+    assert not first.is_alive()
+
+
+def test_start_after_an_update_replaces_the_old_copy_on_the_same_port(quiet_ports, monkeypatch):
+    server, port, _ = quiet_ports
+    old = subprocess.Popen([sys.executable, "-m", "polc", "gui", "--no-browser", "--port", str(port)], cwd=ROOT,
+                           stdout=subprocess.PIPE, text=True)
+    old.stdout.readline()                                         # printed when it is listening
+    assert server.running(port) == [(port, server.build())]
+    monkeypatch.setattr(server, "build", lambda: "newer")
+    new = threading.Thread(target=server.serve, args=(port, False), daemon=True); new.start()
+    assert "a newer copy was started" in old.communicate(timeout=10)[0] and old.returncode == 0
+    for _ in range(50):
+        if server.running(port):
+            break
+        new.join(0.1)
+    assert server.running(port) == [(port, "newer")]             # same address, so the browser still has the policy
+    server._call(port, "POST", "/api/stop"); new.join(5)
+
+
+def test_another_program_on_the_port_is_left_alone(quiet_ports):
+    from http.server import BaseHTTPRequestHandler
+    server, port, _ = quiet_ports
+    other = server.Server(("127.0.0.1", port), BaseHTTPRequestHandler)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    assert server.running(port) == []
+    mine = server.make_server(port)
+    assert mine.server_address[1] == port + 1
+    mine.server_close(); other.shutdown(); other.server_close()
+
+
+def test_a_web_page_cannot_stop_it(srv):
+    assert req(srv, "POST", "/api/stop", {}, headers={"X-Polc": "0"})[0] == 403
+    assert req(srv, "POST", "/api/stop", {}, headers={"Host": "evil.example"})[0] == 403
+    assert req(srv, "GET", "/api/meta")[0] == 200
+
+
+def test_desktop_icon_files():
+    ico = (ROOT / "desktop/firescribe.ico").read_bytes()
+    n = int.from_bytes(ico[4:6], "little")
+    assert ico[:4] == b"\0\0\1\0" and {ico[6 + 16 * i] or 256 for i in range(n)} >= {16, 32, 48, 256}
+    ps1 = (ROOT / "desktop/add-shortcut.ps1").read_bytes()
+    assert all(b < 128 for b in ps1)                             # PowerShell 5.1 misreads UTF-8 without a BOM
+    assert "START_POLC.bat" in ps1.decode() and "add-shortcut.ps1" in (ROOT / "ADD_DESKTOP_ICON.bat").read_text()

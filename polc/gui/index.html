@@ -101,7 +101,7 @@
     <div class="bar"><button id="copy">Copy</button><button class="primary" id="download2" disabled>Download nft</button></div></div>
   <div id="map"></div>
   <details class="panel" id="full"><summary>The complete file</summary><pre class="nft" id="nft"></pre></details>
-  <div class="panel load"><h2>Load it on the Linux machine</h2><ol><li>Copy the file to the machine that will filter the traffic.</li><li>Check it without changing anything: <code>sudo nft -c -f <span class="fname">policy.nft</span></code></li><li>Load it: <code>sudo nft -f <span class="fname">policy.nft</span></code></li></ol><p>Safer: put the policy file on that machine and run <code>sudo python3 -m polc apply policy.pol --allow-host</code>. It loads the rules, checks them in the kernel, and puts the old rules back by itself after 60 seconds unless you confirm with <code>sudo python3 -m polc confirm <span class="pname">policy</span> --allow-host</code>.</p></div>
+  <div class="panel load"><h2>Load it on the Linux machine</h2><ol><li>Copy the file to the machine that will filter the traffic.</li><li>Check it without changing anything: <code>sudo nft -c -f <span class="fname">policy.nft</span></code></li><li>Load it: <code>sudo nft -f <span class="fname">policy.nft</span></code></li></ol><p>Safer: put the policy file on that machine and run <code>sudo python3 -m polc apply <span class="pname">policy</span>.pol --allow-host</code>. It loads the rules, checks them in the kernel, and puts the old rules back by itself after 60 seconds unless you confirm with <code>sudo python3 -m polc confirm <span class="pname">policy</span> --allow-host</code>.</p></div>
 </section>
 
 <section id="v-learn" class="view" hidden>
