@@ -1,0 +1,15 @@
+# What one server may open by itself. A program that was broken into cannot call home.
+policy    server_output
+direction output
+default   deny
+stateful  yes
+log_default yes
+
+net dns_server = 10.40.0.53
+net updates    = 10.40.0.80
+port dns = 53
+port web = 80, 443
+
+rule DNS    allow  udp from self to dns_server port dns
+rule UPDATE allow  tcp from self to updates    port web
+rule OTHER  reject tcp from self to any        port web log

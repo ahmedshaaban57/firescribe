@@ -15,7 +15,13 @@ PORT_MIN, PORT_MAX = 1, 65535
 FAMILIES = (4, 6)  # IP versions
 FAMILY_MAX = {4: 2**32 - 1, 6: 2**128 - 1}
 FAMILY_NAME = {4: "ipv4", 6: "ipv6"}
-PROTOCOLS = {"tcp": 6, "udp": 17, "icmp": 1}  # supported L4 protocols and their IANA numbers
+# supported L4 protocols and their IANA numbers. "other" stands for every protocol without a name here: only
+# rules for `all` protocols can match it.
+PROTOCOLS = {"tcp": 6, "udp": 17, "icmp": 1, "sctp": 132, "esp": 50, "ah": 51, "gre": 47, "igmp": 2, "ospf": 89,
+             "vrrp": 112, "other": 255}
+PORT_PROTOCOLS = ("tcp", "udp", "sctp")           # these have ports; icmp has types; the rest have neither
+PORTLESS = ("esp", "ah", "gre", "igmp", "ospf", "vrrp")
+ALL = "all"                                       # a rule for every protocol
 # ICMP: one policy keyword for ICMP (IPv4) and ICMPv6 (IPv6). Types are stored as their ICMPv4
 # numbers (family-neutral in the IR) and translated per family when generating rules.
 ICMP_TYPES = {"echo-reply": 0, "destination-unreachable": 3, "echo-request": 8,
@@ -23,7 +29,16 @@ ICMP_TYPES = {"echo-reply": 0, "destination-unreachable": 3, "echo-request": 8,
 ICMP_TYPE_NAME = {v: k for k, v in ICMP_TYPES.items()}
 ICMP6_NUMBER = {0: 129, 3: 1, 8: 128, 11: 3, 12: 4}  # ICMPv4 number -> ICMPv6 number, same nft name
 # value range of the 4th match dimension: TCP/UDP destination port, ICMP type
-UNIVERSE_OF = {"tcp": (0, 65535), "udp": (0, 65535), "icmp": (0, 255)}
+UNIVERSE_OF = {p: (0, 65535) if p in PORT_PROTOCOLS else (0, 255) if p == "icmp" else (0, 0) for p in PROTOCOLS}
+
+# Time: minutes of the week, Monday 00:00 UTC = 0
+DAY = 24 * 60
+WEEK = 7 * DAY
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def clock_text(minute: int) -> str:
+    return f"{DAYS[minute % WEEK // DAY]} {minute % DAY // 60:02}:{minute % 60:02}"
 
 
 @dataclass(frozen=True)
@@ -40,6 +55,7 @@ class AddrMatch:
     """None means 'any'; otherwise a collapsed, sorted tuple of IPv4 and/or IPv6 networks."""
     nets: Optional[tuple]
     label: str  # human label from the source, e.g. 'pos_devices'
+    excluded: Optional[tuple] = None  # `not X`: the networks of X; `nets` then holds everything else
 
     @property
     def is_any(self) -> bool:
@@ -70,7 +86,14 @@ class AddrMatch:
     def intervals(self, fam: int = 4) -> list[tuple[int, int]]:
         if self.is_any:
             return [(0, FAMILY_MAX[fam])]
-        return [(int(n.network_address), int(n.broadcast_address)) for n in self.nets_of(fam)]
+        out = []
+        for n in sorted(self.nets_of(fam)):  # neighbouring networks become one interval: fewer pieces to compare
+            lo, hi = int(n.network_address), int(n.broadcast_address)
+            if out and lo == out[-1][1] + 1:
+                out[-1] = (out[-1][0], hi)
+            else:
+                out.append((lo, hi))
+        return out
 
 
 @dataclass(frozen=True)
@@ -93,10 +116,34 @@ class PortMatch:
 
 
 @dataclass(frozen=True)
+class Limit:
+    """What an allow rule still lets through. Above it, the rule drops instead of accepting."""
+    count: int
+    per: Optional[str] = None   # "second", "minute", "hour", "day"; None: connections open at the same time
+    burst: int = 5              # rates only: how many may come at once before the rate counts
+    each_source: bool = False   # count every source address on its own
+
+    def __str__(self):
+        return (f"{self.count}/{self.per}" + (f" burst {self.burst}" if self.burst != 5 else "") if self.per
+                else str(self.count)) + (" each" if self.each_source else "")
+
+
+@dataclass(frozen=True)
+class When:
+    windows: tuple[tuple[int, int], ...]  # minutes of the week in UTC, both ends included, sorted
+    label: str
+
+    def contains(self, minute) -> bool:
+        if minute is None:
+            return self.windows == ((0, WEEK - 1),)
+        return any(lo <= minute <= hi for lo, hi in self.windows)
+
+
+@dataclass(frozen=True)
 class IRRule:
     rule_id: str
     action: str
-    proto: str  # "tcp", "udp" or "icmp" (dport then holds ICMP types)
+    proto: str  # a name from PROTOCOLS, or ALL (dport holds ICMP types for "icmp")
     src: AddrMatch
     dst: AddrMatch
     dport: PortMatch
@@ -107,6 +154,23 @@ class IRRule:
     log: bool = False  # nft `log` statement on this rule (no effect on the decision)
     iif: Optional[tuple[str, ...]] = None  # zones: interfaces the traffic may arrive on (None: any)
     oif: Optional[tuple[str, ...]] = None  # zones: interfaces it may leave by (None: any)
+    reject: bool = False  # deny, and tell the sender (action is "deny")
+    when: Optional[When] = None
+    limits: tuple[Limit, ...] = ()
+
+    @property
+    def verb(self) -> str:
+        return "reject" if self.reject else self.action
+
+    @property
+    def protos(self) -> tuple[str, ...]:
+        return tuple(PROTOCOLS) if self.proto == ALL else (self.proto,)
+
+    @property
+    def options(self) -> str:
+        """Everything that does not change who the rule is about, as text."""
+        return ", ".join([*(f"limit {x}" if x.per else f"connections {x}" for x in self.limits),
+                          *([f"during {self.when.label}"] if self.when else [])])
 
 
 @dataclass(frozen=True)
@@ -159,6 +223,8 @@ class Interfaces:
         self.names = tuple(dict.fromkeys(names))
         self._number = {n: i for i, n in enumerate(self.names, 1)}
         self.all = (0, len(self.names))
+        self.week = (0, WEEK - 1)
+        self.utc_offset = policies[-1].utc_offset if policies else 0
 
     def intervals(self, ifs) -> list[tuple[int, int]]:
         if ifs is None:
@@ -185,6 +251,15 @@ class Interfaces:
                 out.append(z)
                 left = [i for i in left if i not in ifs]
         return ", ".join(out + left + (["outside every zone"] if iv[0] == 0 else []))
+
+    def times(self, when: Optional[When]) -> list[tuple[int, int]]:
+        return [self.week] if when is None else list(when.windows)
+
+    def time_label(self, iv) -> Optional[str]:
+        """A time interval in the policy's own time zone; None for "any time"."""
+        if tuple(iv) == self.week:
+            return None
+        return f"{clock_text(iv[0] + self.utc_offset)} to {clock_text(iv[1] + 1 + self.utc_offset)}"
 
     def resolve(self, text: str) -> str:
         """What a person typed (a zone, an interface of the policy, or `other`) as one interface."""
@@ -214,6 +289,11 @@ class IRPolicy:
     log_group: Optional[int] = None  # nflog group for log statements (None: kernel log)
     nat: tuple = ()  # IRNat rules, in policy order
     zones: tuple = ()  # (zone name, interfaces) in policy order
+    nets: tuple = ()  # (network name, its networks) in policy order
+    utc_offset: int = 0  # minutes; `timezone`
+    antispoof: bool = False
+    clamp_mss: bool = False
+    log_limit: Optional[int] = None  # at most this many log lines a second
 
     @cached_property
     def interfaces(self) -> Interfaces:
@@ -223,3 +303,7 @@ class IRPolicy:
     def uses_interfaces(self) -> bool:
         """Does any rule look at where traffic arrives or leaves?"""
         return any(r.iif or r.oif for r in self.rules)
+
+    @property
+    def uses_time(self) -> bool:
+        return any(r.when for r in self.rules)

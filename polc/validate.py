@@ -14,17 +14,21 @@ import re
 from typing import Optional
 
 from .diagnostics import DiagnosticSink, Loc
-from .ir import ALLOW, DENY, ICMP_TYPES, PORT_MAX, PORT_MIN, PROTOCOLS, UNIVERSE_OF, AddrMatch, IRNat, IRPolicy, IRRule, PortMatch, PortRange
+from .ir import (ALL, ALLOW, DAY, DAYS, DENY, FAMILY_MAX, ICMP_TYPES, PORT_MAX, PORT_MIN, PORT_PROTOCOLS, PORTLESS, PROTOCOLS,
+                 UNIVERSE_OF, WEEK, AddrMatch, IRNat, IRPolicy, IRRule, Limit, PortMatch, PortRange, When)
 from .parser import UNSUPPORTED_PROTOCOLS, PolicyAst, Ref
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+RATE_RE = re.compile(r"^(\d{1,6})/(second|minute|hour|day)$")
+TIMEZONE_RE = re.compile(r"^utc(?:([+-])(\d{1,2})(?::(\d{2}))?)?$", re.I)
+HOURS_RE = re.compile(r"^(\d{2}):(\d{2})-(\d{2}):(\d{2})$")
 RULE_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,31}$")
 PORT_RE = re.compile(r"^(\d+)(?:-(\d+))?$")
 IFNAME_RE = re.compile(r"^[A-Za-z0-9_.@:+-]{1,15}$")  # Linux IFNAMSIZ 16 incl. NUL; no quotes or spaces
-RESERVED = {"any", "self", "tcp", "udp", "icmp", "from", "to", "port", "type", "rule", "net", "allow", "deny", "in"}
+RESERVED = {"any", "self", "not", "tcp", "udp", "icmp", "from", "to", "port", "type", "rule", "net", "allow", "deny", "in"}
 ZONE_RESERVED = {"other", "out"}
-DIRECTIONS = ("forward", "input")
-OTHER_HOOKS = {"output", "prerouting", "postrouting", "ingress", "egress"}
+DIRECTIONS = ("forward", "input", "output")
+OTHER_HOOKS = {"prerouting", "postrouting", "ingress", "egress"}
 
 from .services import SERVICES as WELL_KNOWN, definition as _service_definition  # noqa: E402
 
@@ -45,10 +49,116 @@ class _Lowerer:
         self.nets: dict[str, tuple] = {}   # name -> (AddrMatch nets tuple, Loc)
         self.ports: dict[str, tuple] = {}  # name -> (tuple[PortRange], Loc)
         self.zones: dict[str, tuple] = {}  # name -> (tuple of interface names, Loc)
+        self.times: dict[str, tuple] = {}  # name -> (windows in minutes of the week, UTC, Loc)
+        self.utc_offset = 0
         self.used: set[str] = set()
         self.broken: set[str] = set()  # defined, but with invalid values (already reported)
 
     # ---- literals -------------------------------------------------------
+    def addr_items(self, ref: Ref, name_ok: bool = True) -> Optional[list]:
+        """One item of an address list as networks: a literal, a range, a name defined above, or a file."""
+        t = ref.text
+        if t.startswith("file:"):
+            return self.addr_file(ref)
+        if name_ok and NAME_RE.match(t) and ":" not in t:
+            if t in self.nets:
+                self.used.add(t)
+                return list(self.nets[t][0])
+            if t not in self.broken:
+                self.undefined(ref, "net", {k: v for k, v in self.nets.items()}, above=True)
+            return None
+        if "-" in t and "/" not in t:
+            lo, _, hi = t.partition("-")
+            try:
+                a, b = ipaddress.ip_address(lo), ipaddress.ip_address(hi)
+                if a.version != b.version or a > b:
+                    raise ValueError("the first address must come before the last, and both must be the same IP version")
+            except ValueError as e:
+                self.sink.error("E005", f"'{t}' is not a valid address range ({e})", ref.loc,
+                                help="write FIRST-LAST, e.g. 10.0.0.20-10.0.0.40")
+                return None
+            if a.version not in self.families:
+                return self.addr_literal(Ref(lo, ref.loc)) and None
+            return list(ipaddress.summarize_address_range(a, b))
+        n = self.addr_literal(ref)
+        return None if n is None else [n]
+
+    def addr_file(self, ref: Ref) -> Optional[list]:
+        """`file:blocked.txt`: one address, network or range per line; `#` starts a comment."""
+        from .parser import _no_folder
+        name = ref.text[len("file:"):]
+        text = self.files.read(name, ref.loc, self.sink) if self.files else _no_folder(Ref(name, ref.loc), self.sink)
+        if text is None:
+            return None
+        self.sink.sources.setdefault(name, text)
+        out, ok = [], True
+        for i, line in enumerate(text.splitlines(), 1):
+            for m in re.finditer(r"[^\s,]+", line.split("#", 1)[0]):
+                got = self.addr_items(Ref(m.group(), Loc(name, i, m.start() + 1, len(m.group()))), name_ok=False)
+                ok &= got is not None
+                out += got or []
+        if ok and not out:
+            self.sink.error("E021", f"'{name}' has no addresses", ref.loc,
+                            help="an empty list would silently change what the rule means; add an address or remove the rule")
+            return None
+        return out if ok else None
+
+    def port_items(self, ref: Ref) -> Optional[list]:
+        if NAME_RE.match(ref.text):
+            if ref.text in self.ports:
+                self.used.add(ref.text)
+                return list(self.ports[ref.text][0])
+            if ref.text not in self.broken:
+                self.undefined(ref, "port", self.ports, above=True)
+            return None
+        pr = self.port_literal(ref)
+        return None if pr is None else [pr]
+
+    def time_windows(self, d) -> Optional[tuple]:
+        """`mon-fri 08:00-18:00, sat 10:00-14:00` as minutes of the week in UTC."""
+        if self.ast.timezone is None:
+            self.sink.error("E022", f"time '{d.name}' needs a time zone", d.name_loc,
+                            help="add e.g. `timezone utc+2` above it: Linux compares these hours in UTC, so polc must know "
+                                 "how far your clock is from it")
+            return None
+        mins, ok = set(), True
+        for days, hours in zip(d.values[::2], d.values[1::2]):
+            picked = self.days(days)
+            m = HOURS_RE.match(hours.text)
+            h = [int(x) for x in m.groups()] if m else None
+            a, b = (h[0] * 60 + h[1], h[2] * 60 + h[3]) if h else (0, 0)
+            if not h or h[1] > 59 or h[3] > 59 or a >= DAY or b > DAY or a == b:
+                self.sink.error("E022", f"'{hours.text}' is not a time range", hours.loc,
+                                help="write HH:MM-HH:MM, e.g. 08:00-18:00; 22:00-06:00 runs into the next morning, "
+                                     "and 00:00-24:00 is the whole day")
+                ok = False
+            elif picked:
+                for day in picked:
+                    start = day * DAY + a
+                    mins.update((m - self.utc_offset) % WEEK for m in range(start, start + (b - a if b > a else b - a + DAY)))
+            ok &= picked is not None
+        if not ok:
+            return None
+        out = []
+        for m in sorted(mins):
+            if out and m == out[-1][1] + 1:
+                out[-1][1] = m
+            else:
+                out.append([m, m])
+        return tuple(map(tuple, out))
+
+    def days(self, ref: Ref) -> Optional[list]:
+        t = ref.text.lower()
+        if t == "daily":
+            return list(range(7))
+        lo, _, hi = t.partition("-")
+        if lo not in DAYS or (hi or lo) not in DAYS:
+            self.sink.error("E022", f"'{ref.text}' is not a day", ref.loc,
+                            help="write daily, one day (mon tue wed thu fri sat sun), or a range such as sun-thu")
+            return None
+        a, b = DAYS.index(lo), DAYS.index(hi or lo)
+        return [(a + i) % 7 for i in range((b - a) % 7 + 1)]
+
     def addr_literal(self, ref: Ref):
         t = ref.text
         v6 = ":" in t
@@ -108,7 +218,7 @@ class _Lowerer:
             if d.name in seen:
                 self.sink.error("E003", f"'{d.name}' is defined more than once", d.name_loc,
                                 notes=[(seen[d.name], "first defined here")],
-                                help="net, port and zone names share one namespace; rename one of them")
+                                help="net, port, zone and time names share one namespace; rename one of them")
                 continue
             seen[d.name] = d.name_loc
             if d.kind == "zone":
@@ -118,15 +228,21 @@ class _Lowerer:
                 else:
                     self.broken.add(d.name)
             elif d.kind == "net":
-                nets = [self.addr_literal(v) for v in d.values]
+                nets = [self.addr_items(v) for v in d.values]
                 if None not in nets:
-                    self.nets[d.name] = (_collapse(nets), d.name_loc)
+                    self.nets[d.name] = (_collapse([n for ns in nets for n in ns]), d.name_loc)
+                else:
+                    self.broken.add(d.name)
+            elif d.kind == "time":
+                windows = self.time_windows(d)
+                if windows:
+                    self.times[d.name] = (windows, d.name_loc)
                 else:
                     self.broken.add(d.name)
             else:
-                rs = [self.port_literal(v) for v in d.values]
+                rs = [self.port_items(v) for v in d.values]
                 if None not in rs:
-                    self.ports[d.name] = (_merge_ports(rs), d.name_loc)
+                    self.ports[d.name] = (_merge_ports([p for ps in rs for p in ps]), d.name_loc)
                 else:
                     self.broken.add(d.name)
 
@@ -150,15 +266,26 @@ class _Lowerer:
         return True
 
     # ---- rule references -----------------------------------------------
-    def side_match(self, refs: list[Ref], in_refs: list[Ref], side: str):
-        """One side of a rule: (addresses, interfaces). `lan` alone is `any in lan`."""
+    def side_match(self, refs: list[Ref], in_refs: list[Ref], side: str, but: Optional[Ref] = None):
+        """One side of a rule: (addresses, interfaces). `lan` alone is `any in lan`. `but` is the word `not`."""
         zoned = [r for r in refs if r.text in self.zones]
+        if but is not None:
+            odd = next((r for r in refs if r.text in ("any", "self") or r.text in self.zones), None)
+            if odd is not None:
+                self.sink.error("E023", f"`not {odd.text}` is not possible", but.loc,
+                                help="`not` works with addresses and network names; for zones, name the zones you do mean")
+                return None, None
+            m, ifs = self.side_match(refs, in_refs, side)
+            if m is None:
+                return None, None
+            return AddrMatch(_all_but(m.nets), "not " + m.label, m.nets), ifs
         if not zoned and not in_refs:
             return self.addr_match(refs, side), None
         first = (in_refs or zoned)[0]
-        if side == "destination" and self.ast.direction is not None and self.ast.direction.value == "input":
-            self.sink.error("E018", "a zone cannot be a destination in `direction input`", first.loc,
-                            help="the destination is this machine: write `to self`")
+        here = {"input": "destination", "output": "source"}.get(self.ast.direction.value if self.ast.direction else "")
+        if side == here:
+            self.sink.error("E018", f"a zone cannot be a {side} in `direction {self.ast.direction.value}`", first.loc,
+                            help=f"the {side} is this machine: write `{'to' if side == 'destination' else 'from'} self`")
             return None, None
         if zoned and in_refs:
             self.sink.error("E019", f"'{zoned[0].text}' is a zone, so it cannot be inside another zone", zoned[0].loc,
@@ -201,10 +328,9 @@ class _Lowerer:
         nets, ok = [], True
         for r in refs:
             if r.text[0].isdigit() or ":" in r.text:
-                n = self.addr_literal(r)
+                n = self.addr_items(r)
                 ok &= n is not None
-                if n is not None:
-                    nets.append(n)
+                nets += n or []
             elif r.text in self.nets:
                 self.used.add(r.text)
                 nets.extend(self.nets[r.text][0])
@@ -224,15 +350,19 @@ class _Lowerer:
         return AddrMatch(_collapse(nets), label)
 
     def this_machine(self, refs: list[Ref], side: str) -> Optional[AddrMatch]:
-        """`to self` in a `direction input` policy: every address of this machine, so no address match is needed."""
+        """`to self` (direction input) or `from self` (direction output): every address of this machine, so no
+        address match is needed."""
         me = next(r for r in refs if r.text == "self")
-        if side != "destination":
-            self.sink.error("E018", "'self' can only be a destination", me.loc,
-                            help="write `to self`: in `direction input`, self is the machine that runs the firewall")
-        elif self.ast.direction is None or self.ast.direction.value != "input":
-            self.sink.error("E018", "'self' needs `direction input`", me.loc,
+        direction = self.ast.direction.value if self.ast.direction else None
+        if direction not in ("input", "output"):
+            self.sink.error("E018", "'self' needs `direction input`" + (" or `direction output`" if side == "source" else ""), me.loc,
                             help="a `direction forward` policy filters traffic between other machines; write a "
-                                 "separate policy with `direction input` to protect this machine")
+                                 "separate policy with `direction input` to protect this machine, or `direction output` "
+                                 "for what it sends")
+        elif side != {"input": "destination", "output": "source"}[direction]:
+            self.sink.error("E018", f"'self' can only be a {'destination' if direction == 'input' else 'source'} here", me.loc,
+                            help=f"write `{'to' if direction == 'input' else 'from'} self`: in `direction {direction}`, "
+                                 "self is the machine that runs the firewall")
         elif len(refs) > 1:
             self.sink.error("E001", f"'self' cannot be combined with other {side} items", refs[0].loc,
                             help="use just `to self`")
@@ -294,15 +424,52 @@ class _Lowerer:
             return None
         return PortMatch(_merge_ports(ranges), ", ".join(r.text for r in refs))
 
-    def undefined(self, r: Ref, kind: str, table: dict):
+    def when(self, r: Optional[Ref]) -> Optional[When]:
+        if r is None:
+            return None
+        if r.text not in self.times:
+            if r.text not in self.broken:
+                self.undefined(r, "time", self.times)
+            return None
+        self.used.add(r.text)
+        return When(self.times[r.text][0], r.text)
+
+    def rate(self, lim, r) -> Optional[Limit]:
+        def bad(what, where, help):
+            self.sink.error("E020", what, where.loc, help=help)
+        if r.action.text != ALLOW:
+            return bad(f"`{lim.kind}` needs an allow rule", lim.value,
+                       "it says how much an allow rule still lets through; a deny rule lets nothing through")
+        if self.ast.stateful is not None and self.ast.stateful.value == "no":
+            return bad(f"`{lim.kind}` needs `stateful yes`", lim.value,
+                       "without it every packet passes the rules, so packets would be counted instead of connections")
+        if lim.kind == "connections":
+            if not lim.value.text.isdigit() or not 1 <= int(lim.value.text) <= 65535:
+                return bad(f"'{lim.value.text}' is not a number of connections", lim.value, "write e.g. `connections 20 each`")
+            return Limit(int(lim.value.text), each_source=lim.each)
+        m = RATE_RE.match(lim.value.text)
+        if not m or int(m.group(1)) < 1:
+            return bad(f"'{lim.value.text}' is not a rate", lim.value,
+                       "write a number, a slash and second, minute, hour or day, e.g. `limit 10/minute`")
+        burst = 5
+        if lim.burst is not None:
+            if not lim.burst.text.isdigit() or not 1 <= int(lim.burst.text) <= 65535:
+                return bad(f"'{lim.burst.text}' is not a burst size", lim.burst, "write a number, e.g. `burst 20`")
+            burst = int(lim.burst.text)
+        return Limit(int(m.group(1)), m.group(2), burst, lim.each)
+
+    def undefined(self, r: Ref, kind: str, table: dict, above: bool = False):
         s = _suggest(r.text, set(table) | self.broken)
         if s:
             help = f"did you mean '{s}'?"
         elif kind == "port" and r.text in WELL_KNOWN:
             help = f"define it first: `{_service_definition(r.text)}` (see `polc services`)"
         else:
-            example = {"port": "port name = 443", "net": "net name = 10.0.0.0/24", "zone": "zone name = eth1"}[kind]
-            help = f"define it with `{example.replace('name', r.text)}` before use"
+            example = {"port": "port name = 443", "net": "net name = 10.0.0.0/24", "zone": "zone name = eth1",
+                       "time": "time name = mon-fri 08:00-18:00"}[kind]
+            help = f"define it with `{example.replace('name', r.text, 1)}` before use"
+            if above and any(d.name == r.text for d in self.ast.definitions):
+                help = f"move the line that defines '{r.text}' above this one"
         self.sink.error("E004", f"undefined {kind} '{r.text}'", r.loc, help=help)
 
     # ---- header ---------------------------------------------------------
@@ -319,7 +486,7 @@ class _Lowerer:
         if a.direction is None:
             s.error("E009", "missing `direction`", eof,
                     help="add `direction forward` (traffic routed through this machine) or `direction input` "
-                         "(traffic to this machine itself)")
+                         "(traffic to this machine itself); `direction output` is for what this machine sends")
         elif a.direction.value in DIRECTIONS:
             direction = a.direction.value
         elif a.direction.value in OTHER_HOOKS:
@@ -328,7 +495,7 @@ class _Lowerer:
                          "or `direction input` (traffic to this machine itself)")
         else:
             s.error("E001", f"invalid direction '{a.direction.value}'", a.direction.loc,
-                    help="use `direction forward` or `direction input`")
+                    help="use `direction forward`, `direction input` or `direction output`")
 
         default = None
         if a.default is None:
@@ -357,6 +524,32 @@ class _Lowerer:
         else:
             s.error("E001", f"invalid stateful value '{a.stateful.value}'", a.stateful.loc,
                     help="use `stateful yes` or `stateful no`")
+        self.flags = {}
+        for k in ("antispoof", "clamp_mss"):
+            v = getattr(a, k)
+            self.flags[k] = v is not None and v.value == "yes"
+            if v is not None and v.value not in ("yes", "no"):
+                s.error("E001", f"invalid {k} value '{v.value}'", v.loc, help=f"use `{k} yes` or `{k} no`")
+        for k, only in (("antispoof", ("forward", "input")), ("clamp_mss", ("forward",))):
+            if self.flags[k] and direction not in (None, *only):
+                s.error("E018", f"`{k}` does nothing in `direction {direction}`", getattr(a, k).loc,
+                        help="it is for traffic that " + ("arrives at this machine" if k == "antispoof" else "passes through this machine"))
+        if a.timezone is not None:
+            m = TIMEZONE_RE.match(a.timezone.value)
+            off = (int(m[2] or 0) * 60 + int(m[3] or 0)) * (-1 if m[1] == "-" else 1) if m else 9999
+            if abs(off) > 14 * 60:
+                s.error("E022", f"'{a.timezone.value}' is not a time zone polc knows", a.timezone.loc,
+                        help="write how far your clock is from UTC, e.g. `timezone utc+2` or `timezone utc-3:30`; when clocks "
+                             "change for summer, change this line and recompile")
+            else:
+                self.utc_offset = off
+        self.log_limit = None
+        if a.log_limit is not None:
+            if a.log_limit.value.isdigit() and 1 <= int(a.log_limit.value) <= 10000:
+                self.log_limit = int(a.log_limit.value)
+            else:
+                s.error("E001", f"invalid log_limit '{a.log_limit.value}'", a.log_limit.loc,
+                        help="write how many log lines a second are allowed, 1 to 10000")
         self.log_default = False
         if a.log_default is not None:
             if a.log_default.value in ("yes", "no"):
@@ -394,25 +587,28 @@ class _Lowerer:
                 ids[r.rule_id] = r.id_loc
 
             act = r.action.text
-            if act not in (ALLOW, DENY):
-                if act == "reject":
-                    self.sink.error("E008", "'reject' is not supported in v1", r.action.loc,
-                                    help="use `deny` (silently drops)")
-                else:
-                    hint = {"accept": "allow", "permit": "allow", "drop": "deny", "block": "deny"}.get(act)
-                    self.sink.error("E001", f"invalid action '{act}'", r.action.loc,
-                                    help=f"did you mean '{hint}'?" if hint else "use `allow` or `deny`")
+            if act not in (ALLOW, DENY, "reject"):
+                hint = {"accept": "allow", "permit": "allow", "drop": "deny", "block": "deny"}.get(act)
+                self.sink.error("E001", f"invalid action '{act}'", r.action.loc,
+                                help=f"did you mean '{hint}'?" if hint else "use `allow`, `deny` or `reject`")
                 ok = False
 
             proto = r.proto.text
-            if proto not in PROTOCOLS:
+            if proto not in PROTOCOLS and proto != ALL or proto == "other":
                 if proto in UNSUPPORTED_PROTOCOLS:
-                    self.sink.error("E008", f"protocol '{proto}' is not supported in v1", r.proto.loc,
-                                    help="polc compiles TCP and UDP rules; remove this rule or handle it outside polc")
+                    self.sink.error("E008", f"protocol '{proto}' is not supported", r.proto.loc,
+                                    help="use " + ", ".join((*PORT_PROTOCOLS, "icmp", *PORTLESS)) + ", or `all` for every "
+                                         "protocol; `icmp` covers ICMPv6 too")
                 else:
                     self.sink.error("E001", f"expected protocol 'tcp', 'udp' or 'icmp', found '{proto}'", r.proto.loc,
                                     help="rules read: rule <ID> <allow|deny> tcp|udp from <src> to <dst> port <ports>")
                 ok = False
+            elif proto in PORTLESS or proto == ALL:
+                if r.ports:
+                    self.sink.error("E014", f"{'a rule for `all` protocols' if proto == ALL else proto} has no ports", r.ports[0].loc,
+                                    help="leave out `port`" + ("; to name ports, write one rule for tcp and one for udp"
+                                                               if proto == ALL else ""))
+                    ok = False
             elif (proto == "icmp") != (r.ports_kw == "type"):
                 if proto == "icmp":
                     self.sink.error("E014", "ICMP has no ports; name ICMP types", r.ports[0].loc,
@@ -422,10 +618,14 @@ class _Lowerer:
                                     help="write `port <ports>`")
                 ok = False
 
-            src, iif = self.side_match(r.src, r.src_in, "source")
-            dst, oif = self.side_match(r.dst, r.dst_in, "destination")
+            src, iif = self.side_match(r.src, r.src_in, "source", r.src_not)
+            dst, oif = self.side_match(r.dst, r.dst_in, "destination", r.dst_not)
             dport = self.icmp_match(r.ports) if proto == "icmp" and r.ports_kw == "type" else \
+                PortMatch(None, "any", UNIVERSE_OF.get(proto, (0, PORT_MAX))) if r.ports_kw == "none" else \
                 (self.port_match(r.ports) if r.ports_kw == "port" else None)
+            when = self.when(r.during)
+            limits = tuple(self.rate(x, r) for x in r.limits)
+            ok &= None not in limits and (r.during is None or when is not None)
             expires = None
             if r.expires is not None:
                 try:
@@ -458,7 +658,11 @@ class _Lowerer:
                     help=f"intended if {side.label} is single-stack; otherwise add its "
                          f"{'/'.join('IPv%d' % f for f in lost)} prefix")
             if ok and src and dst and dport:
-                rule = IRRule(r.rule_id, act, proto, src, dst, dport, r.id_loc, len(out), expires, fams, r.log, iif, oif)
+                if not fams:
+                    continue
+                rule = IRRule(r.rule_id, DENY if act == "reject" else act, proto, src, dst, dport, r.id_loc, len(out),
+                              expires, fams, r.log, iif, oif, act == "reject", when, limits)
+                self.option_notes(rule, r)
                 if expires is not None and expires < self.today:
                     self.expired.append(rule)
                     self.sink.warning(
@@ -472,6 +676,17 @@ class _Lowerer:
                                    rule_id=r.rule_id, help="after that date, recompiling drops it")
                 out.append(rule)
         return out
+
+    def option_notes(self, rule: IRRule, r):
+        if rule.when is not None and _day_unsure(rule.when, self.utc_offset):
+            self.sink.note("N501", f"rule {rule.rule_id}: '{rule.when.label}' is on another day in UTC for part of the time",
+                           r.during.loc, rule_id=rule.rule_id,
+                           help="Linux compares the day in the kernel's own time zone, which is UTC on a normal server. If "
+                                "`timedatectl` says \"RTC in local TZ: yes\", that part moves by a day")
+        if len(rule.families) == 2 and any(x.per is None and not x.each_source for x in rule.limits) \
+                and not (rule.src.is_any and rule.dst.is_any):
+            self.sink.note("N502", f"rule {rule.rule_id}: IPv4 and IPv6 connections are counted separately", r.id_loc,
+                           rule_id=rule.rule_id, help="each of the two may reach the number")
 
     # ---- NAT ------------------------------------------------------------
     def ifname(self, r: Ref, code: str = "E016") -> Optional[str]:
@@ -548,7 +763,7 @@ class _Lowerer:
 
     def nat(self, taken: dict) -> list[IRNat]:
         out = []
-        if self.ast.nat and self.ast.direction is not None and self.ast.direction.value == "input":
+        if self.ast.nat and self.ast.direction is not None and self.ast.direction.value != "forward":
             self.sink.error("E018", f"{self.ast.nat[0].kind} needs `direction forward`", self.ast.nat[0].id_loc,
                             help="address translation belongs in the policy for routed traffic")
             return out
@@ -611,10 +826,33 @@ class _Lowerer:
         return out
 
     def unused(self):
-        for name, (_, loc) in sorted({**self.nets, **self.ports, **self.zones}.items()):
-            if name not in self.used:
+        for name, (_, loc) in sorted({**self.nets, **self.ports, **self.zones, **self.times}.items()):
+            if name not in self.used and loc.file == self.ast.file:  # a shared file serves other policies too
                 self.sink.warning("W103", f"'{name}' is defined but never used", loc,
                                   help="remove it, or reference it from a rule")
+
+
+def _all_but(nets) -> tuple:
+    """Every IPv4 and IPv6 address outside these collapsed networks."""
+    out = []
+    for v, cls in ((4, ipaddress.IPv4Address), (6, ipaddress.IPv6Address)):
+        at = 0
+        for n in [n for n in nets if n.version == v]:
+            lo = int(n.network_address)
+            if lo > at:
+                out += ipaddress.summarize_address_range(cls(at), cls(lo - 1))
+            at = int(n.broadcast_address) + 1
+        if at <= FAMILY_MAX[v]:
+            out += ipaddress.summarize_address_range(cls(at), cls(FAMILY_MAX[v]))
+    return tuple(out)
+
+
+def _day_unsure(when: When, offset: int) -> bool:
+    """Would a kernel that keeps local time pick another day than one that keeps UTC? Only asked where a day is
+    compared at all: a window that is the same every day has no day in its rule."""
+    from .nftgen import time_parts
+    return any(days and any((d * DAY + m + offset) // DAY != d for m in (lo, hi)) for days, lo, hi in time_parts(when)
+               for d in days)
 
 
 def _collapse(nets) -> tuple:
@@ -642,8 +880,9 @@ def _ports_meet(a: PortMatch, b: PortMatch) -> bool:
 
 
 def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
-          today: Optional[datetime.date] = None) -> Optional[IRPolicy]:
+          today: Optional[datetime.date] = None, files=None) -> Optional[IRPolicy]:
     lw = _Lowerer(ast, sink, today or datetime.date.today())
+    lw.files = files
     name, direction, default, stateful = lw.header()
     lw.definitions()
     rules = lw.rules()
@@ -656,10 +895,12 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
         return None
     return IRPolicy(
         name=name, source_file=ast.file,
-        source_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        source_sha256=hashlib.sha256("\0".join([text, *(files.seen.values() if files else ())]).encode()).hexdigest(),
         direction=direction, default_action=default, stateful=stateful,
         rules=tuple(rules), expired=tuple(lw.expired), families=lw.families, log_default=lw.log_default,
         log_group=lw.log_group, nat=tuple(nat),
         zones=tuple((n, ifs) for n, (ifs, _) in lw.zones.items()),
+        nets=tuple((n, nets) for n, (nets, _) in lw.nets.items()),
+        utc_offset=lw.utc_offset, log_limit=lw.log_limit, **lw.flags,
         as_of=lw.today if any(r.expires for r in ast.rules) else None,
     )

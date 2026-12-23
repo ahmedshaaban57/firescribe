@@ -134,6 +134,31 @@ rule WEB2 allow tcp from wan        to web_server in dmz port https
 masquerade SHARE from lan, guest out wan
 dnat       SITE  tcp to public_ip port 443 in wan -> web_server
 """},
+    {"id": "hours", "title": "Opening hours and limits",
+     "about": "Staff browse only while the shop is open, SSH is slowed down against password guessing, and staff get a quick refusal instead of a wait.",
+     "text": """\
+# Rules that depend on the time and on how many connections are made.
+policy    opening_hours
+direction forward
+default   deny
+stateful  yes
+timezone  utc+2
+antispoof yes
+
+net staff    = 10.20.0.10-10.20.0.60
+net admins   = 10.20.0.5
+net payment  = 10.50.1.10
+net inside   = 10.0.0.0/8
+port web     = 80, 443
+port ssh     = 22
+
+time open = sun-thu 09:00-23:00, sat 10:00-16:00
+
+rule PAY   allow  tcp from staff  to payment    port 443 connections 20 each
+rule BROWSE allow tcp from staff  to not inside port web during open
+rule ADMIN allow  tcp from admins to payment    port ssh limit 6/minute each log
+rule SORRY reject tcp from staff  to any        port web
+"""},
     {"id": "blank", "title": "Empty policy",
      "about": "Everything is blocked until you add a rule.",
      "text": """\

@@ -15,11 +15,11 @@ from dataclasses import replace
 from .analysis import Box, _intersects, describe, subtract_all
 from .diff import _intersect, example, partition, protos_of
 from .evaluator import evaluate, translate
-from .ir import FAMILIES, FAMILY_MAX, PORT_MAX, PORT_MIN, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy
+from .ir import FAMILIES, FAMILY_MAX, ICMP_TYPES, PORT_PROTOCOLS, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy
 
 
 def query_box(src: Optional[str], dst: Optional[str], ports: Optional[str], proto: Optional[str],
-              protos, ifaces: Interfaces, iif: Optional[str] = None, oif: Optional[str] = None) -> list[Box]:
+              protos, ifaces: Interfaces, iif: Optional[str] = None, oif: Optional[str] = None, minute: Optional[int] = None) -> list[Box]:
     sn = ipaddress.ip_network(src, strict=False) if src else None
     dn = ipaddress.ip_network(dst, strict=False) if dst else None
     if sn and dn and sn.version != dn.version:
@@ -29,12 +29,13 @@ def query_box(src: Optional[str], dst: Optional[str], ports: Optional[str], prot
     def net(n, fam):
         return (0, FAMILY_MAX[fam]) if n is None else (int(n.network_address), int(n.broadcast_address))
     names = [proto] if proto else list(protos)
+    if ports not in (None, "any") and not proto:  # a port number is about protocols with ports, a type name about ICMP
+        names = [p for p in names if (p == "icmp") == (ports in ICMP_TYPES) and (p == "icmp" or p in PORT_PROTOCOLS)]
 
     def rng(p):
         if ports in (None, "any"):
             return UNIVERSE_OF[p]
         if p == "icmp":
-            from .ir import ICMP_TYPES
             if ports in ICMP_TYPES:
                 return (ICMP_TYPES[ports],) * 2
         lo, _, hi = ports.partition("-")
@@ -43,7 +44,7 @@ def query_box(src: Optional[str], dst: Optional[str], ports: Optional[str], prot
     def ifs(name):
         """A whole zone, one interface, or any."""
         return ifaces.intervals(None if name is None else ifaces.zones.get(name) or (ifaces.resolve(name),))
-    return [(net(sn, f), net(dn, f), rng(p), (PROTOCOLS[p], PROTOCOLS[p]), (f, f), i, o)
+    return [(net(sn, f), net(dn, f), rng(p), (PROTOCOLS[p], PROTOCOLS[p]), (f, f), i, o, ifaces.week if minute is None else (minute, minute))
             for f in fams for p in names for i in ifs(iif) for o in ifs(oif)]
 
 
@@ -72,13 +73,14 @@ def search_boxes(policy: IRPolicy, action: Optional[str], q: list[Box]):
     return out
 
 
-def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, ports=None, proto=None, iif=None, oif=None):
+def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, ports=None, proto=None, iif=None, oif=None,
+               minute=None):
     """search() for connections as the client opens them: [(port forward or None, search results)].
 
     The part of the question that a port forward catches is moved to its internal address and port first, exactly
     as prerouting does; the rest is asked directly. Examples show the address the client uses."""
     ifaces = policy.interfaces
-    rest = query_box(src, dst, ports, proto, protos_of(policy), ifaces, iif, oif)
+    rest = query_box(src, dst, ports, proto, protos_of(policy), ifaces, iif, oif, minute)
     via = []
     for n in policy.nat:
         if n.kind != "dnat":
@@ -87,7 +89,7 @@ def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, port
         for r in n.pub_ports.ranges:
             for i in ifaces.intervals(n.iif):
                 pn = PROTOCOLS[n.proto]
-                b = ((0, FAMILY_MAX[n.fam]), one, (r.lo, r.hi), (pn, pn), (n.fam, n.fam), i, ifaces.all)
+                b = ((0, FAMILY_MAX[n.fam]), one, (r.lo, r.hi), (pn, pn), (n.fam, n.fam), i, ifaces.all, ifaces.week)
                 caught.append(b)
                 for q in rest:
                     if _intersects(q, b):
@@ -142,7 +144,7 @@ def analyze_nat(policy: IRPolicy, sink) -> None:
         ports = n.pub_ports.label if n.to_port is None else n.to_port
         for x in ns:
             pn = PROTOCOLS[x.proto]
-            q = [((0, FAMILY_MAX[x.fam]), (int(x.to), int(x.to)), p, (pn, pn), (x.fam, x.fam), i, ifaces.all)
+            q = [((0, FAMILY_MAX[x.fam]), (int(x.to), int(x.to)), p, (pn, pn), (x.fam, x.fam), i, ifaces.all, ifaces.week)
                  for p in (x.pub_ports.intervals() if x.to_port is None else [(x.to_port, x.to_port)])
                  for i in ifaces.intervals(x.iif)]
             res = search_boxes(policy, None, q)

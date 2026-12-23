@@ -1,0 +1,9 @@
+{
+ "policies": 20,
+ "packets": 548,
+ "translated": 153,
+ "ipv6_not_sent": 205,
+ "failed_policies": 0,
+ "failures": [],
+ "kernel": "6.18.44-fc-v5705"
+}

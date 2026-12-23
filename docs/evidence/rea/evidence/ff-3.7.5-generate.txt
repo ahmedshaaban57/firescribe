@@ -1,0 +1,19 @@
+evidence_id: ev_49e8df9a72a2f6a7c639809316faec9b0767af5502c63e6bdbecdb60367d26cb
+command: /bin/sh -c mkdir -p out && /root/ff/v/bin/python -I docs/evidence/firewallfabrik/make_input.py ok > out/in.fwf && /root/ff/v/bin/fwf-nft -f out/in.fwf -d out gw; echo exit=$?; grep -c . out/gw.fw
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+Loading database from out/in.fwf ...
+Compiling 'gw' (id: bc9e7412-5463-4728-bdc0-6106d91186cd) ...
+ Compiling policy ruleset Policy for nftables, 'filter' table
+ Compiling policy ruleset Policy for nftables, 'mangle' table
+Warning: No nftables release is set for this firewall, so it is compiled for 1.0.9+; set the release the firewall runs in the firewall settings
+Compile time: 00:00:00.240
+exit=0
+646
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

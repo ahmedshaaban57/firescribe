@@ -1,0 +1,4 @@
+# Names every branch uses. Change a line here and recompile the branches.
+net head_office = 10.1.0.0/16
+net blocked     = file:blocked.txt
+port web        = 80, 443

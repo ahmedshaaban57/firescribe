@@ -3,19 +3,32 @@
 Grammar (one statement per line, '#' starts a comment):
 
     policy    <name>
-    direction forward
+    direction forward | input | output
     default   allow | deny
     stateful  yes | no                       (optional, default yes)
     family    ipv4 | dual                    (optional, default ipv4; dual adds IPv6)
     log_default yes | no                     (optional, default no; log what the default action decides)
     log_group <0-65535>                      (optional; send logs to nflog group N (ulogd2, tcpdump -i nflog:N)
                                               instead of the kernel log)
-    net  <name> = <addr> [, <addr> ...]      addr: a.b.c.d/len | a.b.c.d
-    port <name> = <port> [, <port> ...]      port: N | LO-HI
+    log_limit <N>                            (optional; at most N log lines a second)
+    timezone utc[+|-<hours>[:<minutes>]]     (needed by `time`)
+    antispoof yes | no                       (optional, default no; drop packets whose source address belongs
+                                              behind another interface)
+    clamp_mss yes | no                       (optional, default no; fit TCP segments to the outgoing link)
+    include <file>                           (net, port, zone and time lines shared by several policies)
+    net  <name> = <addr> [, <addr> ...]      addr: a.b.c.d/len | a.b.c.d | a.b.c.d-e.f.g.h | <name defined above>
+                                                   | file:<path>
+    port <name> = <port> [, <port> ...]      port: N | LO-HI | <name defined above>
+    time <name> = <days> <HH:MM-HH:MM> [, ...]   days: daily | mon | mon-fri
     zone <name> = <interface> [, <interface> ...]
-    rule <ID> allow|deny tcp|udp from <src> to <dst> port <port-list> [log] [expires YYYY-MM-DD]
-    rule <ID> allow|deny icmp from <src> to <dst> type <type-list> [log] [expires YYYY-MM-DD]
-        <src>, <dst>:  <address-list> [in <zone-list>]  |  <zone-list>
+    rule <ID> allow|deny|reject tcp|udp|sctp from <src> to <dst> port <port-list> [options]
+    rule <ID> allow|deny|reject icmp from <src> to <dst> type <type-list> [options]
+    rule <ID> allow|deny|reject esp|ah|gre|igmp|ospf|vrrp|all from <src> to <dst> [options]
+        <src>, <dst>:  [not] <address-list> [in <zone-list>]  |  <zone-list>
+        options, in any order:
+            log                                          during <time name>
+            limit <N>/second|minute|hour|day [burst <N>] [each]      connections <N> [each]
+            expires YYYY-MM-DD
 
     A zone is a name for the network cards (interfaces) of one part of the network. `from lan` means
     "arrived through an interface of lan", `to wan` means "leaves through an interface of wan", and
@@ -46,18 +59,18 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .diagnostics import DiagnosticSink, Loc
+from .ir import ALL, PORTLESS
 
 TOKEN_RE = re.compile(r"\s*(?:(?P<punct>[,=])|(?P<word>[^\s,=#]+))")
 
 # Constructs users are likely to try that v1 deliberately does not support.
-UNSUPPORTED_PROTOCOLS = {"icmpv6", "sctp", "ip", "ipv6", "all", "gre", "esp"}
+UNSUPPORTED_PROTOCOLS = {"icmpv6", "ip", "ipv6", "ipip", "udplite", "dccp", "any"}
 UNSUPPORTED_DIRECTIVES = {
     "nat": "write `masquerade <ID> from <src> out <zone>`, `snat <ID> from <src> out <zone> to <addr>` or "
            "`dnat <ID> tcp to <addr> port <p> -> <addr>`",
     "interface": "interfaces are named in zones: `zone lan = eth1`",
-    "include": "includes are not supported; keep the policy in one file",
-    "log": "write `log` at the end of a rule (before `expires`), or `log_default yes` for the default action",
-    "limit": "rate limiting is not supported in v1",
+    "log": "write `log` at the end of a rule, or `log_default yes` for the default action",
+    "limit": "write the limit on an allow rule: `rule ... port 22 limit 10/minute each`",
     "chain": "raw nftables chains are not supported; express intent with `rule`",
     "table": "raw nftables tables are not supported; the table is generated",
     "group": "groups are spelled `net` (addresses) or `port` (TCP ports)",
@@ -87,11 +100,19 @@ class Setting:
 
 @dataclass
 class Definition:
-    kind: str  # "net" | "port" | "zone"
+    kind: str  # "net" | "port" | "zone" | "time" (values then come in pairs: days, hours)
     name: str
     name_loc: Loc
     values: list[Ref]
     loc: Loc
+
+
+@dataclass
+class LimitAst:
+    kind: str                    # "limit" | "connections"
+    value: Ref                   # "10/minute" or "20"
+    burst: Optional[Ref] = None
+    each: bool = False
 
 
 @dataclass
@@ -107,6 +128,10 @@ class RuleAst:
     expires: Optional[Ref] = None
     ports_kw: str = "port"  # "type" for ICMP rules
     log: bool = False
+    src_not: Optional[Ref] = None   # the word `not` before the list
+    dst_not: Optional[Ref] = None
+    during: Optional[Ref] = None
+    limits: list = field(default_factory=list)   # LimitAst
     src_in: list[Ref] = field(default_factory=list)  # `from <src> in <zones>`
     dst_in: list[Ref] = field(default_factory=list)
 
@@ -138,6 +163,11 @@ class PolicyAst:
     family: Optional[Setting] = None
     log_default: Optional[Setting] = None
     log_group: Optional[Setting] = None
+    log_limit: Optional[Setting] = None
+    timezone: Optional[Setting] = None
+    antispoof: Optional[Setting] = None
+    clamp_mss: Optional[Setting] = None
+    includes: list = field(default_factory=list)   # Ref: the file names, in order
     definitions: list[Definition] = field(default_factory=list)
     rules: list[RuleAst] = field(default_factory=list)
     nat: list[NatAst] = field(default_factory=list)
@@ -147,19 +177,27 @@ class _ParseError(Exception):
     pass
 
 
+OPTIONS = {"log", "expires", "during", "limit", "connections"}
+
 SHAPES = {
     "policy": "policy <name>",
-    "direction": "direction forward",
+    "direction": "direction forward|input|output",
     "default": "default allow|deny",
     "stateful": "stateful yes|no",
     "family": "family ipv4|dual",
     "log_default": "log_default yes|no",
     "log_group": "log_group <0-65535>",
+    "log_limit": "log_limit <lines a second>",
+    "timezone": "timezone utc+2",
+    "antispoof": "antispoof yes|no",
+    "clamp_mss": "clamp_mss yes|no",
+    "include": "include <file>",
+    "time": "time <name> = <days> <HH:MM-HH:MM>[, <days> <HH:MM-HH:MM>...], e.g. time office = mon-fri 08:00-18:00",
     "net": "net <name> = <cidr>[, <cidr>...]",
     "port": "port <name> = <port|lo-hi>[, ...]",
     "zone": "zone <name> = <interface>[, <interface>...]",
-    "rule": "rule <ID> allow|deny tcp|udp from <src> [in <zone>] to <dst> [in <zone>] port <ports> [log] "
-            "[expires YYYY-MM-DD]",
+    "rule": "rule <ID> allow|deny|reject tcp|udp from [not] <src> [in <zone>] to [not] <dst> [in <zone>] port <ports> "
+            "[log] [during <time>] [limit N/minute] [connections N] [expires YYYY-MM-DD]",
     "masquerade": "masquerade <ID> from <src> out <zone or interface>",
     "snat": "snat <ID> from <src> out <zone or interface> to <addr>",
     "dnat": "dnat <ID> tcp|udp to <addr> port <ports> [in <zone or interface>] -> <addr> [port <port>]",
@@ -250,6 +288,41 @@ class _LineParser:
         self.i += 1
         return self.list_("a zone name", stop)
 
+    def maybe(self, word: str) -> Optional[Ref]:
+        t = self.peek()
+        if t is None or t.text != word:
+            return None
+        self.i += 1
+        return Ref(t.text, t.loc)
+
+    def options(self) -> dict:
+        """What may follow a rule's ports, in any order, each at most once."""
+        out, seen = {"limits": []}, set()
+        while (t := self.peek()) is not None:
+            if t.text not in OPTIONS:
+                self.sink.error("E001", f"unexpected '{t.text}'; expected {', '.join(sorted(OPTIONS))} or the end of the line",
+                                t.loc, help=self.shape)
+                raise _ParseError
+            if t.text in seen:
+                self.sink.error("E003", f"'{t.text}' is written twice on this rule", t.loc, help="keep one of them")
+                raise _ParseError
+            seen.add(t.text)
+            self.i += 1
+            if t.text == "log":
+                out["log"] = True
+            elif t.text in ("expires", "during"):
+                v = self.word("a date (YYYY-MM-DD)" if t.text == "expires" else "a time name")
+                out[t.text] = Ref(v.text, v.loc)
+            else:
+                v = self.word("a rate such as 10/minute" if t.text == "limit" else "a number of connections")
+                lim = LimitAst(t.text, Ref(v.text, v.loc))
+                if t.text == "limit" and self.maybe("burst"):
+                    b = self.word("a number after `burst`")
+                    lim.burst = Ref(b.text, b.loc)
+                lim.each = self.maybe("each") is not None
+                out["limits"].append(lim)
+        return out
+
     def end(self):
         t = self.peek()
         if t is not None:
@@ -258,9 +331,18 @@ class _LineParser:
             raise _ParseError
 
 
-def parse(text: str, file: str, sink: DiagnosticSink) -> PolicyAst:
-    sink.sources[file] = text
+SHARED = ("net", "port", "zone", "time")  # what an included file may hold
+
+
+def parse(text: str, file: str, sink: DiagnosticSink, files=None) -> PolicyAst:
+    """`files` opens what `include` names (see files.py); None: this policy has no folder to look in."""
     ast = PolicyAst(file=file)
+    _parse_into(ast, text, file, sink, files, ())
+    return ast
+
+
+def _parse_into(ast: PolicyAst, text: str, file: str, sink: DiagnosticSink, files, inside: tuple):
+    sink.sources[file] = text
     for lineno, raw in enumerate(text.splitlines(), start=1):
         toks = tokenize_line(raw, file, lineno)
         if not toks:
@@ -268,10 +350,37 @@ def parse(text: str, file: str, sink: DiagnosticSink) -> PolicyAst:
         eol = Loc(file, lineno, len(raw.split("#", 1)[0].rstrip()) + 1)
         p = _LineParser(toks, sink, eol)
         try:
-            _statement(p, ast, sink)
+            if toks[0].text == "include":
+                _include(p, ast, sink, files, inside)
+            elif inside and toks[0].text not in SHARED:
+                sink.error("E021", f"'{toks[0].text}' cannot be in an included file", toks[0].loc,
+                           help="shared files hold net, port, zone and time lines; rules and settings stay in the policy")
+            else:
+                _statement(p, ast, sink)
         except _ParseError:
             continue  # recover at next line; keep collecting diagnostics
-    return ast
+
+
+def _include(p: "_LineParser", ast: PolicyAst, sink: DiagnosticSink, files, inside: tuple):
+    p.word("include")
+    name = p.word("a file name")
+    p.end()
+    if inside:
+        sink.error("E021", "an included file cannot include another file", name.loc,
+                   help="include both files from the policy itself")
+        return
+    if name.text in [r.text for r in ast.includes]:
+        sink.error("E021", f"'{name.text}' is included twice", name.loc, help="keep one of the two lines")
+        return
+    ast.includes.append(Ref(name.text, name.loc))
+    text = files.read(name.text, name.loc, sink) if files else _no_folder(name, sink)
+    if text is not None:
+        _parse_into(ast, text, name.text, sink, None, (name.text,))
+
+
+def _no_folder(ref, sink: DiagnosticSink) -> None:
+    sink.error("E021", f"cannot open '{ref.text}': this policy is not in a folder", ref.loc,
+               help="save the policy next to that file and compile it from there")
 
 
 def _setting(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink, head: Tok, attr: str):
@@ -291,46 +400,57 @@ def _setting(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink, head: Tok, at
 def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
     head = p.word("a directive")
     kw = head.text
-    if kw in ("policy", "direction", "default", "stateful", "family", "log_default", "log_group"):
+    if kw in ("policy", "direction", "default", "stateful", "family", "log_default", "log_group", "log_limit",
+              "timezone", "antispoof", "clamp_mss"):
         _setting(p, ast, sink, head, {"policy": "name"}.get(kw, kw))
     elif kw in ("net", "port", "zone"):
         name = p.word(f"a {kw} name")
         p.punct("=")
         values = p.list_({"net": "an address", "port": "a port", "zone": "an interface name"}[kw], stop=set())
         ast.definitions.append(Definition(kw, name.text, name.loc, values, head.loc))
+    elif kw == "time":
+        name = p.word("a time name")
+        p.punct("=")
+        values = []
+        while True:
+            days = p.word("the days, e.g. mon-fri or daily")
+            hours = p.word("the hours, e.g. 08:00-18:00")
+            values += [Ref(days.text, days.loc), Ref(hours.text, hours.loc)]
+            if p.peek() is None or p.peek().text != ",":
+                break
+            p.punct(",")
+        p.end()
+        ast.definitions.append(Definition(kw, name.text, name.loc, values, head.loc))
     elif kw == "rule":
         rid = p.word("a rule ID")
-        action = p.word("an action ('allow' or 'deny')")
+        action = p.word("an action ('allow', 'deny' or 'reject')")
         proto = p.word("a protocol ('tcp' or 'udp')")
         p.keyword("from", help="rules read: rule <ID> <action> tcp|udp from <src> to <dst> port <ports>")
+        src_not = p.maybe("not")
         src = p.list_("a source", stop={"to", "in"})
         src_in = p.in_zones(stop={"to"})
         p.keyword("to")
-        dst = p.list_("a destination", stop={"port", "type", "in"})
-        dst_in = p.in_zones(stop={"port", "type"})
+        dst_not = p.maybe("not")
+        bare = proto.text in PORTLESS or proto.text == ALL  # no port and no type to name
+        after = {"port", "type"} | (OPTIONS if bare else set())
+        dst = p.list_("a destination", stop=after | {"in"})
+        dst_in = p.in_zones(stop=after)
         nxt = p.peek()
         if nxt is not None and nxt.text == "type":
             p.keyword("type")
-            ports = p.list_("an ICMP type", stop={"expires", "log"})
+            ports = p.list_("an ICMP type", stop=OPTIONS)
             ports_kw = "type"
+        elif bare and (nxt is None or nxt.text != "port"):
+            ports, ports_kw = [], "none"
         else:
             p.keyword("port", help="every rule names its ports explicitly; use `port any` for all ports "
                                    "(ICMP rules use `type`)")
-            ports = p.list_("a port", stop={"expires", "log"})
+            ports = p.list_("a port", stop=OPTIONS)
             ports_kw = "port"
-        log = False
-        if p.peek() is not None and p.peek().text == "log":
-            p.keyword("log")
-            log = True
-        expires = None
-        if p.peek() is not None:
-            p.keyword("expires")
-            e = p.word("a date (YYYY-MM-DD)")
-            expires = Ref(e.text, e.loc)
-            p.end()
+        opts = p.options()
         ast.rules.append(
-            RuleAst(rid.text, rid.loc, Ref(action.text, action.loc),
-                    Ref(proto.text, proto.loc), src, dst, ports, head.loc, expires, ports_kw, log, src_in, dst_in)
+            RuleAst(rid.text, rid.loc, Ref(action.text, action.loc), Ref(proto.text, proto.loc), src, dst, ports,
+                    head.loc, ports_kw=ports_kw, src_in=src_in, dst_in=dst_in, src_not=src_not, dst_not=dst_not, **opts)
         )
     elif kw in ("masquerade", "snat"):
         nid = p.word("a NAT rule ID")
@@ -375,5 +495,5 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
         sink.error(
             "E002", f"unknown directive '{kw}'", head.loc,
             help="valid directives: policy, direction, default, stateful, family, log_default, log_group, "
-                 "net, port, zone, rule, masquerade, snat, dnat",
+                 "log_limit, timezone, antispoof, clamp_mss, include, net, port, zone, time, rule, masquerade, snat, dnat",
         )

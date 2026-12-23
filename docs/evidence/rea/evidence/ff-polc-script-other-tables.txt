@@ -1,0 +1,17 @@
+evidence_id: ev_4d85595ca0afe126401f6e5a88ecf3fea351a8ed679c6d35f13fe54fa83cd51a
+command: /bin/sh -c python3 -m polc script examples/pos_payments.pol -o out/pos.sh 2>/dev/null; sh tools/rea/firewallfabrik.sh out/pos.sh
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+before: table ip docker_like;
+try exit 0
+after try: table ip docker_like;table inet polc_pos_payments;
+nobody confirmed: table ip docker_like;
+start exit 0
+after start: table ip docker_like;table inet polc_pos_payments;
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

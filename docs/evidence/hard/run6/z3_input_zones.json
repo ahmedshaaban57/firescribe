@@ -1,0 +1,18 @@
+{
+ "hook": "input",
+ "zones_and_nat": true,
+ "policies": 100,
+ "compiled": 92,
+ "refused": 8,
+ "refused_by_code": {
+  "E013": 8
+ },
+ "checks": 27690,
+ "agree": 27690,
+ "equivalence_proved": 92,
+ "with_ipv6": 37,
+ "with_icmp": 73,
+ "with_nat": 0,
+ "with_shadowed_rules": 18,
+ "failures": []
+}

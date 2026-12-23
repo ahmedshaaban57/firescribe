@@ -170,16 +170,16 @@ def test_selfcheck_probes_ipv6_even_for_ipv4_policies():
 
 
 def test_selfcheck_catches_missing_ipv6_rule(monkeypatch):
-    real = nftgen._line
-    monkeypatch.setattr(nftgen, "_line", lambda r, n, f, **k: real(r, n, 4 if f == 6 else f, **k))  # v6 half rendered as v4
+    real = nftgen._match
+    monkeypatch.setattr(nftgen, "_match", lambda r, f, *a: real(r, 4 if f == 6 else f, *a))  # v6 half rendered as v4
     r = compile_file(str(DUAL))
     assert not r.ok and "E900" in codes(r) and r.nft is None
 
 
 def test_selfcheck_catches_family_widening(monkeypatch):
     # dropping `meta nfproto ipv4` from an any/any rule in an IPv4 policy would let IPv6 through
-    real = nftgen._line
-    monkeypatch.setattr(nftgen, "_line", lambda r, n, f, **k: real(r, n, f, **k).replace("meta nfproto ipv4 ", ""))
+    real = nftgen._match
+    monkeypatch.setattr(nftgen, "_match", lambda *a: [x for x in real(*a) if x != "meta nfproto ipv4"])
     r = compile_text(H4 + "rule A allow tcp from any to any port 443\n")
     assert not r.ok and "E900" in codes(r)
 

@@ -201,7 +201,7 @@ def test_missing_direction_is_error():
 
 
 def test_unsupported_direction():
-    err("", "E008", header="policy t\ndirection output\ndefault deny\n")
+    err("", "E008", header="policy t\ndirection prerouting\ndefault deny\n")
 
 
 def test_unknown_name_with_suggestion_and_location():
@@ -244,14 +244,14 @@ def test_type_confusion():
 
 
 @pytest.mark.parametrize("text,code", [
-    ("rule A allow sctp from any to any port 53\n", "E008"),
+    ("rule A allow dccp from any to any port 53\n", "E008"),
     ("rule A allow icmp from any to any port any\n", "E014"),
-    ("rule A reject tcp from any to any port 1\n", "E008"),
+    ("rule A refuse tcp from any to any port 1\n", "E001"),
     ("net v6 = 2001:db8::/32\n", "E008"),
     ("rule A allow tcp from fe80::1 to any port 1\n", "E008"),
     ("log all\n", "E008"),
     ("dnat to 1.2.3.4\n", "E001"),
-    ("include other.pol\n", "E008"),
+    ("include other.pol\n", "E021"),
     ("frobnicate\n", "E002"),
     ("rule A allow tcp from any to any\n", "E001"),        # port clause is mandatory
     ("rule A allow tcp from any, 10.0.0.0/8 to any port 1\n", "E001"),
@@ -266,7 +266,7 @@ def test_unsupported_or_malformed_rejected_before_output(text, code):
 def test_errors_are_all_reported_in_one_run():
     res = compile_file(str(FIX / "invalid.pol"))
     assert res.nft is None
-    assert len(res.sink.errors) >= 15
+    assert len(res.sink.errors) >= 14
     assert {"E001", "E002", "E004", "E005", "E006", "E007", "E008", "E010", "E011"} <= set(codes(res, "error"))
 
 
@@ -373,6 +373,10 @@ def test_source_never_invokes_nft_loader():
             src = f.read_text()
             assert "guard_host(allow_host)" in src and "os.system" not in src
             continue
+        if f.name == "deploy.py":  # `polc install`: runs ssh to the machines the user names, never nft here
+            src = f.read_text()
+            assert '["nft"' not in src.replace('shlex.join(["nft", *args])', "") and "os.system" not in src
+            continue
         if f.name == "doctor.py":  # only reads versions; its one nft change happens in a throwaway netns
             src = f.read_text()
             import re
@@ -384,7 +388,7 @@ def test_source_never_invokes_nft_loader():
         src = f.read_text()
         assert "subprocess" not in src and "os.system" not in src, f
     cli = (ROOT / "polc" / "cli.py").read_text()
-    assert "\nfrom .live" not in cli and "\nimport live" not in cli  # lazy import only
+    assert all(f"\n{x}" not in cli for x in ("from .live", "from .deploy", "from . import live", "from . import deploy"))  # lazy import only
 
 
 # ------------------------------------------------- nft syntax (check-only) --

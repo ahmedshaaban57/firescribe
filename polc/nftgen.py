@@ -5,9 +5,9 @@ Target:
   This filters traffic routed *through* the host (e.g. a store gateway between
   the POS VLAN and the payment network).
   With `direction input` the chain is `input` on `hook input`: traffic to the host
-  itself. Two fixed rules come first there (INPUT_BUILTINS): loopback, which local
+  itself, and `direction output` filters what the host itself sends. Two fixed rules come
+  first in both (LOCAL_BUILTINS): loopback, which local
   programs need, and IPv6 neighbour discovery, without which IPv6 stops working.
-  Traffic the host sends (output hook) is never touched.
 
 Every policy rule becomes one nftables rule per IP family it covers (exactly one
 for `family ipv4` policies, and for dual-stack rules whose addresses are all
@@ -26,14 +26,18 @@ import os
 import re
 
 from . import __version__
-from .ir import ALLOW, FAMILY_NAME, ICMP_TYPE_NAME, AddrMatch, IRPolicy, IRRule, PortMatch
+from .ir import ALL, ALLOW, DAY, FAMILY_NAME, ICMP_TYPE_NAME, PORTLESS, PROTOCOLS, AddrMatch, IRPolicy, IRRule, PortMatch
 
-INPUT_BUILTINS = (
-    'iif "lo" counter accept comment "polc:builtin loopback"',
+_DISCOVERY = (
     "meta l4proto ipv6-icmp icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, "
-    'nd-neighbor-advert } counter accept comment "polc:builtin ipv6-discovery"',
+    'nd-neighbor-advert } counter accept comment "polc:builtin ipv6-discovery"'
 )
-DIRECTION_TEXT = {"forward": "traffic routed through this host", "input": "traffic to this host itself"}
+LOCAL_BUILTINS = {"input": ('iif "lo" counter accept comment "polc:builtin loopback"', _DISCOVERY),
+                  "output": ('oif "lo" counter accept comment "polc:builtin loopback"', _DISCOVERY)}
+ANTISPOOF = 'fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"'
+CLAMP_MSS = 'tcp flags syn tcp option maxseg size set rt mtu comment "polc:builtin clamp-mss"'
+DIRECTION_TEXT = {"forward": "traffic routed through this host", "input": "traffic to this host itself",
+                  "output": "traffic this host itself sends"}
 VERDICT = {ALLOW: "accept", "deny": "drop"}
 ADDR_KW = {4: "ip", 6: "ip6"}
 SET_TYPE = {4: "ipv4_addr", 6: "ipv6_addr"}
@@ -90,20 +94,112 @@ def _icmp_types(m: PortMatch, fam: int) -> str:
 
 
 def match_label(rule: IRRule) -> str:
+    """"port https", "type echo-request", or nothing for a protocol without either."""
+    if rule.proto == ALL or rule.proto in PORTLESS:
+        return ""
     return f"{'type' if rule.proto == 'icmp' else 'port'} {rule.dport.label}"
 
 
-def rule_lines(rule: IRRule, src_name: str, sets: "NamedSets | None" = None, group=None) -> list[str]:
-    """One nft rule per IP family; a dual-stack rule with no address match needs only one
-    (except ICMP: icmp and icmpv6 are different protocols)."""
-    if set(rule.families) == {4, 6} and rule.src.is_any and rule.dst.is_any and rule.proto != "icmp":
-        return [_line(rule, src_name, None, sets=sets, group=group)]
-    return [_line(rule, src_name, fam, sets=sets, group=group) for fam in rule.families]
+def rule_text(rule: IRRule) -> str:
+    """The rule in policy words, for the file's header and comments."""
+    return " ".join(x for x in (rule.proto, f"from {rule.src.label} to {rule.dst.label}", match_label(rule)) if x)
+
+
+class Counters:
+    """The named objects behind `limit` and `connections`: one shared counter for a rule, or a table with one
+    counter for each source address (`each`). Capital letters keep them apart from address lists."""
+
+    def __init__(self, log_limit=None):
+        self.taken: set[str] = set()
+        self.decl: list[str] = []
+        if log_limit:
+            self.decl += [f"\tlimit LOG {{  # shared by every rule that logs", f"\t\trate {log_limit}/second burst {log_limit} packets",
+                          "\t}", ""]
+
+    def _name(self, kind: str, rid: str) -> str:
+        base = kind + "_" + re.sub(r"[^A-Za-z0-9]", "_", rid)
+        name, i = base, 2
+        while name in self.taken:
+            name, i = f"{base}_{i}", i + 1
+        self.taken.add(name)
+        return name
+
+    def of(self, rule: IRRule) -> list:
+        """For each limit: (IP version -> the nft statement that is true above it, comment word)."""
+        out = []
+        for lim in rule.limits:
+            word = "over-limit" if lim.per else "over-connections"
+            what = f"limit rate over {lim.count}/{lim.per} burst {lim.burst} packets" if lim.per else f"ct count over {lim.count}"
+            name = self._name("RATE" if lim.per else "OPEN", rule.rule_id)
+            if lim.each_source:
+                for f in rule.families:
+                    keep = f"; timeout {REMEMBER[lim.per]}" if lim.per else ""
+                    self.decl += [f"\tset {name}_v{f} {{  # {rule.rule_id}: one counter for each source address",
+                                  f"\t\ttype {SET_TYPE[f]}; size 65535; flags dynamic{',timeout' if lim.per else ''}{keep};", "\t}", ""]
+                out.append(({f: f"add @{name}_v{f} {{ {ADDR_KW[f]} saddr {what} }}" for f in rule.families}, word))
+            elif lim.per:
+                self.decl += [f"\tlimit {name} {{  # {rule.rule_id}", f"\t\t{what.removeprefix('limit ')}", "\t}", ""]
+                out.append((dict.fromkeys((4, 6, None), f'limit name "{name}"'), word))
+            else:
+                out.append((dict.fromkeys((4, 6, None), what), word))
+        return out
+
+
+REMEMBER = {"second": "1m", "minute": "10m", "hour": "2h", "day": "2d"}  # how long a quiet source stays in the table
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def time_parts(when) -> list[tuple]:
+    """The windows as (days, first minute, last minute of the day), all in UTC. Days that share the same hours come
+    together; days is () when that is every day."""
+    by_hours: dict = {}
+    for lo, hi in when.windows:
+        for day in range(lo // DAY, hi // DAY + 1):
+            a, b = max(lo, day * DAY) - day * DAY, min(hi, day * DAY + DAY - 1) - day * DAY
+            by_hours.setdefault((a, b), []).append(day)
+    return [(() if len(days) == 7 else tuple(sorted(days)), a, b) for (a, b), days in sorted(by_hours.items())]
+
+
+def _time(part) -> list[str]:
+    """Hours as seconds of the day: nft would read "08:00" in the time zone of whoever loads the file."""
+    days, a, b = part
+    names = [f'"{DAY_NAMES[d]}"' for d in days]
+    return ([f"meta day {names[0] if len(names) == 1 else '{ ' + ', '.join(names) + ' }'}"] if days else []) + \
+        ([] if (a, b) == (0, DAY - 1) else [f"meta hour {a * 60}-{b * 60 + 59}"])
+
+
+def rule_lines(rule: IRRule, src_name: str, sets: "NamedSets | None" = None, group=None,
+               counters: "Counters | None" = None, log_limit=None) -> list[str]:
+    """One nft rule per IP family; a dual-stack rule with no address match needs only one (except ICMP: icmp and
+    icmpv6 are different protocols, and a limit per source needs the address). Each time window of `during` is a
+    rule of its own. `limit`, `connections` and `log_limit` put lines with the same match in front."""
+    over = (counters or Counters()).of(rule)
+    each = any(x.each_source for x in rule.limits)
+    whole = set(rule.families) == {4, 6} and rule.src.is_any and rule.dst.is_any and rule.proto != "icmp" and not each
+    out, where = [], f"{src_name}:{rule.loc.line}"
+    for fam in (None,) if whole else rule.families:
+        for part in time_parts(rule.when) if rule.when else (None,):
+            match = " ".join(_match(rule, fam, sets) + (_time(part) if part else []))
+            match += " " if match else ""
+            for stmt, word in over:
+                out.append(f'{match}{stmt[fam]} counter drop comment "polc:{rule.rule_id} {where} {word}"')
+            if rule.log and log_limit:
+                out.append(f'{match}limit name "LOG" {log_stmt(rule.rule_id, rule.action, group)} '
+                           f'comment "polc:{rule.rule_id} {where} log"')
+            log = f"{log_stmt(rule.rule_id, rule.action, group)} " if rule.log and not log_limit else ""
+            out.append(f'{match}counter {log}{_verdict(rule)} comment "polc:{rule.rule_id} {where}"')
+    return out
+
+
+def _verdict(rule: IRRule) -> str:
+    if rule.reject:
+        return "reject with " + ("tcp reset" if rule.proto == "tcp" else "icmpx port-unreachable")
+    return VERDICT[rule.action]
 
 
 def rule_line(rule: IRRule, src_name: str) -> str:
     lines = rule_lines(rule, src_name)
-    assert len(lines) == 1, "rule spans two families; use rule_lines()"
+    assert len(lines) == 1, "this rule needs several nft rules; use rule_lines()"
     return lines[0]
 
 
@@ -115,29 +211,32 @@ def _ifs(key: str, ifs) -> list[str]:
     return [f"{key} " + (q[0] if len(q) == 1 else "{ " + ", ".join(q) + " }")]
 
 
-def _line(rule: IRRule, src_name: str, fam, sets: "NamedSets | None" = None, group=None) -> str:
+def _side(m: AddrMatch, key: str, fam, sets) -> list[str]:
+    if m.is_any:
+        return []
+    if m.excluded is None:
+        return [f"{key} {_addr(m, fam, sets)}"]
+    but = AddrMatch(m.excluded, m.label.removeprefix("not "))
+    return [f"{key} != {_addr(but, fam, sets)}"] if but.nets_of(fam) else []
+
+
+def _match(rule: IRRule, fam, sets: "NamedSets | None" = None) -> list[str]:
     parts = _ifs("iifname", rule.iif) + _ifs("oifname", rule.oif) + \
         ([] if fam is None else [f"meta nfproto {FAMILY_NAME[fam]}"])
     kw = ADDR_KW.get(fam)
-    if not rule.src.is_any:
-        parts.append(f"{kw} saddr {_addr(rule.src, fam, sets)}")
-    if not rule.dst.is_any:
-        parts.append(f"{kw} daddr {_addr(rule.dst, fam, sets)}")
+    parts += _side(rule.src, f"{kw} saddr", fam, sets) + _side(rule.dst, f"{kw} daddr", fam, sets)
     if rule.proto == "icmp":
         v6 = fam == 6 or (fam is None and rule.families == (6,))
         parts.append(f"meta l4proto {'ipv6-icmp' if v6 else 'icmp'}")
         if not rule.dport.is_any:
             parts.append(f"{'icmpv6' if v6 else 'icmp'} type {_icmp_types(rule.dport, 6 if v6 else 4)}")
-    else:
+    elif rule.proto in PORTLESS:
+        parts.append(f"meta l4proto {PROTOCOLS[rule.proto]}")  # by number: not every system knows every name
+    elif rule.proto != ALL:
         parts.append(f"meta l4proto {rule.proto}")
         if not rule.dport.is_any:
             parts.append(f"{rule.proto} dport {_ports(rule.dport)}")
-    parts.append("counter")
-    if rule.log:
-        parts.append(log_stmt(rule.rule_id, rule.action, group))
-    parts += [VERDICT[rule.action],
-              f'comment "polc:{rule.rule_id} {src_name}:{rule.loc.line}"']
-    return " ".join(parts)
+    return parts
 
 
 LOG_PREFIX_MAX = 127  # nftables limit on `log prefix`
@@ -159,18 +258,18 @@ def table_name(policy: IRPolicy) -> str:
 def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
              set_threshold: int = SET_THRESHOLD) -> str:
     facts = facts or {}
-    sets = NamedSets(set_threshold)
+    sets, counters = NamedSets(set_threshold), Counters(policy.log_limit)
     body = []
     for r in policy.rules:
         st = facts.get(r.rule_id, {}).get("status", "effective")
-        body.append(f"\t\t# {r.rule_id} [{os.path.basename(policy.source_file)}:{r.loc.line}] {r.action} "
-                    f"{r.proto} from {r.src.label} to {r.dst.label} {match_label(r)}")
+        body.append(f"\t\t# {r.rule_id} [{os.path.basename(policy.source_file)}:{r.loc.line}] {r.verb} "
+                    f"{rule_text(r)}" + (f" ({r.options})" if r.options else ""))
         if st.startswith("shadowed"):
             body.append(f"\t\t# WARNING: {st}; this rule can never match (see diagnostics)")
         if r.expires:
             body.append(f"\t\t# expires {r.expires}: recompile after that date to remove this rule")
         body += ["\t\t" + ln for ln in rule_lines(r, os.path.basename(policy.source_file), sets,
-                                                   policy.log_group)]
+                                                   policy.log_group, counters, policy.log_limit)]
     src_name = os.path.basename(policy.source_file)
     tbl = table_name(policy)
     w = max([len(r.rule_id) for r in policy.rules] + [len(n.nat_id) for n in policy.nat] + [4])
@@ -184,27 +283,23 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
         f"{DIRECTION_TEXT[policy.direction]}",
         f"# default:   {policy.default_action} -> chain policy {VERDICT[policy.default_action]}",
         f"# stateful:  {'yes -> one ct state vmap before policy rules: invalid drop, established/related accept' if policy.stateful else 'no'}",
-        (("# scope:     IPv4 TCP/UDP only; IPv6 and other protocols get the default action"
-          if policy.families == (4,) else
-          "# scope:     IPv4 and IPv6 (family dual) TCP/UDP; other protocols get the default action")
-         if not any(r.proto == "icmp" for r in policy.rules) else
-         ("# scope:     IPv4 TCP/UDP/ICMP; IPv6 and other protocols get the default action"
-          if policy.families == (4,) else
-          "# scope:     IPv4 and IPv6 (family dual) TCP/UDP/ICMP (icmp + icmpv6); other protocols get the default action")),
+        _scope(policy),
     ] + ([f"# logging:   {', '.join(r.rule_id for r in policy.rules if r.log) or 'no rules'}"
            f"{' + default action' if policy.log_default else ''} "
            f"({'kernel log' if policy.log_group is None else f'nflog group {policy.log_group}'}, "
            f"prefix polc:<ID> <verdict>)"]
          if policy.log_default or any(r.log for r in policy.rules) else []) + (
-        [f"# zones:     {'; '.join(f'{z} = ' + ', '.join(ifs) for z, ifs in policy.zones)}"] if policy.zones else []) + [
+        [f"# zones:     {'; '.join(f'{z} = ' + ', '.join(ifs) for z, ifs in policy.zones)}"] if policy.zones else []) + (
+        [f"# time:      the policy's clock is UTC{policy.utc_offset / 60:+g}; hours and days below are in UTC"]
+        if policy.uses_time else []) + [
         "#",
         "# Rule trace (policy order = evaluation order, first match wins):",
     ]
     for r in policy.rules:
         st = facts.get(r.rule_id, {}).get("status", "effective")
         fam = "" if policy.families == (4,) else "/".join(FAMILY_NAME[f] for f in r.families) + " "
-        L.append(f"#   {r.rule_id:<{w}}  {r.action:<5}  {fam}{r.proto} from {r.src.label} to {r.dst.label} "
-                 f"{match_label(r)}  [{src_name}:{r.loc.line}] {st}")
+        L.append(f"#   {r.rule_id:<{w}}  {r.verb:<5}  {fam}{rule_text(r)}"
+                 f"{f' ({r.options})' if r.options else ''}  [{src_name}:{r.loc.line}] {st}")
     if not policy.rules:
         L.append("#   (no rules)")
     for n in policy.nat:
@@ -226,13 +321,16 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
               f"\t\ttype {SET_TYPE[fam]}; flags interval;",
               "\t\telements = { " + ", ".join(elems) + " }",
               "\t}", ""]
+    L += counters.decl
     L += [
         f"\tchain {policy.direction} {{",
         f"\t\ttype filter hook {policy.direction} priority filter; policy {VERDICT[policy.default_action]};",
         "",
     ]
-    if policy.direction == "input":
-        L += ["\t\t" + x for x in INPUT_BUILTINS] + [""]
+    if policy.direction in LOCAL_BUILTINS:
+        L += ["\t\t" + x for x in LOCAL_BUILTINS[policy.direction]] + [""]
+    if policy.antispoof:
+        L += ["\t\t" + ANTISPOOF, ""]
     if policy.stateful:
         L += [
             # One vmap rule instead of two `ct state ... counter <verdict>` rules: nft 1.0.9's
@@ -244,12 +342,26 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
     L += body
     if policy.log_default:
         # no verdict: logs what falls through to the chain policy, then the policy decides
-        L += ["", f'\t\tcounter {log_stmt("default", policy.default_action, policy.log_group)} '
+        few = 'limit name "LOG" ' if policy.log_limit else ""
+        L += ["", f'\t\t{few}counter {log_stmt("default", policy.default_action, policy.log_group)} '
                   f'comment "polc:builtin log-default"']
     L += ["\t}"]
+    if policy.clamp_mss:
+        L += ["", "\tchain mss {", "\t\ttype filter hook forward priority mangle; policy accept;", "", "\t\t" + CLAMP_MSS, "\t}"]
     L += nat_chains(policy)
     L += ["}", ""]
     return "\n".join(L)
+
+
+def _scope(policy: IRPolicy) -> str:
+    used = {r.proto for r in policy.rules}
+    v = "IPv4" if policy.families == (4,) else "IPv4 and IPv6 (family dual)"
+    if ALL in used:
+        return f"# scope:     {v}, every protocol" + ("; IPv6 gets the default action" if policy.families == (4,) else "")
+    names = "/".join(["TCP", "UDP"] + [p.upper() for p in PROTOCOLS if p in used - {"tcp", "udp"}])
+    if policy.families == (4,):
+        return f"# scope:     {v} {names}{' only' if names == 'TCP/UDP' else ''}; IPv6 and other protocols get the default action"
+    return f"# scope:     {v} {names}{' (icmp + icmpv6)' if 'icmp' in used else ''}; other protocols get the default action"
 
 
 def nat_line(n, src_name: str) -> str:

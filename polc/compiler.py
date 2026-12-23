@@ -1,11 +1,13 @@
 """Pipeline: parse -> validate/lower -> analyze -> generate."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Optional
 
 from .analysis import analyze
 from .diagnostics import DiagnosticSink
+from .files import Files
 from .ir import IRPolicy
 from .nftgen import SET_THRESHOLD, generate
 from .parser import parse
@@ -19,6 +21,7 @@ class Result:
     policy: Optional[IRPolicy] = None
     facts: dict = field(default_factory=dict)
     nft: Optional[str] = None
+    file: str = "<policy>"  # what locations call the text itself; other names are included files
 
     @property
     def ok(self) -> bool:
@@ -26,13 +29,14 @@ class Result:
 
 
 def compile_text(text: str, file: str = "<policy>", strict: bool = False, today=None,
-                 set_threshold: int = SET_THRESHOLD) -> Result:
+                 set_threshold: int = SET_THRESHOLD, files: Optional[Files] = None) -> Result:
     """`today` (datetime.date) fixes the date used for rule expiry; default: the real date.
-    `set_threshold`: address lists with this many prefixes of one family become named sets (0 = never)."""
+    `set_threshold`: address lists with this many prefixes of one family become named sets (0 = never).
+    `files`: where `include` and `file:` look; None refuses them."""
     sink = DiagnosticSink()
-    ast = parse(text, file, sink)
-    policy = lower(ast, text, sink, today)
-    res = Result(sink, policy)
+    ast = parse(text, file, sink, files)
+    policy = lower(ast, text, sink, today, files)
+    res = Result(sink, policy, file=file)
     if policy is None:
         return res  # errors: no ruleset is produced
     res.facts = analyze(policy, sink)
@@ -62,4 +66,4 @@ def compile_text(text: str, file: str = "<policy>", strict: bool = False, today=
 def compile_file(path: str, strict: bool = False, today=None, set_threshold: int = SET_THRESHOLD) -> Result:
     with open(path, encoding="utf-8-sig") as f:
         text = f.read()
-    return compile_text(text, path, strict, today, set_threshold)
+    return compile_text(text, path, strict, today, set_threshold, Files(os.path.dirname(os.path.abspath(path))))

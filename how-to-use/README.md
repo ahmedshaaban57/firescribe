@@ -107,6 +107,29 @@ rule OUT allow tcp from lan, guest to wan port 443
 
 The third also needs a rule that allows the connection to the inside machine. FireScribe warns you if it is missing.
 
+## Limits, opening hours and exceptions
+
+Press **New** and choose **Opening hours and limits** to see them all in one policy. On a rule, **More options** holds
+them:
+
+| You want | It writes |
+|---|---|
+| Block, and say so at once | `reject` instead of `deny` |
+| At most 6 new connections a minute from each machine | `limit 6/minute each` |
+| At most 20 open connections from each machine | `connections 20 each` |
+| Only while the shop is open | `during open`, with `time open = daily 09:00-23:00` |
+| Everyone except one group | `from not guests` |
+
+Hours need your time zone, for example `timezone utc+2`. When clocks change for summer, change it and make the file again.
+**Test a connection** then also asks for the day and time.
+
+![A policy with opening hours, limits and a refusal](../docs/img/gui-options.png)
+
+## Start from an old firewall
+
+On the old machine run `iptables-save > old.txt`. Open that file in the page, or run
+`python3 -m polc import-iptables old.txt -o shop.pol`. A rule that cannot be converted exactly is refused with its line number.
+
 ## Command line
 
 ```
@@ -133,8 +156,24 @@ Check from another window that you can still reach the machine, then confirm wit
 sudo python3 -m polc confirm shop --allow-host
 ```
 
-Loaded rules are lost at reboot. To keep them, include the file from your system's nftables configuration
-(usually `/etc/nftables.conf`).
+Loaded rules are lost at reboot. To keep them, use `--at-boot` below, or include the file from your system's nftables
+configuration (usually `/etc/nftables.conf`).
+
+## Load the rules on another machine
+
+```
+python3 -m polc install shop.pol --to root@gateway --dry-run
+python3 -m polc install shop.pol --to root@gateway --at-boot
+```
+
+The first line only checks. The second loads the rules, and they return after a restart. The other machine needs
+nftables and SSH, not Python. If the new rules lock you out, it puts the old ones back after 60 seconds.
+
+Later, see which rules nobody uses:
+
+```
+python3 -m polc hits shop.pol --unused --on root@gateway
+```
 
 ## If something goes wrong
 

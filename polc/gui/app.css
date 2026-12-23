@@ -140,9 +140,10 @@ tr:last-child > * { border-bottom:0; } thead th { background:var(--lapis-soft); 
 
 dialog { border:0; border-radius:16px; background:var(--panel); color:var(--ink); padding:0; width:min(560px,94vw); box-shadow:0 24px 70px #0a112966; } dialog::backdrop { background:#0a1129a6; }
 dialog form { padding:22px; display:grid; gap:12px; } dialog h2 { font-size:20px; margin:0; } #d-new { width:min(760px,94vw); }
-.choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .choice label { cursor:pointer; } .choice input { position:absolute; opacity:0; } .choice span { display:block; text-align:center; font-size:16px; padding:10px; border-radius:10px; border:2px solid var(--line); }
+.choice { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .choice label { cursor:pointer; } .choice input { position:absolute; opacity:0; } .choice span { display:block; text-align:center; font-size:16px; padding:10px; border-radius:10px; border:2px solid var(--line); }
 .choice .allow input:checked + span { background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok); } .choice .deny input:checked + span { background:var(--bad-soft); border-color:var(--bad-line); color:var(--bad); } .choice input:focus-visible + span { outline:3px solid var(--gold); }
 .chips { display:flex; flex-wrap:wrap; gap:6px; max-height:98px; overflow:auto; } .chips:empty { display:none; } .chips .sel, .chips .sel:hover:not(:disabled) { background:var(--lapis); color:var(--on-brand); border-color:var(--lapis); }
+.settings label:not(.check) { display:block; margin-top:12px; font-size:13px; } .settings input:not([type=checkbox]), .settings select { width:100%; } span.where { font-size:13px; color:var(--muted); }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; } label.check { display:flex; gap:8px; align-items:center; margin-top:10px; font-weight:400; font-size:14px; color:var(--ink); }
 .sentence { background:var(--soft); padding:10px 13px; border-radius:10px; } .err { color:var(--bad); font-weight:600; } .err:empty { display:none; } .foot { display:flex; justify-content:flex-end; gap:9px; }
 .templates { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .templates button { text-align:start; white-space:normal; padding:14px; } .templates small { display:block; font-weight:400; color:var(--muted); margin-top:3px; }

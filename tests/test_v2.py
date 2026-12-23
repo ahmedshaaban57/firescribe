@@ -53,14 +53,14 @@ def test_explain_reports_protocol_mismatch():
 
 def test_selfcheck_covers_udp(monkeypatch):
     import polc.nftgen as g
-    real = g._line
-    monkeypatch.setattr(g, "_line", lambda rule, n, f, **k: real(rule, n, f, **k).replace("meta l4proto udp udp dport", "meta l4proto tcp tcp dport"))
+    real = g._match
+    monkeypatch.setattr(g, "_match", lambda *a: [x.replace("udp", "tcp") for x in real(*a)])
     r = compile_file(str(STORE), today=D(2027, 1, 20))
     assert r.nft is None and any(d.code == "E900" for d in r.sink.errors)
 
 
 def test_still_rejects_other_protocols():
-    for proto in ("icmpv6", "sctp", "gre"):  # icmp is supported since round 3 (with `type`)
+    for proto in ("icmpv6", "dccp", "ipip"):
         r = compile_text(H + f"rule A allow {proto} from any to any port any\n", "t.pol")
         assert not r.ok and any(d.code == "E008" for d in r.sink.errors)
 

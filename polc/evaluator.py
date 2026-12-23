@@ -10,10 +10,12 @@ modelled here.
 """
 from __future__ import annotations
 
+import datetime
 import ipaddress
-from dataclasses import dataclass, replace
+import re
+from dataclasses import dataclass, field, replace
 
-from .ir import OTHER_IF, IRPolicy
+from .ir import ALL, DAY, DAYS, OTHER_IF, PORT_PROTOCOLS, WEEK, IRPolicy, clock_text
 
 DEFAULT = "default"
 
@@ -26,14 +28,19 @@ class Packet:
     proto: str = "tcp"
     iif: str | None = None  # interface it arrives on; None or "(other)": one no zone names
     oif: str | None = None  # interface it leaves by
+    minute: int | None = None  # minute of the week, UTC (ir.WEEK); None: outside every `during` window
+    clock: str | None = field(default=None, compare=False)  # the same time as the policy writes it, for people
 
     def __str__(self):
-        return self._flow() + (f" in {self.iif}" if self.iif else "") + (f" out {self.oif}" if self.oif else "")
+        return self._flow() + (f" in {self.iif}" if self.iif else "") + (f" out {self.oif}" if self.oif else "") + \
+            ("" if self.minute is None else f" at {self.clock or clock_text(self.minute) + ' UTC'}")
 
     def _flow(self):
         if self.proto == "icmp":
             from .ir import ICMP_TYPE_NAME
             return f"icmp {self.src} -> {self.dst} type {ICMP_TYPE_NAME.get(self.dport, self.dport)}"
+        if self.proto not in PORT_PROTOCOLS:
+            return f"{self.proto} {self.src} -> {self.dst}"
         dst = f"[{self.dst}]" if ":" in self.dst else self.dst
         return f"{self.proto} {self.src} -> {dst}:{self.dport}"
 
@@ -49,15 +56,12 @@ class Decision:
 
 def matches(r, pkt: Packet, src, dst) -> bool:
     """Does one IR rule match? src and dst are pkt's addresses, already parsed."""
-    return r.proto == pkt.proto and src.version in r.families and (r.iif is None or pkt.iif in r.iif) \
+    return r.proto in (pkt.proto, ALL) and (r.when is None or r.when.contains(pkt.minute)) and src.version in r.families and (r.iif is None or pkt.iif in r.iif) \
         and (r.oif is None or pkt.oif in r.oif) \
         and r.src.contains(src) and r.dst.contains(dst) and r.dport.contains(pkt.dport)
 
 
 def evaluate(policy: IRPolicy, pkt: Packet) -> Decision:
-    if pkt.proto not in ("tcp", "udp", "icmp"):
-        # policies describe TCP, UDP and ICMP only; everything else gets the default action.
-        return Decision(policy.default_action, DEFAULT)
     src = ipaddress.ip_address(pkt.src)
     dst = ipaddress.ip_address(pkt.dst)
     if src.version != dst.version:
@@ -95,6 +99,21 @@ def source_nat_of(policy: IRPolicy, pkt: Packet, oif: str | None = None):
     return None
 
 
+def at_time(policy, text) -> tuple:
+    """`mon 09:00` as (minute of the week in UTC, the same as text). Without a text: now, if the policy looks at the time."""
+    if text is None:
+        if not policy.uses_time:
+            return None, None
+        now = datetime.datetime.now(datetime.timezone.utc)
+        minute = now.weekday() * DAY + now.hour * 60 + now.minute
+        return minute, clock_text(minute + policy.utc_offset) + " (now)"
+    m = re.fullmatch(r"(\w{3})\s+(\d{1,2}):(\d{2})", text.strip().lower())
+    if not m or m[1] not in DAYS or int(m[2]) > 23 or int(m[3]) > 59:
+        raise ValueError(f"'{text}' is not a day and time; write e.g. 'mon 09:00'")
+    here = DAYS.index(m[1]) * DAY + int(m[2]) * 60 + int(m[3])
+    return (here - policy.utc_offset) % WEEK, clock_text(here)
+
+
 def _interface(policy: IRPolicy, name) -> str:
     if name in (None, OTHER_IF):
         return "an interface outside every zone"
@@ -125,15 +144,17 @@ def trace(policy: IRPolicy, pkt: Packet) -> list[dict]:
                 misses.append(f"source {pkt.src} not in {r.src.label.split(' in ')[0]}")
             if not r.dst.contains(dst):
                 misses.append(f"destination {pkt.dst} not in {r.dst.label.split(' in ')[0]}")
+        if r.when is not None and not r.when.contains(pkt.minute):
+            misses.append(f"it is not during {r.when.label}")
         if pkt.proto == r.proto and not r.dport.contains(pkt.dport):
             what = "ICMP type" if r.proto == "icmp" else "port"
             misses.append(f"{what} {pkt.dport} not in {r.dport.label}")
-        if pkt.proto != r.proto:
+        if r.proto not in (pkt.proto, ALL):
             misses = [f"protocol {pkt.proto} is not {r.proto}"] + misses
         result = "miss" if misses else ("unreached" if decided else "match")
         if result == "match":
             decided = r.rule_id
-        steps.append({"rule_id": r.rule_id, "action": r.action, "file": r.loc.file, "line": r.loc.line,
+        steps.append({"rule_id": r.rule_id, "action": r.verb, "options": r.options, "file": r.loc.file, "line": r.loc.line,
                       "result": result, "reasons": misses, "decided_by": decided})
     return steps
 
@@ -147,7 +168,7 @@ def explain(policy: IRPolicy, pkt: Packet) -> list[str]:
             lines.append(f"  {t['rule_id']:<8} no match  ({'; '.join(t['reasons'])})  [{where}]")
         elif t["result"] == "match":
             decided = True
-            lines.append(f"  {t['rule_id']:<8} MATCH -> {t['action']}  (first match decides)  [{where}]")
+            lines.append(f"  {t['rule_id']:<8} MATCH -> {t['action']}{' (' + t['options'] + ')' if t['options'] else ''}  (first match decides)  [{where}]")
         else:
             lines.append(f"  {t['rule_id']:<8} would match ({t['action']}) but is not reached: "
                          f"{t['decided_by']} decided first  [{where}]")
@@ -167,9 +188,6 @@ def evaluate_many(policy: IRPolicy, packets) -> list[Decision]:
                     [intervals_of_match(r.dst) for r in rules], pred)
     out = []
     for pkt in packets:
-        if pkt.proto not in ("tcp", "udp", "icmp"):
-            out.append(Decision(policy.default_action, DEFAULT))
-            continue
         i = fm.first(pkt)
         out.append(Decision(policy.default_action, DEFAULT) if i is None else Decision(rules[i].action, rules[i].rule_id))
     return out

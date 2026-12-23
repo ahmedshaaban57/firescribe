@@ -158,6 +158,28 @@ rule OUT allow tcp from lan, guest to wan port 443
 
 التالت محتاج معاه قاعدة سماح للجهاز اللي جوه. لو نسيتها البرنامج هيحذرك.
 
+### حدود ومواعيد واستثناءات
+
+دوس **New** واختار **Opening hours and limits**، هتلاقيهم كلهم في مثال واحد. وفي أي قاعدة هتلاقيهم تحت **More options**:
+
+| عايز إيه | بيتكتب إيه |
+|---|---|
+| تمنع وترد "ممنوع" على طول | <code dir="ltr">reject</code> بدل <code dir="ltr">deny</code> |
+| 6 اتصالات جديدة في الدقيقة لكل جهاز | <code dir="ltr">limit 6/minute each</code> |
+| 20 اتصال مفتوح لكل جهاز | <code dir="ltr">connections 20 each</code> |
+| وقت ما المحل فاتح بس | <code dir="ltr">during open</code> ومعاها <code dir="ltr">time open = daily 09:00-23:00</code> |
+| كل الناس ما عدا مجموعة | <code dir="ltr">from not guests</code> |
+
+المواعيد محتاجة توقيتك: <code dir="ltr">timezone utc+2</code> لمصر في الشتا، و <code dir="ltr">utc+3</code> في الصيف. لما الساعة تتغير، عدل السطر وطلع الملف تاني.
+
+![مثال المواعيد والحدود](../docs/img/gui-options.png)
+
+### عندك فايروول iptables قديم؟
+
+1. على الجهاز القديم اكتب <code dir="ltr">iptables-save &gt; old.txt</code>.
+2. افتح الملف ده من الصفحة، وهيتحول لسياسة.
+3. لو في قاعدة ماينفعش تتحول بالظبط، هيقولك رقم سطرها ومش هيخمن.
+
 أمثلة أكتر في فولدر <code dir="ltr">examples</code>، وكل الأوامر في [docs/REFERENCE.md](../docs/REFERENCE.md).
 
 ## 7. من سطر الأوامر
@@ -207,7 +229,42 @@ sudo python3 -m polc confirm shop --allow-host
 
 5. لو مش تمام، ما تعملش حاجة. القديم هيرجع لوحده.
 
-القواعد اللي اتحملت بتروح بعد restart للجهاز. عشان تفضل، ضيف الملف لإعدادات nftables بتاعة النظام (غالبًا <code dir="ltr">/etc/nftables.conf</code>).
+القواعد اللي اتحملت بتروح بعد restart للجهاز. عشان تفضل، استخدم <code dir="ltr">--at-boot</code> اللي تحت، أو ضيف الملف لإعدادات nftables بتاعة النظام (غالبًا <code dir="ltr">/etc/nftables.conf</code>).
+
+### على جهاز تاني بـ SSH
+
+1. اتأكد الأول من غير ما تغير حاجة:
+
+</div>
+
+```
+py -m polc install shop.pol --to root@gateway --dry-run
+```
+
+<div dir="rtl">
+
+2. ركب القواعد، وخليها ترجع بعد أي restart:
+
+</div>
+
+```
+py -m polc install shop.pol --to root@gateway --at-boot
+```
+
+<div dir="rtl">
+
+3. لو القواعد قفلت عليك، الجهاز هيرجع القديم لوحده بعد 60 ثانية.
+4. بعد كام يوم، شوف القواعد اللي محدش بيستخدمها:
+
+</div>
+
+```
+py -m polc hits shop.pol --unused --on root@gateway
+```
+
+<div dir="rtl">
+
+الجهاز التاني محتاج nftables و SSH بس، مش محتاج Python. غير <code dir="ltr">root@gateway</code> لاسم المستخدم وعنوان جهازك.
 
 ## 9. مشاكل ممكن تقابلك
 

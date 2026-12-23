@@ -140,8 +140,8 @@ def test_model_has_line_numbers_and_survives_errors(srv):
     _, d = req(srv, "POST", "/api/compile", {"text": OK.replace("deny\n", "deny\nnonsense here\n", 1)})
     m = d["model"]
     assert not d["ok"] and m["rules"][0]["id"] == "R1" and m["rules"][0]["line"] == 7
-    assert m["ports"] == [{"name": "https", "values": ["443"], "line": 6}]
-    assert m["settings"]["default"] == {"value": "deny", "line": 3}
+    assert m["ports"] == [{"name": "https", "values": ["443"], "line": 6, "from": None}]
+    assert m["settings"]["default"] == {"value": "deny", "line": 3, "from": None}
 
 
 def test_fix_for_a_dead_rule_is_checked_and_changes_the_verdict(srv):
@@ -176,18 +176,19 @@ def test_access_table_agrees_with_the_evaluator():
     checked = 0
     for text in texts:
         d, pol = api_compile({"text": text}), compile_text(text).policy
-        a, nets = d["access"], {n["name"]: n["values"] for n in d["model"]["nets"]}
-        edges = {ipaddress.ip_address(x) for v in nets.values() for n in v
-                 for x in (ipaddress.ip_network(n)[0], ipaddress.ip_network(n)[-1])}
+        a, nets = d["access"], dict(pol.nets)
+        edges = {ipaddress.ip_address(x) for v in nets.values() for n in v for x in (n[0], n[-1])}
         edges |= {ipaddress.ip_address("198.51.100.7")}
         zones, cards = dict(pol.zones), [c for _, cs in pol.zones for c in cs] + [None]
 
         def inside(label):
             """(address, interface) pairs of one row or column: `any`, a network, a zone, or `network in zone`."""
             name, _, zone = label.partition(" in ")
+            but, name = name.startswith("not "), name.removeprefix("not ")
             ifs = [c for z in (zone or name).split(", ") if z in zones for c in zones[z]] or cards
             return [(e, i) for e in edges for i in ifs if name in ("any", "self") or name in zones
-                    or any(e in ipaddress.ip_network(n) for n in nets.get(name, [name]))]
+                    or but != any(e in n for x in name.split(", ") for n in nets.get(x) or [ipaddress.ip_network(x)])]
+        minutes = range(0, 10080, 1009) if pol.uses_time else [None]
         svc = {(r.proto, r.dport.label): r.dport for r in pol.rules}
         for s, row in zip(a["sources"], a["cells"]):
             for t, cell in zip(a["destinations"], row):
@@ -197,8 +198,8 @@ def test_access_table_agrees_with_the_evaluator():
                             r.action == "allow" and (r.proto, r.dport.label) == (proto, label) for r in pol.rules):
                         continue  # services that only appear in block rules have no entry
                     port = pm.intervals()[0][0]
-                    got = {evaluate(pol, Packet(str(x), str(y), port, proto, iif=i, oif=o)).action
-                           for x, i in inside(s) for y, o in inside(t) if x.version == y.version}
+                    got = {evaluate(pol, Packet(str(x), str(y), port, "tcp" if proto == "all" else proto, i, o, m)).action
+                           for x, i in inside(s) for y, o in inside(t) if x.version == y.version for m in minutes}
                     want = scope.get((proto, label))
                     if want == "all":
                         assert got <= {"allow"}, (s, t, label)
@@ -239,7 +240,7 @@ def test_arabic_covers_every_word_on_the_page_and_the_starters(srv):
                 self.found.append(data)
 
     page = Page(); page.feed((ROOT / "polc/gui/index.html").read_text(encoding="utf-8"))
-    names = {"FireScribe", "{{PRODUCT}}", "nftables", "policy"}     # "policy" is the empty document name
+    names = {"FireScribe", "{{PRODUCT}}", "nftables", "policy", "10/minute", "utc+2", "mon 09:00"}     # "policy" is the empty document name
     missing = {s.strip() for s in page.found if re.search("[A-Za-z]{2}", s) and s.strip() not in names and not has_arabic(s)}
     assert not missing
     for t in TEMPLATES:
@@ -355,3 +356,47 @@ def test_desktop_icon_files():
     ps1 = (ROOT / "desktop/add-shortcut.ps1").read_bytes()
     assert all(b < 128 for b in ps1)                             # PowerShell 5.1 misreads UTF-8 without a BOM
     assert "START_POLC.bat" in ps1.decode() and "add-shortcut.ps1" in (ROOT / "ADD_DESKTOP_ICON.bat").read_text()
+
+
+HOURS = (ROOT / "examples/store_hours.pol").read_text()
+
+
+def test_new_words_reach_the_page(srv):
+    _, d = req(srv, "POST", "/api/compile", {"text": HOURS})
+    m, by = d["model"], {r["id"]: r for r in d["model"]["rules"]}
+    assert m["times"][0]["values"] == ["sun-thu 09:00-23:00", "fri-sat 13:00-01:00"] and by["STAFF"]["during"] == "open"
+    assert by["STAFF"]["dst_not"] and by["NOWEB"]["action"] == "reject"
+    assert by["ADMIN"]["limits"] == [{"kind": "limit", "value": "6/minute", "burst": "3", "each": True}]
+    assert {x["policy"] for x in d["mapping"] if x["rule_id"] == "builtin"} == {"antispoof yes", "stateful yes", "clamp_mss yes"}
+    assert sum(x["rule_id"] == "ADMIN" for x in d["mapping"]) == 3 and d["script"].startswith("#!/bin/sh")   # limit, log, accept
+
+
+def test_explain_at_a_time_and_a_refusal(srv):
+    ask = dict(text=HOURS, src="10.20.0.5", dst="8.8.8.8", proto="tcp", port=443)
+    assert req(srv, "POST", "/api/explain", {**ask, "at": "sun 10:00"})[1]["rule"] == "STAFF"
+    _, d = req(srv, "POST", "/api/explain", {**ask, "at": "sun 08:00"})
+    assert d["rule"] == "NOWEB" and d["told"] and "it is not during open" in d["steps"][1]["reasons"]
+    assert "not a day and time" in req(srv, "POST", "/api/explain", {**ask, "at": "later"})[1]["summary"]
+    assert req(srv, "POST", "/api/explain", {**ask, "proto": "esp"})[1]["rule"] == "REST"
+
+
+def test_compare_reports_options_and_iptables_can_be_opened(srv):
+    _, d = req(srv, "POST", "/api/diff", {"old": HOURS, "new": HOURS.replace("limit 6/minute", "limit 9/minute")})
+    assert [c["kind"] for c in d["changes"]] == ["option"] and "ADMIN" in d["changes"][0]["text"]
+    ipt = "*filter\n:INPUT DROP [0:0]\n:FORWARD DROP [0:0]\n-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT\n{}COMMIT\n"
+    _, d = req(srv, "POST", "/api/import", {"text": ipt.format("")})
+    assert [p["chain"] for p in d["policies"]] == ["INPUT", "FORWARD"]
+    assert all(req(srv, "POST", "/api/compile", {"text": p["text"]})[1]["ok"] for p in d["policies"])
+    _, d = req(srv, "POST", "/api/import", {"text": ipt.format("-A INPUT -m mac --mac-source 0:1:2:3:4:5 -j ACCEPT\n").replace(":FORWARD DROP", ":FORWARD ACCEPT")})
+    assert not d["ok"] and "'mac' match" in d["summary"]
+
+
+def test_files_only_from_the_given_folder(srv, monkeypatch):
+    from polc.gui import server
+    text = (ROOT / "examples/shared/branch_cairo.pol").read_text()
+    assert not req(srv, "POST", "/api/compile", {"text": text})[1]["ok"]
+    monkeypatch.setattr(server, "_folder", ROOT / "examples/shared")
+    _, d = req(srv, "POST", "/api/compile", {"text": text})
+    assert d["ok"] and {n["name"]: n["from"] for n in d["model"]["nets"]} == {"head_office": "names.pol", "blocked": "names.pol", "staff": None}
+    _, d = req(srv, "POST", "/api/compile", {"text": text.replace("names.pol", "../store_icmp.pol")})
+    assert not d["ok"] and "outside the policy's folder" in d["errors"][0]["message"]

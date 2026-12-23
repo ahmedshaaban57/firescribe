@@ -15,17 +15,19 @@ polc's offline commands never touch the firewall. Everything here does, so `appl
 """
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 from .evaluator import evaluate_many
-from .ir import ICMP_TYPES
-from .selfcheck import boundary_probes, run_text_many
+from .ir import ALL, ICMP_TYPES, PROTOCOLS
+from .selfcheck import boundary_probes, option_problems, run_text_many, windows_of
 
 STATE_DIR = Path(os.environ.get("POLC_STATE_DIR", "/run/polc"))
 
@@ -34,8 +36,27 @@ class LiveError(Exception):
     pass
 
 
+def _here(args, stdin=None) -> subprocess.CompletedProcess:
+    # nft shows `meta hour` in the time zone of whoever asks; polc writes and compares UTC
+    return subprocess.run(["nft", *args], input=stdin, capture_output=True, text=True, env={**os.environ, "TZ": "UTC"})
+
+
+_run_nft = _here
+
+
+@contextlib.contextmanager
+def on(run):
+    """Read another machine's kernel: `run(args, stdin)` runs nft there (deploy.Host.nft)."""
+    global _run_nft
+    _run_nft, before = run, _run_nft
+    try:
+        yield
+    finally:
+        _run_nft = before
+
+
 def nft(*args: str, stdin: str | None = None, check: bool = True) -> subprocess.CompletedProcess:
-    p = subprocess.run(["nft", *args], input=stdin, capture_output=True, text=True)
+    p = _run_nft(args, stdin)
     if check and p.returncode:
         raise LiveError(f"nft {' '.join(args)} failed: {p.stderr.strip()}")
     return p
@@ -111,7 +132,7 @@ def _nets(items: list[str]):
 def read_live(table: str, family: str = "inet", hook: str = "forward"):
     """Read a polc table from the kernel (`nft -j list table`), independently of the text reader.
 
-    Returns (default, rules, foreign, builtins) where builtins names the polc:builtin rules present
+    Returns (default, rules, foreign, builtins, seq) where seq is the chain for selfcheck.option_problems(), builtins names the polc:builtin rules present
     (ct-state, log-default, and for input chains loopback and ipv6-discovery) and foreign lists rules in the table that polc did not
     write or that use expressions this reader does not understand. Any foreign rule makes the
     live ruleset unverifiable, so verify() reports it.
@@ -119,14 +140,22 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
     objs = list_json("table", family, table)
     if not objs:
         raise LiveError(f"table {family} {table} is not loaded")
-    sets, default, rules, foreign, builtins = {}, "deny", [], [], set()
+    sets, default, rules, foreign, builtins, limits, seq, logged = {}, "deny", [], [], set(), {}, [], set()
     for o in objs:
         if "set" in o:
             s = o["set"]
             sets[s["name"]] = [e for x in s.get("elem", []) for e in (_elems(x, {}) or [])]
-        elif "chain" in o and o["chain"].get("hook") == hook:
+        elif "limit" in o:
+            limits[o["limit"]["name"]] = o["limit"]
+        elif "chain" in o and o["chain"].get("hook") == hook and o["chain"]["name"] == hook:
             default = "allow" if o["chain"].get("policy") == "accept" else "deny"
     for o in objs:
+        if "rule" in o and o["rule"].get("chain") == "mss":
+            cid = o["rule"].get("comment", "")
+            if cid == "polc:builtin clamp-mss":
+                builtins.add("clamp-mss")
+            else:
+                foreign.append({"handle": o["rule"].get("handle"), "why": "rule polc did not write", "expr": o["rule"]["expr"]})
         if "rule" not in o or o["rule"].get("chain") != hook:
             continue  # NAT chains are read by read_live_nat()
         r = o["rule"]
@@ -140,28 +169,44 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
             continue
         rid = cid.split()[0].removeprefix("polc:")
         rule = {"id": rid, "verdict": None, "proto": None, "fams": {4, 6}, "src": None, "dst": None, "ports": None,
-                "log": False, "iif": None, "oif": None}
-        ok = True
+                "log": False, "iif": None, "oif": None, "not": set(), "when": None}
+        ok, days, hours, does = True, None, None, None
+        word = cid.split()[-1] if cid.split()[-1] in ("over-limit", "over-connections", "log") else None
         for e in r["expr"]:
             if "counter" in e:
                 continue
             if "log" in e:
                 rule["log"] = True
                 continue
-            if "accept" in e or "drop" in e:
+            if "accept" in e or "drop" in e or "reject" in e:
                 rule["verdict"] = "allow" if "accept" in e else "deny"
+                does = does or next(iter(e))
+                continue
+            if word and ("limit" in e or "set" in e or "ct count" in e):
+                does = _live_limit(e, word, limits)
                 continue
             m = e.get("match")
-            if not m or m.get("op") not in ("==", "in"):
+            if not m or m.get("op") not in ("==", "in", "!="):
                 ok = False
                 break
             left, right = m["left"], m["right"]
-            if left.get("meta", {}).get("key") == "l4proto":
+            if m["op"] == "!=":
+                if left.get("payload", {}).get("field") not in ("saddr", "daddr"):
+                    ok = False
+                    break
+                rule["not"].add(left["payload"]["field"])
+            if left.get("meta", {}).get("key") in ("hour", "day"):
+                vals = _elems(right, {})
+                if left["meta"]["key"] == "day":
+                    days = vals
+                else:
+                    hours = tuple(map(_seconds, right["range"])) if "range" in right else None
+            elif left.get("meta", {}).get("key") == "l4proto":
                 if right in ("icmp", "ipv6-icmp"):
                     rule["proto"] = "icmp"
                     rule["fams"] = rule["fams"] & ({4} if right == "icmp" else {6})
                 else:
-                    rule["proto"] = right
+                    rule["proto"] = _L4.get(str(right), str(right))
             elif left.get("meta", {}).get("key") in ("iifname", "oifname"):
                 rule[left["meta"]["key"][:3]] = _elems(right, sets)
             elif left.get("meta", {}).get("key") == "nfproto":
@@ -179,7 +224,7 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
                     rule["proto"] = "icmp"
                     rule["fams"] = {4} if proto == "icmp" else {6}
                     rule["ports"] = [(ICMP_TYPES[v], ICMP_TYPES[v]) for v in vals]
-                elif proto in ("tcp", "udp") and field == "dport":
+                elif proto in ("tcp", "udp", "sctp") and field == "dport":
                     rule["proto"] = proto  # nft folds `meta l4proto tcp` into the dport match
                     rule["ports"] = [(int(a), int(b or a)) for a, _, b in (v.partition("-") for v in vals)]
                 else:
@@ -188,12 +233,44 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
             else:
                 ok = False
                 break
-        if not ok or rule["verdict"] is None or rule["proto"] is None:
+        rule["proto"] = rule["proto"] or ALL
+        rule["when"] = windows_of(days, hours)
+        if not ok or does is None or (rule["verdict"] is None) != (word == "log"):
             foreign.append({"handle": r.get("handle"), "why": f"rule {rid} uses expressions polc does not write",
                             "expr": r["expr"]})
             continue
-        rules.append(rule)
-    return default, rules, foreign, builtins
+        seq.append((rid, json.dumps([e for e in r["expr"] if "match" in e]), does))
+        if word == "log":
+            logged.add(rid)
+        if word is None:
+            rule["log"] = rule["log"] or rid in logged
+            rules.append(rule)
+    return default, rules, foreign, builtins, seq
+
+
+_L4 = {str(n): p for p, n in PROTOCOLS.items()}
+
+
+def _seconds(clock) -> int:
+    """"15:59:59" or a number of seconds."""
+    h, m, s = (*map(int, str(clock).split(":")), 0, 0)[:3] if ":" in str(clock) else (0, 0, int(clock))
+    return h * 3600 + m * 60 + s
+
+
+def _live_limit(e: dict, word: str, limits: dict) -> tuple | None:
+    """A limit statement in the kernel, as selfcheck.expected_options() writes it."""
+    each = "set" in e
+    if each:
+        if e["set"].get("elem", {}).get("payload", {}).get("field") != "saddr" or len(e["set"].get("stmt", ())) != 1:
+            return None
+        e = e["set"]["stmt"][0]
+    if "ct count" in e:
+        return (word, e["ct count"]["val"], None, None, each) if e["ct count"].get("inv") else None
+    x = e.get("limit")
+    x = limits.get(x) if isinstance(x, str) else x
+    if not x or bool(x.get("inv")) != (word != "log"):
+        return None
+    return word, x["rate"], x["per"], x.get("burst", 5), each
 
 
 def read_live_nat(table: str, family: str = "inet") -> list[tuple]:
@@ -252,7 +329,7 @@ def verify(policy, table: str | None = None) -> list[str]:
     """Compare the kernel's copy of the table with the policy. Empty list = faithful."""
     table = table or f"polc_{policy.name}"
     try:
-        default, rules, foreign, builtins = read_live(table, hook=policy.direction)
+        default, rules, foreign, builtins, seq = read_live(table, hook=policy.direction)
     except LiveError as e:
         return [str(e)]
     problems = [f"handle {f['handle']}: {f['why']}" for f in foreign]
@@ -261,7 +338,9 @@ def verify(policy, table: str | None = None) -> list[str]:
     seen = [x for i, x in enumerate(seen) if i == 0 or seen[i - 1] != x]
     if seen != want:
         problems.append(f"rule order in kernel {seen} differs from policy {want}")
-    need = {"loopback", "ipv6-discovery"} if policy.direction == "input" else set()
+    problems += option_problems(policy, seq)
+    need = {"loopback", "ipv6-discovery"} if policy.direction in ("input", "output") else set()
+    need |= {x for x, on in (("antispoof", policy.antispoof), ("clamp-mss", policy.clamp_mss)) if on}
     if need - builtins:
         problems.append(f"the kernel table lacks polc's own {' and '.join(sorted(need - builtins))} rule")
     from .selfcheck import nat_tuples
@@ -283,6 +362,31 @@ def verify(policy, table: str | None = None) -> list[str]:
             if len(problems) > 20:
                 break
     return problems
+
+
+def hits(policy) -> list[dict]:
+    """How often each rule decided since the table was loaded, from the kernel's own counters."""
+    table = f"polc_{policy.name}"
+    objs = list_json("table", "inet", table)
+    if not objs:
+        raise LiveError(f"table inet {table} is not loaded")
+    seen: dict[str, dict] = {}
+    for o in objs:
+        r = o.get("rule")
+        if not r or r.get("chain") != policy.direction or not r.get("comment", "").startswith("polc:"):
+            continue
+        words = r["comment"].removeprefix("polc:").split()
+        rid, kind = (words[1], "decided") if words[0] == "builtin" else (words[0], "over" if words[-1].startswith("over-") else "decided")
+        if words[-1] == "log":
+            continue
+        row = seen.setdefault(rid, {"decided": 0, "bytes": 0, "over": 0})
+        for e in r["expr"]:
+            if "counter" in e:
+                row[kind] += e["counter"]["packets"]
+                row["bytes"] += e["counter"]["bytes"] if kind == "decided" else 0
+    ids = [r.rule_id for r in policy.rules]
+    return [{"id": i, **seen.get(i, {"decided": 0, "bytes": 0, "over": 0})} for i in ids] + \
+        [{"id": f"polc:{i}", **row} for i, row in seen.items() if i not in ids]
 
 
 # --------------------------------------------------------------------------- other tables
@@ -360,8 +464,9 @@ def restore(name: str) -> tuple[bool, str]:
 
 
 def _norm(text: str) -> str:
-    import re
-    return re.sub(r"counter packets \d+ bytes \d+", "counter", text).strip()
+    """Without what the kernel changes by itself: packet counts, and the sources a limit is counting right now."""
+    text = re.sub(r"counter packets \d+ bytes \d+", "counter", text)
+    return re.sub(r"(flags dynamic[^}]*?)\n\s*elements = \{[^}]*\}", r"\1", text).strip()
 
 
 def apply(res, timeout: int, check_cmd: str | None = None, allow_host: bool = False,

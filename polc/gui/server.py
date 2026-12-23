@@ -31,9 +31,11 @@ from pathlib import Path
 
 from .. import PRODUCT, __version__
 from ..compiler import compile_text
-from ..evaluator import Packet, evaluate, explain, source_nat_of, trace, translate
-from ..ir import ICMP_TYPES
+from ..files import Files
+from ..evaluator import Packet, at_time, evaluate, explain, source_nat_of, trace, translate
+from ..ir import ICMP_TYPES, PORT_PROTOCOLS, PROTOCOLS
 from ..services import SERVICES, definition
+from ..deploy import script
 from .model import access_table, fixes, model
 from .templates import TEMPLATES
 
@@ -44,7 +46,16 @@ ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("inde
           "/logo.svg": ("logo.svg", "image/svg+xml")}
 PORTS_TRIED = 20                # the first port and the 19 after it
 NAME = re.compile(r"^[ \t]*policy[ \t]+([\w-]+)", re.M)
-COMMENT = re.compile(r'comment "polc:(\S+) [^"]*:(\d+)"')
+COMMENT = re.compile(r'comment "polc:(\S+) ([^"]*):(\d+)(?: [a-z-]+)?"')
+BUILTIN = {"loopback": "always there: this machine's own programs talk to each other",
+           "ipv6-discovery": "always there: IPv6 needs these messages to work", "antispoof": "antispoof yes",
+           "ct-state": "stateful yes", "log-default": "log_default yes", "clamp-mss": "clamp_mss yes"}
+_folder: Path | None = None     # --folder: where `include` and `file:` may read
+
+
+def _files() -> Files | None:
+    """Fresh for every request, so an edited list is seen at once."""
+    return Files(_folder, fenced=True) if _folder else None
 
 
 def policy_file(text: str) -> str:
@@ -75,7 +86,7 @@ def plain(d) -> str:
     if d.code == "E004":
         return re.sub(r"undefined (net|port) ('[^']+')", lambda m: f"{m[2]} is used here, but no {'network' if m[1] == 'net' else 'service'} has that name", d.message)
     if m := re.match(r"invalid action ('[^']+')", d.message):
-        return f"{m[1]} is not an action: use allow or deny"
+        return f"{m[1]} is not an action: use allow, deny or reject"
     return d.message
 
 
@@ -112,13 +123,14 @@ def mapping(text: str, nft: str) -> list[dict]:
         m = COMMENT.search(line)
         if not m:
             continue
-        rid, ln = m.group(1), int(m.group(2))
-        rows.append({"rule_id": rid, "nft": line.strip(), "line": ln,
-                     "policy": src[ln - 1].strip() if 0 < ln <= len(src) else ""})
+        rid, file, ln = m.group(1), m.group(2), int(m.group(3))
+        here = file == policy_file(text)
+        rows.append({"rule_id": rid, "nft": line.strip(), "line": ln if here else None,
+                     "policy": f"{file}, line {ln}" if not here else src[ln - 1].strip() if 0 < ln <= len(src) else ""})
     for line in nft.splitlines():
         if "polc:builtin" in line:
             rows.append({"rule_id": "builtin", "nft": line.strip(), "line": None,
-                         "policy": "added by polc (stateful yes / log_default)"})
+                         "policy": BUILTIN[re.search(r"polc:builtin ([\w-]+)", line)[1]]})
     return rows
 
 
@@ -128,27 +140,31 @@ def _today(body):
 
 
 def api_compile(body: dict) -> dict:
-    text, today = body.get("text", ""), _today(body)
-    res = compile_text(text, policy_file(text), today=today)
-    fix = fixes(text, res, today)
+    text, today, files = body.get("text", ""), _today(body), _files()
+    res = compile_text(text, policy_file(text), today=today, files=files)
+    fix = fixes(text, res, today, files)
     diags = [(d.severity, _diag(d, fix.get(i, ()))) for i, d in enumerate(res.sink.items)]
     out = {"ok": res.ok, "summary": summary(res), "errors": [x for s, x in diags if s == "error"],
            "warnings": [x for s, x in diags if s == "warning"],
            "notes": [x for s, x in diags if s not in ("error", "warning")],
-           "model": model(text, res.facts, res.policy.expired if res.policy else ())}
+           "model": model(text, res.facts, res.policy.expired if res.policy else (), files)}
     if res.ok:
-        out.update(nft=res.nft, rules=len(res.policy.rules), name=res.policy.name, mapping=mapping(text, res.nft),
+        out.update(nft=res.nft, script=script(res), rules=len(res.policy.rules), name=res.policy.name, mapping=mapping(text, res.nft),
                    access=access_table(res.policy, out["model"]))
     return out
 
 
 def api_explain(body: dict) -> dict:
     text = body.get("text", "")
-    res = compile_text(text, policy_file(text), today=_today(body))
+    res = compile_text(text, policy_file(text), today=_today(body), files=_files())
     if res.policy is None:
         return {"ok": False, "summary": summary(res)}
     proto = body.get("proto", "tcp")
-    if proto == "icmp":
+    if proto not in PROTOCOLS:
+        return {"ok": False, "summary": f"type must be one of: {', '.join(PROTOCOLS)}"}
+    if proto not in PORT_PROTOCOLS and proto != "icmp":
+        port = 0
+    elif proto == "icmp":
         port = ICMP_TYPES.get(str(body.get("port") or "echo-request"))
         if port is None:
             return {"ok": False, "summary": f"ICMP type must be one of: {', '.join(ICMP_TYPES)}"}
@@ -171,7 +187,8 @@ def api_explain(body: dict) -> dict:
         return {"ok": False, "summary": "This policy uses zones: choose where the connection comes in and where it goes out."}
     try:
         pkt, dn = translate(res.policy, Packet(str(body.get("src", "")).strip(), str(body.get("dst", "")).strip(),
-                                                port, proto, *(pol.interfaces.resolve(w) if w else None for w in ways)))
+                                                port, proto, *(pol.interfaces.resolve(w) if w else None for w in ways),
+                                                *at_time(pol, str(body.get("at") or "").strip() or None)))
         d = evaluate(res.policy, pkt)
         lines = explain(res.policy, pkt)
     except ValueError as e:
@@ -179,7 +196,10 @@ def api_explain(body: dict) -> dict:
     sn = source_nat_of(pol, pkt) if d.action == "allow" else None
     verdict = "Yes, allowed" if d.action == "allow" else "No, blocked"
     by = "the default action" if d.rule_id == "default" else f"rule {d.rule_id}"
-    return {"ok": True, "allowed": d.action == "allow", "rule": d.rule_id,
+    r = next((r for r in pol.rules if r.rule_id == d.rule_id), None)
+    return {"ok": True, "allowed": d.action == "allow", "rule": d.rule_id, "told": bool(r and r.reject), "at": pkt.clock,
+            "limits": [{"kind": "limit" if x.per else "connections", "value": str(x).split(" ")[0], "each": x.each_source}
+                       for x in (r.limits if r else ())],
             "summary": f"{verdict} by {by}.", "explanation": lines, "steps": trace(res.policy, pkt),
             "default": res.policy.default_action,
             "packet": {"src": pkt.src, "dst": pkt.dst, "proto": pkt.proto, "port": pkt.dport},
@@ -192,15 +212,14 @@ def _n(n: int, word: str) -> str:
 
 
 def api_diff(body: dict) -> dict:
-    from ..diff import describe, diff, nat_diff
-    old = compile_text(body.get("old", ""), "old.pol", today=_today(body))
-    new = compile_text(body.get("new", ""), "new.pol", today=_today(body))
+    from ..diff import describe, diff, nat_diff, option_diff
+    old = compile_text(body.get("old", ""), "old.pol", today=_today(body), files=_files())
+    new = compile_text(body.get("new", ""), "new.pol", today=_today(body), files=_files())
     for label, r in (("old", old), ("new", new)):
         if r.policy is None:
             return {"ok": False, "summary": f"The {label} version has errors: {summary(r)}"}
     if old.policy.direction != new.policy.direction:
-        return {"ok": False, "summary": "These two protect different things: one is for traffic through this machine, "
-                                        "the other for traffic to the machine itself. Compare two versions of the same policy."}
+        return {"ok": False, "summary": "These two have different directions, so they protect different things. Compare two versions of the same policy."}
     changes = diff(old.policy, new.policy)
 
     def who(dec):
@@ -222,11 +241,12 @@ def api_diff(body: dict) -> dict:
         "changed": f"Changed address translation {c['id']}: was {c['old']}, now {c['new']}",
         "reordered": f"New order of address translation: was {c['old']}, now {c['new']}"}[c["nat"]]}
         for c in nat_diff(old.policy, new.policy)]
-    s = ("No difference: both versions allow and block exactly the same traffic." if not items and not nat else
+    opts = [{"kind": "option", "text": f"{c['id']}: was {c['old']}, now {c['new']}"} for c in option_diff(old.policy, new.policy)]
+    s = ("No difference: both versions allow and block exactly the same traffic." if not items and not nat and not opts else
          f"{_n(reach, 'change')} in what is allowed or blocked. "
          f"{_n(len(items) - reach, 'change')} only in which rule decides."
-         + (f" {_n(len(nat), 'change')} in address translation." if nat else ""))
-    items += nat
+         + (f" {_n(len(nat), 'change')} in address translation." if nat else "") + (f" {_n(len(opts), 'change')} in rule options or settings." if opts else ""))
+    items += nat + opts
     return {"ok": True, "summary": s, "changes": items}
 
 
@@ -236,7 +256,7 @@ def api_services(_body=None) -> dict:
 
 
 def api_meta() -> dict:
-    return {"product": PRODUCT, "version": __version__, "build": build(), "templates": TEMPLATES, **api_services()}
+    return {"product": PRODUCT, "version": __version__, "build": build(), "folder": str(_folder) if _folder else None, "templates": TEMPLATES, **api_services()}
 
 
 @lru_cache(maxsize=None)
@@ -255,7 +275,24 @@ def build() -> str:
     return h.hexdigest()[:16]
 
 
-ROUTES = {"/api/compile": api_compile, "/api/explain": api_explain, "/api/diff": api_diff}
+def api_import(body: dict) -> dict:
+    """The output of iptables-save as one policy for each built-in chain that does something."""
+    from ..importer import ImportError_
+    from ..iptables import DIRECTION, convert
+    found, why = [], []
+    for chain, direction in DIRECTION.items():
+        if not re.search(rf"^(\[\S+\] )?-A {chain} |^:{chain} DROP", body.get("text", ""), re.M):
+            continue
+        try:
+            text, notes = convert(body["text"], chain, f"imported_{direction}")
+            found.append({"chain": chain, "text": text, "notes": notes})
+        except (ImportError_, ValueError) as e:
+            why.append(f"{chain}: {e}")
+    return {"ok": bool(found), "policies": found, "refused": why,
+            "summary": "" if found else "This firewall cannot be turned into a policy. " + " ".join(why or ["No chain of it filters anything."])}
+
+
+ROUTES = {"/api/compile": api_compile, "/api/explain": api_explain, "/api/diff": api_diff, "/api/import": api_import}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -379,10 +416,15 @@ def _replace(port: int) -> ThreadingHTTPServer | None:
     return None
 
 
-def serve(port: int = 8765, open_browser: bool = True) -> int:
+def serve(port: int = 8765, open_browser: bool = True, folder: str | None = None) -> int:
+    global _folder
+    if folder:
+        _folder = Path(folder).resolve()
+        if not _folder.is_dir():
+            raise ValueError(f"--folder: {_folder} is not a folder")
     srv, copies = None, running(port) if port else []
     for p, b in copies:
-        if b == build():
+        if b == build() and not folder:
             url = f"http://127.0.0.1:{p}/"
             print(f"{PRODUCT} is already running: {url}")
             if open_browser:

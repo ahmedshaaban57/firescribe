@@ -250,3 +250,17 @@ Same change (add port 9100) in a throwaway netns, three situations (`upstream/zo
   address and rule, denied forwards stay denied, and the server sees `172.31.1.1` (the gateway) exactly for
   masqueraded flows and the original source otherwise.
 - **Limits:** IPv4 only; `in <ifname>` is not modelled by `eval` (assumed to match); `diff` does not compare NAT.
+
+## F30 (FirewallFabrik 3.7.5): its script deletes every other nft table
+- Run in an empty private network namespace that holds one other table, `ip docker_like`, a stand-in for Docker's
+  (`ev_51d2d339`). After `try 2` only `ip fwf_filter` is left. The timer puts `docker_like` back when nobody confirms. After
+  `start` it is gone for good.
+- The same steps with the file from `polc script` (`ev_4d85595c`): `docker_like` stays in every state.
+- **Decision:** `polc script` names only its own table. Tested in tests/test_deploy.py.
+
+## F31 (FirewallFabrik 3.7.5): a failed `try` reports success
+- The script's network cards were left out on purpose, so activation fails. It says so, puts the old rules back, and exits 0
+  (`ev_6e62bd62`). A program that calls it cannot tell that the rules never loaded.
+- `polc script` with rules nft refuses: says so, changes nothing, exits 1 (`ev_ad21573c`).
+- **Limits of F30 and F31:** REA recorded the commands, their output and exit codes. It did not watch the network or the
+  file system. The input file was written by hand and compiled with `fwf-nft`; the window was not used.

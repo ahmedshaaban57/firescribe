@@ -48,3 +48,28 @@ def test_z3_judges_random_policies(direction, zones):
                "with_nat": sum(1 for x in ok if x["nat"]), "with_shadowed_rules": sum(1 for x in ok if x["shadowed"]), "failures": bad[:50]}
     write_result("z3" + ("_input" if direction == "input" else "") + ("_zones" if zones else ""), summary)
     assert not bad, f"{len(bad)} policies where z3 and polc disagree, first: {bad[:3]}"
+
+
+def _options(seed):
+    """Policies that use the rule options: reject, limits, opening hours, `not`, more protocols, `direction output`."""
+    import z3_crosscheck as zc
+    from gen import enriched_policy
+    from polc.compiler import compile_text
+    text = enriched_policy(seed, direction=("forward", "input", "output")[seed % 3], zones=seed % 4 == 0, max_rules=6)
+    res = compile_text(text, "h.pol", today=TODAY)
+    if not res.ok:
+        return {"seed": seed, "compiled": False, "codes": sorted({d.code for d in res.sink.errors})}
+    rep = zc.crosscheck_text(text, "h.pol", today=TODAY, samples=40, seed=seed)
+    return {"seed": seed, "compiled": True, "checks": rep.checks, "agree": rep.agreements,
+            "equivalent": rep.equivalent, "disagreements": rep.disagreements[:5]}
+
+
+def test_z3_judges_rule_options():
+    with mp.Pool() as p:
+        res = p.map(_options, range(env_int("POLC_HARD_N", 3000) // 5), chunksize=4)
+    ok = [x for x in res if x["compiled"]]
+    bad = [x for x in ok if x["disagreements"] or x["equivalent"] is not True]
+    write_result("z3_options", {"policies": len(res), "compiled": len(ok), "checks": sum(x["checks"] for x in ok),
+                                "agree": sum(x["agree"] for x in ok),
+                                "equivalence_proved": sum(x["equivalent"] is True for x in ok), "failures": bad[:20]})
+    assert ok and not bad, bad[:3]

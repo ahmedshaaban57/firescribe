@@ -66,9 +66,10 @@ def test_bad_log_settings(line, code):
     assert not res.ok and code in [d.code for d in res.sink.items]
 
 
-def test_log_after_expires_is_a_parse_error():
-    res = compile_text(BASE.format(log=" expires 2099-01-01 log"), "p.pol")
-    assert not res.ok
+def test_options_go_in_any_order_but_only_once():
+    a, b = (compile_text(BASE.format(log=x), "p.pol") for x in (" expires 2099-01-01 log", " log expires 2099-01-01"))
+    assert a.ok and a.nft.split("table inet", 1)[1] == b.nft.split("table inet", 1)[1]
+    assert not compile_text(BASE.format(log=" log log"), "p.pol").ok
 
 
 def test_selfcheck_catches_missing_log_and_a_verdict_hidden_by_the_prefix():

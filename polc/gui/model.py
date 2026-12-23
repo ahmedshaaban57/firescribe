@@ -12,41 +12,56 @@ from ..analysis import _intersects, subtract_all
 from ..compiler import compile_text
 from ..diagnostics import DiagnosticSink
 from ..diff import partition
-from ..ir import PROTOCOLS, AddrMatch, PortMatch
-from ..parser import parse
+from ..files import Files
+from ..ir import ALL, PROTOCOLS, UNIVERSE_OF, AddrMatch, PortMatch
+from ..parser import parse, tokenize_line
 from ..services import SERVICES, definition
 
+MAIN = "policy.pol"
 MAX_FIXES = 12
 MAX_FIX_LINES = 400   # each fix is checked by a full compile; skip them for very large policies
 MAX_TABLE_NETS = 16
 MAX_TABLE_SERVICES = 24
 MAX_TABLE_RULES = 200
-SETTINGS = ("name", "direction", "default", "stateful", "family", "log_default", "log_group")
+SETTINGS = ("name", "direction", "default", "stateful", "family", "log_default", "log_group", "log_limit", "timezone",
+            "antispoof", "clamp_mss")
 
 
-def model(text: str, facts: dict | None = None, expired=()) -> dict:
-    """Networks, services, zones, rules and NAT with their line numbers. Lines that do not parse are left out."""
-    ast = parse(text, "policy.pol", DiagnosticSink())
+def model(text: str, facts: dict | None = None, expired=(), files: Files | None = None) -> dict:
+    """Networks, services, zones, times, rules and NAT with their line numbers. Lines that do not parse are left out.
+    `from` names the included file something was written in (None: this text, so the page may edit it)."""
+    ast = parse(text, MAIN, DiagnosticSink(), files)
     facts, gone = facts or {}, {r.rule_id for r in expired}
     src = text.splitlines()
     rules = []
+
+    def origin(loc):
+        return None if loc.file == MAIN else loc.file
     for r in ast.rules:
         f = facts.get(r.rule_id, {})
         rules.append({"id": r.rule_id, "action": r.action.text, "proto": r.proto.text, "src": [x.text for x in r.src],
                       "dst": [x.text for x in r.dst], "src_in": [x.text for x in r.src_in],
-                      "dst_in": [x.text for x in r.dst_in], "ports": [x.text for x in r.ports], "log": r.log,
+                      "dst_in": [x.text for x in r.dst_in], "ports": [x.text for x in r.ports], "log": r.log, "from": origin(r.loc),
+                      "src_not": r.src_not is not None, "dst_not": r.dst_not is not None,
+                      "during": r.during.text if r.during else None,
+                      "limits": [{"kind": x.kind, "value": x.value.text, "burst": x.burst.text if x.burst else None,
+                                  "each": x.each} for x in r.limits],
                       "expires": r.expires.text if r.expires else None, "line": r.loc.line,
                       "status": "expired" if r.rule_id in gone else f.get("status"),
                       "decided_first_by": f.get("overlaps", []), "still_decides": f.get("effective_region")})
-    defs = {"net": [], "port": [], "zone": []}
+    defs = {"net": [], "port": [], "zone": [], "time": []}
     for d in ast.definitions:
-        defs[d.kind].append({"name": d.name, "values": [v.text for v in d.values], "line": d.loc.line})
+        vals = [v.text for v in d.values]
+        if d.kind == "time":
+            vals = [f"{a} {b}" for a, b in zip(vals[::2], vals[1::2])]
+        defs[d.kind].append({"name": d.name, "values": vals, "line": d.loc.line, "from": origin(d.loc)})
     settings = {}
     for k in SETTINGS:
         s = getattr(ast, k)
-        settings[k] = {"value": s.value, "line": s.loc.line} if s else None
+        settings[k] = {"value": s.value, "line": s.loc.line, "from": origin(s.loc)} if s else None
     return {"settings": settings, "nets": defs["net"], "ports": defs["port"], "zones": defs["zone"],
-            "rules": rules, "nat": [_nat(n, src[n.loc.line - 1].split("#", 1)[0].strip()) for n in ast.nat]}
+            "times": defs["time"], "includes": [x.text for x in ast.includes], "rules": rules,
+            "nat": [_nat(n, src[n.loc.line - 1].split("#", 1)[0].strip()) for n in ast.nat if not origin(n.loc)]}
 
 
 def _nat(n, text: str) -> dict:
@@ -67,7 +82,7 @@ def access_table(policy, m: dict) -> dict | None:
     """
     if len(policy.rules) > MAX_TABLE_RULES:
         return None
-    named = {n["name"]: n["values"] for n in m["nets"]}
+    named = dict(policy.nets)
     zones, ifaces = dict(policy.zones), policy.interfaces
     live = {r.rule_id: r for r in policy.rules}
     rows, cols, svcs = {}, {}, {}
@@ -75,10 +90,14 @@ def access_table(policy, m: dict) -> dict | None:
     def addr(name):
         return AddrMatch(None, name) if name in ("any", "self") else AddrMatch(
             tuple(net for v in (4, 6) for net in ipaddress.collapse_addresses(
-                n for n in map(ipaddress.ip_network, named.get(name, [name])) if n.version == v)), name)
+                n for n in named.get(name) or _literal(name) if n.version == v)), name)
 
-    def ends(names, inside):
-        """(label, addresses, interfaces) of each name on one side of a rule."""
+    def ends(names, inside, but, rule_side):
+        """(label, addresses, interfaces) of each name on one side of a rule. `not a, b` is one entry."""
+        if but:
+            label = "not " + ", ".join(names)
+            yield (f"{label} in {', '.join(inside)}" if inside else label), rule_side, tuple(i for z in inside for i in zones[z]) or None
+            return
         for x in names:
             if x in zones:
                 yield x, AddrMatch(None, x), zones[x]
@@ -88,7 +107,7 @@ def access_table(policy, m: dict) -> dict | None:
     for r in m["rules"]:
         if r["id"] in live:
             for side, table in (("src", rows), ("dst", cols)):
-                for label, am, ifs in ends(r[side], r[side + "_in"]):
+                for label, am, ifs in ends(r[side], r[side + "_in"], r[side + "_not"], getattr(live[r["id"]], side)):
                     table.setdefault(label, (am, ifs))
             if r["action"] == "allow" or policy.default_action == "allow":
                 svcs.setdefault((r["proto"], live[r["id"]].dport.label), live[r["id"]].dport)
@@ -105,10 +124,10 @@ def access_table(policy, m: dict) -> dict | None:
         for dm, oif in cols.values():
             items = []
             for (proto, label), pm in svcs.items():
-                n = PROTOCOLS[proto]
-                want = [(si, di, pi, (n, n), (fam, fam), i, o)
-                        for fam in policy.families
-                        for si in sm.intervals(fam) for di in dm.intervals(fam) for pi in pm.intervals()
+                want = [(si, di, pi, (PROTOCOLS[p],) * 2, (fam, fam), i, o, ifaces.week)
+                        for fam in policy.families for p in (PROTOCOLS if proto == ALL else (proto,))
+                        for si in sm.intervals(fam) for di in dm.intervals(fam)
+                        for pi in ([UNIVERSE_OF[p]] if pm.is_any else pm.intervals())
                         for i in ifaces.intervals(iif) for o in ifaces.intervals(oif)]
                 left = subtract_all(want, [a for a in allowed if any(_intersects(a, w) for w in want)])
                 if not want or sum(map(_size, left)) == sum(map(_size, want)):
@@ -117,6 +136,13 @@ def access_table(policy, m: dict) -> dict | None:
             line.append(items)
         cells.append(line)
     return {"sources": list(rows), "destinations": list(cols), "cells": cells, "truncated": cut}
+
+
+def _literal(text: str):
+    """An address, a network or a range as written in a rule."""
+    if "-" in text:
+        return ipaddress.summarize_address_range(*map(ipaddress.ip_address, text.split("-")))
+    return [ipaddress.ip_network(text)]
 
 
 def _size(b) -> int:
@@ -172,27 +198,27 @@ def _candidates(d, lines: list[str], rule_line: dict):
                    lines[:i] + [lines[i][:c] + new + lines[i][c + d.loc.length:]] + lines[i + 1:])
 
 
-def fixes(text: str, res, today=None) -> dict[int, list[dict]]:
+def fixes(text: str, res, today=None, files: Files | None = None) -> dict[int, list[dict]]:
     """Fixes per diagnostic (by position in res.sink.items). Each one was recompiled, and is offered only if
     this problem is gone and no new error appeared."""
     lines = text.splitlines()
     if len(lines) > MAX_FIX_LINES:
         return {}
-    ast = parse(text, "policy.pol", DiagnosticSink())
-    rule_line = {r.rule_id: r.loc.line for r in ast.rules}
+    ast = parse(text, MAIN, DiagnosticSink(), files)
+    rule_line = {r.rule_id: r.loc.line for r in ast.rules if r.loc.file == MAIN}
     errors, out, n = len(res.sink.errors), {}, 0
 
     def key(d):
         return d.code, d.rule_id, d.message
     for k, d in enumerate(res.sink.items):
-        if d.severity == "note":
-            continue
+        if d.severity == "note" or (d.loc and d.loc.file != res.file):
+            continue  # nothing to fix, or not in this text
         for label, effect, new_lines in _candidates(d, lines, rule_line):
             if n >= MAX_FIXES:
                 return out
             n += 1
             new = "\n".join(new_lines) + "\n"
-            after = compile_text(new, "policy.pol", today=today)
+            after = compile_text(new, res.file, today=today, files=files)
             gone = sum(key(x) == key(d) for x in after.sink.items) < sum(key(x) == key(d) for x in res.sink.items)
             if gone and (len(after.sink.errors) < errors or (d.severity != "error" and after.ok)):
                 out.setdefault(k, []).append({"label": label, "effect": effect, "text": new})

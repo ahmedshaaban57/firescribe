@@ -25,15 +25,15 @@ their public documentation. **Ideas only: no code from any tool was copied into 
 ## Comparison table
 | Tool | What it does | Strengths | Weaknesses | Bugs or gaps found (evidence) | polc better | polc worse |
 |---|---|---|---|---|---|---|
-| Capirca | vendor-neutral policy (.pol + NETWORK/SERVICES defs) to many firewall formats incl. nftables | mature, many targets, naming defs, used at Google | nftables backend is young; no kernel-level verification; shadow check optional and only for some targets | 2.0.9 drops the destination-port match in the nft output, so the kernel allows more than the policy (F4); overlapping terms not reported by default (F3); single-stack loss silent (F12) | proves its own output (self-check, kernel harness, z3); warns on dead rules and lost families by default | far fewer output targets (nftables only); no SERVICES library |
+| Capirca | vendor-neutral policy (.pol + NETWORK/SERVICES defs) to many firewall formats incl. nftables | mature, many targets, naming defs, used at Google | nftables backend is young; no kernel-level verification; shadow check optional and only for some targets | 2.0.9 drops the destination-port match in the nft output, so the kernel allows more than the policy (F4); overlapping terms not reported by default (F3); single-stack loss silent (F12) | proves its own output (self-check, kernel harness, z3); warns on dead rules and lost families by default | far fewer output targets (nftables only) |
 | Aerleon | Capirca fork with YAML policies and more tests | YAML, `--shade_check`, active project | shade warnings exit 0 and still write output (F6) | dual-stack output that nft refuses to load (F10); crash on ICMP `icmp-type` in nftables generation (F21) | refuses to write output on errors; dual-stack output loads and is kernel-checked | no YAML import yet (Future work) |
 | fw4 (OpenWrt) | UCI zone config to one nft ruleset | zones, ct helpers, good defaults on routers | tied to OpenWrt (ucode, UCI) | one typo silently drops a DENY rule, the kernel then allows what should be blocked (F14); dead rules not reported (F15) | typo = error, no file; dead rules reported | no router integration |
 | Foomuuri | zone-based nft firewall manager | readable zone config, atomic replace of its own table, `try-reload` with timer | no rule-level traceability; dead rules silent (F15) | IPv4-only destination quietly loses the IPv6 half (F15) | traceability to file:line; N204 for lost families | no dynamic DNS sets |
-| firewalld | daemon with zones/services/rich rules over nftables | services library, runtime vs permanent, D-Bus API, desktop integration | no "this rule can never match" analysis; output hard to trace | typo in a rich rule: the other rules load and the denied flow is allowed (F23) | static analysis, traceability, fail-closed on typos | no daemon, no runtime API, no services library (M1 below fixes the last) |
-| ufw | simple host firewall CLI over iptables-nft | easiest UX ("ufw allow 22"), app profiles | logs rate limited and not traceable to a rule (F26); `IPV6=no` drops all forwarded IPv6 (F27) | the zone task works (158/158) but nothing says which rule decides (F25) | traceable logs (prefix polc:ID), first-match explanation | host (input) protection is ufw's main use; polc does forward only |
+| firewalld | daemon with zones/services/rich rules over nftables | services library, runtime vs permanent, D-Bus API, desktop integration | no "this rule can never match" analysis; output hard to trace | typo in a rich rule: the other rules load and the denied flow is allowed (F23) | static analysis, traceability, fail-closed on typos | no daemon, no runtime API |
+| ufw | simple host firewall CLI over iptables-nft | easiest UX ("ufw allow 22"), app profiles | logs rate limited and not traceable to a rule (F26); `IPV6=no` drops all forwarded IPv6 (F27) | the zone task works (158/158) but nothing says which rule decides (F25) | traceable logs (prefix polc:ID), first-match explanation | ufw is easier for one machine |
 | ferm | Perl config language that generates iptables-restore input | variables, functions, `--interactive` apply with automatic rollback after a timeout | output is iptables (legacy by default), not nftables; no analysis | **tonight:** a DROP rule fully covered by an earlier ACCEPT is accepted silently, exit 0; a typo (`dprot`) is a clear error with exit 255 and no output | dead-rule warnings; nftables native | none on safety; ferm's language is more expressive (functions, loops) |
-| Shorewall | zone/policy/rules files compiled to iptables (shorewall/shorewall6) | `shorewall check`, `shorewall try DIR TIMEOUT` (apply with automatic rollback), huge macro library | iptables only, two separate products for IPv4/IPv6, steep learning curve | no shadowing analysis anywhere in its compiler (no match for "shadow" in /usr/share/shorewall/Shorewall/*.pm) | dual-stack in one policy; dead-rule analysis | macros/services library, zones |
-| Firewall Builder | GUI object/rule editor with compilers to iptables, pf, ipfw, Cisco ASA/IOS, ProCurve | GUI, many targets, compilers **detect rule shadowing** and stop ("rule X shadows rule Y", fwb_ipt) | no nftables target; project largely inactive; GUI needed to edit the XML | shadowing check is an error that stops compilation, with no "partial overlap" detail | nftables, plain-text policies that diff well in git, kernel-verified output | has a GUI (phase 6 adds one) and more targets |
+| Shorewall | zone/policy/rules files compiled to iptables (shorewall/shorewall6) | `shorewall check`, `shorewall try DIR TIMEOUT` (apply with automatic rollback), huge macro library | iptables only, two separate products for IPv4/IPv6, steep learning curve | no shadowing analysis anywhere in its compiler (no match for "shadow" in /usr/share/shorewall/Shorewall/*.pm) | dual-stack in one policy; dead-rule analysis | macro library |
+| Firewall Builder | GUI object/rule editor with compilers to iptables, pf, ipfw, Cisco ASA/IOS, ProCurve | GUI, many targets, compilers **detect rule shadowing** and stop ("rule X shadows rule Y", fwb_ipt) | no nftables target; project largely inactive; GUI needed to edit the XML | shadowing check is an error that stops compilation, with no "partial overlap" detail | nftables, plain-text policies that diff well in git, kernel-verified output | more targets |
 | Closed policy managers (Tufin, AlgoSec, FireMon, Check Point Policy Optimizer, Palo Alto Panorama) | audit and change management across many vendor firewalls | shadowed/redundant rule reports, risk and compliance checks, change workflows, path analysis across devices | expensive, closed, no Linux/nftables target in most; trials need sales contact | not testable here (docs only) | free, open, verifies output on the real kernel, works on a single Linux box | multi-vendor, multi-device topology, workflow/approvals, compliance reports |
 
 ### Added later: FirewallFabrik 3.7.5 (closest rival), run for real on 2026-12-22
@@ -53,10 +53,62 @@ nftables compiler, `fwf-nft`, on the task of `examples/pos_payments.pol`. Its wi
 Read the missing-name result fairly: our input file was written by hand. In its window you pick objects from a list,
 so this typo is much harder to make there.
 
-FirewallFabrik has **more features**: iptables as well as nftables, many machines in one file, and its own install over
-SSH. Shadow warnings, an nftables GUI and a rollback timer are therefore not unique to FireScribe. What is different here:
-nothing to install, a file that is refused when a name is wrong, dead rules found across several earlier rules, and a
-check of the generated file's meaning on every compile. Input and outputs: docs/evidence/firewallfabrik/.
+Shadow warnings, an nftables GUI and a rollback timer are not unique to FireScribe. What is different here: nothing to
+install, a file that is refused when a name is wrong, dead rules found across several earlier rules, and a check of the
+generated file's meaning on every compile. Input and outputs: docs/evidence/firewallfabrik/.
+
+### Closing the feature gap with FirewallFabrik (2026-12-23)
+We listed what FirewallFabrik can do from its documentation, its menus and its real output, then added what fits a tool
+that writes and proves nftables policies. Its code is GPL, so none was copied.
+
+**Added to FireScribe**
+
+| FirewallFabrik has | FireScribe now |
+|---|---|
+| Reject | `reject` |
+| Limits on new and open connections, per sender | `limit 6/minute each`, `connections 20 each` |
+| Time objects | `time`, `timezone`, `during` |
+| Negated addresses | `not X` |
+| Address ranges, groups, tables from a file | `net` with ranges, other names and `file:` |
+| Shared object library | `include` |
+| Other IP protocols | `sctp esp ah gre igmp ospf vrrp all` |
+| Rules for outgoing traffic | `direction output` |
+| Anti-spoofing, MSS clamping, limit on log lines | `antispoof`, `clamp_mss`, `log_limit` |
+| Install over SSH with a rollback timer, on several machines | `polc install` |
+| A script with start, stop, status and a test mode | `polc script` |
+| Load at boot | `--at-boot` or `enable` |
+| Find an object, replace it everywhere | `polc where`, `polc rename` |
+| Import iptables-save | `polc import-iptables` |
+| DNS names | `polc resolve`, which writes a list you can read before you load it |
+
+`polc hits` (rules that never decided anything) and `verify-live --on` (is that machine still running this policy?) are ours.
+
+**Left out, with the reason**
+
+| FirewallFabrik has | Why not here |
+|---|---|
+| iptables output | An older system. A second output needs its own proof, or our main promise is gone |
+| Clusters, routing rules, network card setup | They configure the machine, they do not say who may reach what |
+| Custom and raw rules, branches | Text we cannot read cannot be proved |
+| Packet marks, traffic classes, queues | They choose a route or a speed, not access |
+| MAC addresses | The sender can write any MAC address, and routers replace it |
+| Source ports | The sender chooses its own source port, so a rule on it protects nothing |
+| TCP flags, IP options, fragments | `stateful yes` already drops packets that belong to no connection; the rest is not covered |
+| Bridge filtering, connection helpers (FTP, SIP), rules by local user | Special cases for few networks |
+| DNS names looked up by the firewall itself | The rules would change without anyone reading them |
+| NAT: redirect to the gateway itself, whole-network mapping, load balancing | Possible later. The first moves traffic to another hook; the last picks a server at random, so no single answer can be predicted |
+
+**Found while comparing the two scripts (REA, F30 and F31)**
+
+| Real run | FirewallFabrik 3.7.5 | FireScribe |
+|---|---|---|
+| Another program's table, such as Docker's, after loading | deleted (put back only if its test timer runs out) | left alone |
+| The test load fails | exit code 0, as if it had worked | exit code 1 |
+
+**What YARA added.** 28 text signatures were run over FirewallFabrik's generator and over FireScribe's output
+([table](evidence/firewallfabrik/features.md)). FirewallFabrik matches 27. FireScribe matched 5 before this work and 17 now. One is
+ours alone: the rule's name and line inside the kernel. YARA only says that the words exist, not that a feature works;
+the kernel and z3 checks say that.
 
 ## Closed tools: license check
 All five are licensed under end-user license agreements that, in the versions publicly described, forbid
@@ -73,7 +125,7 @@ Security Manager, Check Point SmartConsole (Policy Optimizer), Palo Alto Network
 |---|---|---|---|---|
 | M1 | Built-in service names (`ssh`, `https`, `dns`, ...): `polc services` prints ready-to-paste definitions, an undefined well-known name's error gives the exact line, the GUI form adds it (names still must be defined in the policy) | firewalld services, Capirca SERVICES.svc, ufw app profiles, Shorewall macros | **must-have** (the GUI form and new users need it) | implemented, PR "Phase 3 / M1" |
 | N1 | `direction input` (protect the machine itself, not only traffic through it) | ufw, firewalld, ferm, Shorewall | nice-to-have for v1 (polc's design target is a gateway) | done: `direction input` |
-| N2 | `log_limit N/second` to cap log volume under attack (off by default, so existing exact log counts stay) | ufw's rate limiting (and its weakness: untraceable) | nice-to-have | not decided |
+| N2 | `log_limit N/second` to cap log volume under attack (off by default, so existing exact log counts stay) | ufw's rate limiting (and its weakness: untraceable) | nice-to-have | done: `log_limit` |
 | N3 | `--strict-shadow`: make only W101 (fully dead rule) an error, like Firewall Builder | Firewall Builder | nice-to-have (`--strict` already turns all warnings into errors) | not decided |
 | N4 | More output targets (iptables-restore for old systems) | Capirca, ferm, Shorewall, Firewall Builder | nice-to-have | not decided |
 | F1 | YAML import (Aerleon format); zones and fuller NAT were on this line and are done (2026-12-22) | fw4, Foomuuri, firewalld, Aerleon | Future work (README) | planned stage 2 |

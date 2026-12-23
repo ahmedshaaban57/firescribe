@@ -1,6 +1,6 @@
 """Exact reachability diff between two compiled policies.
 
-Each policy partitions the (src, dst, dport, proto, family, in, out) space into regions decided by
+Each policy partitions the (src, dst, dport, proto, family, in, out, time) space into regions decided by
 one rule or by the default. Intersecting the two partitions gives every region
 whose decision changed, with the responsible rule on each side and a concrete
 representative connection that is re-checked with the reference evaluator.
@@ -14,19 +14,20 @@ from dataclasses import dataclass
 
 from .analysis import Box, _intersects, boxes, describe, ip_of, subtract_all
 from .evaluator import DEFAULT, Packet, evaluate
-from .ir import FAMILIES, FAMILY_MAX, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy
+from .ir import ALL, FAMILIES, FAMILY_MAX, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy, clock_text
 
 # Always both IP families: an IPv4-only policy still decides IPv6 traffic (by its default).
-# ICMP is part of the universe only for policies that have ICMP rules, so TCP/UDP-only policies keep
-# their reports unchanged (their ICMP traffic gets the default action either way).
+# Other protocols are part of the universe only for policies that have rules for them, so TCP/UDP-only policies
+# keep their reports short (their other traffic gets the default action either way).
 def universe(protos, ifaces: Interfaces) -> list[Box]:
     return [((0, FAMILY_MAX[f]), (0, FAMILY_MAX[f]), UNIVERSE_OF[p], (PROTOCOLS[p], PROTOCOLS[p]), (f, f),
-             ifaces.all, ifaces.all)
+             ifaces.all, ifaces.all, ifaces.week)
             for f in FAMILIES for p in sorted(protos, key=PROTOCOLS.get)]
 
 
 def protos_of(*policies) -> tuple:
-    return ("tcp", "udp") + (("icmp",) if any(r.proto == "icmp" for p in policies for r in p.rules) else ())
+    used = {r.proto for p in policies for r in p.rules} | {"tcp", "udp"}
+    return tuple(p for p in PROTOCOLS if p in used or ALL in used)
 
 
 # IPv6 ::/8 holds ::1 (loopback, refused on any interface but lo), :: and IPv4-mapped addresses:
@@ -48,10 +49,12 @@ def _pick(lo: int, hi: int, fam: int, side: str = "src") -> int:
 
 def example(b: Box, ifaces: Interfaces) -> Packet:
     """A concrete connection inside box b (avoiding the all-zeros address where possible)."""
-    (s, s_hi), (d, d_hi), (p, _), (pr, _), (fam, _), i, o = b
+    (s, s_hi), (d, d_hi), (p, _), (pr, _), (fam, _), i, o, w = b
     s, d = _pick(s, s_hi, fam, "src"), _pick(d, d_hi, fam, "dst")
     proto = {v: k for k, v in PROTOCOLS.items()}[pr]
-    return Packet(str(ip_of(s, fam)), str(ip_of(d, fam)), p, proto, ifaces.example(i), ifaces.example(o))
+    minute = None if tuple(w) == ifaces.week else w[0]
+    return Packet(str(ip_of(s, fam)), str(ip_of(d, fam)), p, proto, ifaces.example(i), ifaces.example(o), minute,
+                  None if minute is None else clock_text(minute + ifaces.utc_offset))
 
 
 def partition(policy: IRPolicy, protos=None, ifaces: Interfaces | None = None):
@@ -133,6 +136,27 @@ def nat_diff(old: IRPolicy, new: IRPolicy) -> list[dict]:
     return out
 
 
+def option_diff(old: IRPolicy, new: IRPolicy) -> list[dict]:
+    """Rules that decide the same traffic the same way, but answer, limit or log it differently, and the settings
+    that apply to all traffic. Who can reach what is in diff(); this is the rest."""
+    def says(r):
+        return ", ".join([r.verb, *(f"limit {x}" if x.per else f"connections {x}" for x in r.limits)] + ["log"] * r.log)
+    a, out = {r.rule_id: r for r in old.rules}, []
+    for r in new.rules:
+        o = a.get(r.rule_id)
+        if o and o.action == r.action and says(o) != says(r):
+            out.append({"option": "rule", "id": r.rule_id, "old": says(o), "new": says(r)})
+    for k in ("stateful", "antispoof", "clamp_mss", "log_default", "log_limit"):
+        x, y = getattr(old, k), getattr(new, k)
+        if x != y:
+            out.append({"option": "setting", "id": k, "old": _yes(x), "new": _yes(y)})
+    return out
+
+
+def _yes(v) -> str:
+    return {True: "yes", False: "no"}[v] if isinstance(v, bool) else "none" if v is None else str(v)
+
+
 def diff(old: IRPolicy, new: IRPolicy) -> list[Change]:
     groups: dict[tuple, list] = {}
     protos = protos_of(old, new)
@@ -179,6 +203,8 @@ def render(changes: list[Change], old: IRPolicy, new: IRPolicy) -> str:
         lines.append(f"  RULE     {who('old', c.old)}  ->  {who('new', c.new)}")
         lines.append(f"           traffic: {len(c.regions)} region(s) (full list in --json), "
                      f"e.g. {e}")
+    for c in option_diff(old, new):
+        lines.append(f"  OPTION   {c['id']}  {c['old']}  ->  {c['new']}")
     nat = nat_diff(old, new)
     if nat or old.nat or new.nat:
         lines.append(f"NAT changes: {len(nat)}")

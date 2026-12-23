@@ -4,15 +4,17 @@ The short introduction is in the [README](../README.md). This page keeps the det
 
 ## Overview
 
-`polc` compiles a small declarative access policy (IPv4, or IPv4 plus IPv6 with `family dual`; TCP, UDP and ICMP) into an nftables ruleset you
-review before you load it. It also covers zones, per-rule logging and NAT (masquerade, snat, port forwards). Every generated rule traces back to its policy line. Before it writes
+`polc` compiles a small declarative access policy (IPv4, or IPv4 plus IPv6 with `family dual`) into an nftables ruleset you
+review before you load it. It also covers zones, limits, opening hours,
+per-rule logging and NAT (masquerade, snat, port forwards). Every generated rule traces back to its policy line. Before it writes
 anything, polc checks the output against the policy. It also includes:
 - `explain`, which says why a connection is allowed or denied
 - `query`, which finds connections that match a question
 - `diff`, an exact reachability diff that also works across expiry dates
 - kernel harnesses that confirm predictions against real nftables, including the real **forward** hook, in throwaway network namespaces
 
-Only `polc apply --allow-host` can change the host's firewall; every other command leaves it alone. The design comes from studying nftables, Aerleon and
+Only `polc apply`, `confirm` and `rollback` with `--allow-host` can change this machine's firewall, and only `polc install` changes other
+machines. A script from `polc script` changes the machine where you run it. Every other command changes no firewall. The design comes from studying nftables, Aerleon and
 Capirca with REA; see [RESEARCH.md](research/RESEARCH.md).
 
 ## Setup and launch
@@ -62,13 +64,79 @@ polc verify-live POLICY                              # does the loaded table sti
 polc audit POLICY [--json OUT] [--structural]       # evaluates other tables on the same hook against the policy:
                                                      # W302 = flows polc allows that another table drops (with handle),
                                                      # W303 = rules it cannot evaluate, N304 = accepts everything polc allows
+polc hits POLICY [--unused] [--on USER@HOST]         # how often each rule decided, from the kernel's counters
 polc doctor                                          # what works on this machine (Windows / WSL2 / Linux); changes nothing
 ```
 
 On a Windows laptop: the offline commands run in PowerShell; everything that talks to nftables runs in WSL2.
 See [docs/WINDOWS_WSL2.md](WINDOWS_WSL2.md).
 
-### Logging and NAT (round 5)
+### Other machines
+
+```bash
+polc install POLICY --to root@gw1 root@gw2 [--timeout 60] [--check-cmd CMD] [--at-boot] [--dry-run] [--ssh 'ssh -p 2222']
+polc script  POLICY -o fw.sh          # the same thing as one file, for a machine you cannot reach over SSH
+polc verify-live POLICY --on root@gw1 # does that machine still run this policy?
+```
+
+`install` uses the system's own `ssh` and needs only `sh`, `nft` and root on the other side, not polc or Python.
+
+1. Every machine is asked first whether it answers and accepts the file. If one does not, nothing changes on any.
+2. The machine starts a timer, then loads the rules.
+3. polc opens a **new** connection to confirm. If the new rules block you, the confirmation never arrives and the timer
+   puts the old rules back.
+
+`--check-cmd` runs a command here after loading; a failure puts the old rules back. `--at-boot` also installs a
+systemd service, so the rules return after a restart. The script understands `check`, `start`, `try [SEC]`, `confirm`,
+`rollback`, `stop`, `status`, `enable` and `disable`, and touches no table but its own.
+
+### Many policies and old rules
+
+```bash
+polc where  NAME *.pol                    # every place that defines or uses a name
+polc rename OLD NEW *.pol                 # in all files at once; refused if any policy would then mean something else
+polc resolve shop.example.com -o list.txt # look names up now and write the addresses to a file for `net x = file:list.txt`
+polc resolve shop.example.com -o list.txt --check   # exit 3 if the list is out of date
+iptables-save > old.txt; polc import-iptables old.txt --chain FORWARD -o shop.pol
+```
+
+`import-iptables` refuses a rule it cannot say exactly, with its line number, and never guesses.
+
+### Refusals, limits, hours and exceptions
+
+```text
+timezone utc+2                                   # needed for hours: the kernel compares them in UTC
+time open = sun-thu 09:00-23:00, fri-sat 13:00-01:00
+net  managers = 10.20.1.10-10.20.1.19            # a range
+net  staff    = tills, managers                  # a group of names
+net  blocked  = file:blocked.txt                 # one address per line
+include names.pol                                # net, port, zone and time lines shared by several policies
+
+rule ADMIN allow  tcp from managers to payment    port ssh limit 6/minute burst 3 each log
+rule PAY   allow  tcp from tills    to payment    port 443 connections 20 each
+rule STAFF allow  tcp from staff    to not inside port web during open
+rule VPN   allow  esp from vpn_peer to payment
+rule NOWEB reject tcp from staff    to any        port web
+rule REST  deny   all from staff    to any        log
+```
+
+* **`reject`** blocks and tells the sender at once; `deny` stays silent. For reachability they are the same decision.
+* **`limit N/second|minute|hour|day`** counts new connections, **`connections N`** counts open ones. `each` counts every
+  sender separately. Above the limit the rule itself drops the connection, and later rules are not asked. Limits need an allow
+  rule and `stateful yes` (E020). With `family dual`, IPv4 and IPv6 are counted apart (N502). `explain` and `query` answer for traffic
+  below the limit.
+* **`during NAME`** makes a rule apply only in those hours. `eval`, `explain` and `query` take `--at 'mon 09:00'`. Clocks that
+  change for summer time need a new `timezone` and a recompile. N501 says when a window falls on another day in UTC.
+* **`not X`** is everyone except X (E023 where it cannot work).
+* **Protocols:** `tcp`, `udp`, `sctp`, `icmp`, `esp`, `ah`, `gre`, `igmp`, `ospf`, `vrrp`, or `all`.
+* **Files** must be in the policy's folder or below it (E021), so a policy cannot read the rest of the disk.
+* **Settings:** `antispoof yes` drops packets whose sender address belongs behind another card; `clamp_mss yes` fits TCP to a
+  link with smaller packets, such as PPPoE; `log_limit N` writes at most N log lines a second.
+
+Examples: [store_hours.pol](../examples/store_hours.pol), [server_output.pol](../examples/server_output.pol) and
+[shared/](../examples/shared). `tools/refenv_options.py` checks these options with real traffic.
+
+### Logging
 
 ```text
 log_default yes                 # log what falls through to the default action
@@ -139,7 +207,7 @@ Exit codes:
 
 ```
 policy    pos_payments          # -> table "inet polc_pos_payments"
-direction forward               # forward: traffic through this machine; input: traffic to it (below)
+direction forward               # forward: through this machine; input: to it; output: from it (below)
 default   deny                  # required; no implicit default
 stateful  yes                   # optional (default yes): accept return traffic
 family    ipv4                  # optional (default ipv4); `dual` also compiles IPv6 prefixes
@@ -172,8 +240,8 @@ rule R310 allow icmp from monitoring to pos_devices type echo-request   # ICMP +
 * Rules are ordered and the **first match wins**. Anything unmatched gets `default`.
 * **Rule IDs** are yours and stay stable. They're unique and never renumbered. Each nft rule carries
   `comment "polc:<ID> <file>:<line>"`.
-* **Rejected before any output is written** (E008): protocols other than TCP, UDP and ICMP, IPv6 without `family dual`, `reject`,
-  directions other than `forward` and `input`, `limit`, `include`, raw tables and chains.
+* **Rejected before any output is written** (E008): IPv6 without `family dual`, protocols and directions
+  not listed here, raw tables and chains.
 * Every error has a `file:line:col`, a caret, and a `help:` line that says how to fix it. All errors
   are reported in one run.
 
@@ -209,6 +277,12 @@ policies with different names, so two tables. Example: `examples/server_input.po
   rule: `rule R5 allow udp from fe80::/10 to self port 546`.
 * `masquerade`, `snat` and `dnat` belong to forward policies (E018). `diff` refuses to compare an input policy with a forward one.
 
+### `direction output`: what the machine itself may open
+
+`self` is the source, and the chain sits on the `output` hook. It stops a program that was broken into from calling
+home. The loopback rule and, with `family dual`, neighbour discovery are added as for input. Example:
+`examples/server_output.pol`.
+
 ## Analysis and safety checks
 
 * **Shadowing (exact, over the union of earlier rules).**
@@ -238,9 +312,9 @@ REA is also registered for Claude Code in two ways:
 
 ```
 polc/        compiler: parser, validate (AST->IR), ir, analysis, nftgen, selfcheck, evaluator, diff, query, cli
-tests/       test_polc.py (milestone 1), test_features.py (selfcheck/diff/explain/acceptance), test_v2.py (UDP/expiry/query/forward), test_ipv6.py (dual-stack), fixtures/
+tests/       test_polc.py (milestone 1), test_features.py (selfcheck/diff/explain/acceptance), test_v2.py (UDP/expiry/query/forward), test_ipv6.py (dual-stack), test_language.py (limits, hours, `not`...), test_deploy.py (script and install), fixtures/
 examples/    pos_payments.pol (+ golden .nft), pos_payments_v2.pol (proposed change), store_gateway.pol (TCP+UDP+expiry), store_dualstack.pol (+ golden .nft, family dual), store_router.pol (zones and NAT)
-tools/       refenv.py (output hook), refenv_forward.py (routed forward hook), refenv_zones.py (zones and NAT, one namespace per interface),
+tools/       refenv.py (output hook), refenv_forward.py (routed forward hook), refenv_zones.py (zones and NAT, one namespace per interface), refenv_options.py (limits, hours, refusals...),
              nftprobe.py, z3_crosscheck.py, compare_upstream.py,
              rea_mcp.py, rea/ (pinned REA)
 docs/evidence/rea/  FINDINGS.md, evidence/ (capture summaries), transcripts/ (raw MCP exchanges); tools/rea/run_captures.py reruns them

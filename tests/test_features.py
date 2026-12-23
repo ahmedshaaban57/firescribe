@@ -30,8 +30,8 @@ def _cli(*args):
 def test_selfcheck_catches_dropped_port(monkeypatch):
     """Reproduce the Capirca 2.0.9 bug class inside polc's generator: the port match is lost.
     nft -c would accept the result; the self-check must refuse it."""
-    real = nftgen._line
-    monkeypatch.setattr(nftgen, "_line", lambda r, n, f, **k: real(r, n, f, **k).replace(" tcp dport 443", ""))
+    real = nftgen._match
+    monkeypatch.setattr(nftgen, "_match", lambda *a: [x for x in real(*a) if x != "tcp dport 443"])
     res = compile_file(str(SAMPLE))
     assert res.nft is None
     e = [d for d in res.sink.errors if d.code == "E900"]
@@ -94,7 +94,7 @@ def test_diff_finds_changed_reachability_with_responsible_rules():
     https = next(c for c in ch if c.new == ("allow", "R200"))
     assert https.regions == [((int.from_bytes(bytes([10, 20, 0, 128]), "big"),
                                int.from_bytes(bytes([10, 20, 0, 191]), "big")),
-                              (int.from_bytes(bytes([10, 50, 1, 10]), "big"),) * 2, (443, 443), (6, 6), (4, 4), (0, 0), (0, 0))]
+                              (int.from_bytes(bytes([10, 50, 1, 10]), "big"),) * 2, (443, 443), (6, 6), (4, 4), (0, 0), (0, 0), (0, 10079))]
 
 
 def test_diff_detects_pure_reordering():

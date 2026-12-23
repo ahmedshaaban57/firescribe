@@ -1,0 +1,18 @@
+{
+ "hook": "forward",
+ "zones_and_nat": true,
+ "policies": 100,
+ "compiled": 94,
+ "refused": 6,
+ "refused_by_code": {
+  "E013": 6
+ },
+ "checks": 38744,
+ "agree": 38744,
+ "equivalence_proved": 94,
+ "with_ipv6": 40,
+ "with_icmp": 70,
+ "with_nat": 88,
+ "with_shadowed_rules": 15,
+ "failures": []
+}

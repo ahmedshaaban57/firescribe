@@ -1,0 +1,4 @@
+# one address, network or range on each line
+192.0.2.0/24
+198.51.100.7
+203.0.113.5-203.0.113.9   # a small range

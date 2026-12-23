@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import os
 import sys
@@ -12,14 +13,15 @@ from .compiler import compile_file
 from .nftgen import SET_THRESHOLD
 import json
 
-from .diff import diff, nat_diff, render
-from .evaluator import Packet, evaluate, explain
+from .diff import diff, nat_diff, option_diff, render
+from .evaluator import Packet, at_time, evaluate, explain
+from .ir import PORT_PROTOCOLS, PROTOCOLS
 
 
 def _write_atomic(path: str, data: str):
     d = os.path.dirname(os.path.abspath(path))
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".polc-")
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
         f.write(data)
     os.replace(tmp, path)
 
@@ -55,7 +57,7 @@ def _main(argv=None) -> int:
     e.add_argument("--src", required=True)
     e.add_argument("--dst", required=True)
     e.add_argument("--dport", type=int)
-    e.add_argument("--proto", default="tcp", choices=["tcp", "udp", "icmp"])
+    e.add_argument("--proto", default="tcp", choices=list(PROTOCOLS))
     e.add_argument("--type", dest="icmp_type", help="ICMP type for --proto icmp (default echo-request)")
 
     x = sub.add_parser("explain", help="explain which rule decides a TCP connection, and why others do not")
@@ -63,7 +65,7 @@ def _main(argv=None) -> int:
     x.add_argument("--src", required=True)
     x.add_argument("--dst", required=True)
     x.add_argument("--dport", type=int)
-    x.add_argument("--proto", default="tcp", choices=["tcp", "udp", "icmp"])
+    x.add_argument("--proto", default="tcp", choices=list(PROTOCOLS))
     x.add_argument("--type", dest="icmp_type", help="ICMP type for --proto icmp (default echo-request)")
 
     for p in (e, x):
@@ -72,14 +74,18 @@ def _main(argv=None) -> int:
                             "(`other`: an interface outside every zone)")
         p.add_argument("--out", dest="oif", metavar="ZONE", help="zone (or interface) it leaves through")
 
+        p.add_argument("--at", metavar="'mon 09:00'", help="day and time in the policy's time zone, for policies with "
+                                                            "`during` (default: now)")
+
     q = sub.add_parser("query", help="find connections matching a question, e.g. what can quarantined POS reach?")
     q.add_argument("policy")
     q.add_argument("--src", help="source CIDR (default any)")
     q.add_argument("--dst", help="destination CIDR (default any)")
     q.add_argument("--dport", help="port or LO-HI (default any)")
-    q.add_argument("--proto", choices=["tcp", "udp", "icmp"], help="default: all the policy uses")
+    q.add_argument("--proto", choices=list(PROTOCOLS), help="default: all the policy uses")
     q.add_argument("--in", dest="iif", metavar="ZONE", help="arriving through this zone or interface (default any)")
     q.add_argument("--out", dest="oif", metavar="ZONE", help="leaving through this zone or interface (default any)")
+    q.add_argument("--at", metavar="'mon 09:00'", help="only at this day and time, in the policy's time zone (default: any time)")
     q.add_argument("--action", choices=["allow", "deny"], help="only connections with this decision")
 
     df = sub.add_parser("diff", help="exact diff between two policies: who can reach what, and NAT rules")
@@ -91,7 +97,7 @@ def _main(argv=None) -> int:
     df.add_argument("--new-today", type=datetime.date.fromisoformat, metavar="YYYY-MM-DD",
                     help="expiry date for NEW (default --today)")
     df.add_argument("--fail-on-change", action="store_true",
-                    help="exit 3 if any connection changes between allow and deny, or any NAT rule changes")
+                    help="exit 3 if any connection changes between allow and deny, or any NAT rule or rule option changes")
 
     for p in (c, k, e, x, q, df):
         p.add_argument("--today", metavar="YYYY-MM-DD", type=datetime.date.fromisoformat,
@@ -121,8 +127,48 @@ def _main(argv=None) -> int:
         cr = sub.add_parser(name, help=f"{name} a pending `polc apply`")
         cr.add_argument("name", help="policy name")
         cr.add_argument("--allow-host", action="store_true")
+    sc = sub.add_parser("script", help="write the ruleset as one shell script (check, start, try, confirm, rollback, stop, "
+                                        "status, enable) for a machine without polc")
+    sc.add_argument("policy")
+    sc.add_argument("-o", "--output", help="output file (default: stdout)")
+    ins = sub.add_parser("install", help="load the policy on other machines over SSH; each puts its old rules back by itself "
+                                          "if the new ones block us (changes their firewall)")
+    ins.add_argument("policy")
+    ins.add_argument("--to", nargs="+", required=True, metavar="USER@HOST", help="machines, or names from ~/.ssh/config")
+    ins.add_argument("--timeout", type=int, default=60, help="seconds until a machine puts the old rules back (default 60)")
+    ins.add_argument("--check-cmd", metavar="CMD", help="run CMD here after loading; non-zero exit puts the old rules back")
+    ins.add_argument("--at-boot", action="store_true", help="also load the rules at every start of the machine (systemd)")
+    ins.add_argument("--dry-run", action="store_true", help="only check that each machine answers and accepts the file")
+    hi = sub.add_parser("hits", help="how often each rule decided, from the kernel's counters (changes nothing)")
+    hi.add_argument("policy")
+    hi.add_argument("--unused", action="store_true", help="only rules that never decided anything")
+    for p in (vl, hi, ins):
+        if p is not ins:
+            p.add_argument("--on", metavar="USER@HOST", help="read this machine over SSH instead of this one")
+        p.add_argument("--ssh", default="ssh", metavar="CMD", help="ssh command, e.g. 'ssh -p 2222 -i key' (default: ssh)")
+    wh = sub.add_parser("where", help="show every place that defines or uses a name")
+    wh.add_argument("name")
+    wh.add_argument("files", nargs="+")
+    rn = sub.add_parser("rename", help="rename a network, service, zone or time in all these files; refused if any policy "
+                                        "would then mean something else")
+    rn.add_argument("old")
+    rn.add_argument("new")
+    rn.add_argument("files", nargs="+")
+    rs = sub.add_parser("resolve", help="look up machine names and write their addresses as a list for `net x = file:LIST`")
+    rs.add_argument("hosts", nargs="+")
+    rs.add_argument("-o", "--output", help="list file (default: stdout)")
+    rs.add_argument("--ipv6", action="store_true", help="IPv6 addresses too")
+    rs.add_argument("--check", action="store_true", help="write nothing; exit 3 if the list in -o is out of date")
+    ii = sub.add_parser("import-iptables", help="convert the output of iptables-save to a policy, refusing what has no exact "
+                                                 "counterpart")
+    ii.add_argument("file", help="output of iptables-save, or - for standard input")
+    ii.add_argument("--chain", default="INPUT", choices=["INPUT", "FORWARD", "OUTPUT"], help="default INPUT")
+    ii.add_argument("-o", "--output", help="write the policy here (default stdout)")
+    ii.add_argument("--name", default="imported", help="policy name")
     g = sub.add_parser("gui", help="open the local web page (127.0.0.1) to write, check and explain policies")
     g.add_argument("--port", type=int, default=8765)
+    g.add_argument("--folder", metavar="DIR", help="let policies on the page read `include` and `file:` lists from this "
+                                                    "folder, and from nowhere else (default: none)")
     g.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     sub.add_parser("services", help="print well-known service ports as polc `port` definitions to paste")
     sub.add_parser("doctor", help="check what works on this machine (Windows/WSL2/Linux); changes nothing")
@@ -134,7 +180,7 @@ def _main(argv=None) -> int:
     im.add_argument("--name", help="policy name (default: from the file name)")
     wd = sub.add_parser("_watchdog")
     wd.add_argument("name")
-    for p in (ap_, vl, au):
+    for p in (ap_, vl, au, sc, ins, hi):
         p.add_argument("--today", metavar="YYYY-MM-DD", type=datetime.date.fromisoformat)
         p.add_argument("-v", "--verbose", action="store_true")
 
@@ -146,13 +192,15 @@ def _main(argv=None) -> int:
             if t not in ICMP_TYPES:
                 ap.error(f"--type must be one of: {', '.join(ICMP_TYPES)}")
             a.dport = ICMP_TYPES[t]
+        elif a.proto not in PORT_PROTOCOLS:
+            a.dport = 0
         elif a.dport is None:
-            ap.error("--dport is required for tcp and udp")
+            ap.error("--dport is required for tcp, udp and sctp")
     if a.cmd == "diff":
         return _diff(a)
     if a.cmd == "gui":
         from .gui.server import serve
-        return serve(a.port, not a.no_browser)
+        return serve(a.port, not a.no_browser, a.folder)
     if a.cmd == "services":
         from .services import table_text
         print(table_text())
@@ -162,7 +210,11 @@ def _main(argv=None) -> int:
         return doctor()
     if a.cmd == "import":
         return _import(a)
-    if a.cmd in ("confirm", "rollback", "_watchdog", "apply", "verify-live", "audit"):
+    if a.cmd == "import-iptables":
+        return _import_iptables(a)
+    if a.cmd in ("where", "rename", "resolve"):
+        return _names(a)
+    if a.cmd in ("confirm", "rollback", "_watchdog", "apply", "verify-live", "audit", "script", "install", "hits"):
         return _live(a)
     res = compile_file(a.policy, strict=getattr(a, "strict", False), today=a.today,
                        set_threshold=getattr(a, "set_threshold", SET_THRESHOLD))
@@ -185,21 +237,27 @@ def _main(argv=None) -> int:
             sys.stdout.write(res.nft)
     elif a.cmd == "eval":
         from .evaluator import source_nat_of, translate
-        sent = Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a))
+        sent = Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a), *at_time(res.policy, a.at))
         pkt, dn = translate(res.policy, sent)
         d = evaluate(res.policy, pkt)
         via = f" (port forward {dn.nat_id}: forward hook sees {pkt})" if dn else ""
         m = source_nat_of(res.policy, pkt) if d.action == "allow" else None
         tail = "" if not m else f"; source masqueraded by {m.nat_id} when it leaves {m.oif_label}" \
             if m.kind == "masquerade" else f"; source changed to {m.to} by {m.nat_id} when it leaves {m.oif_label}"
+        r = next((r for r in res.policy.rules if r.rule_id == d.rule_id), None)
+        if r and r.reject:
+            tail += "; the sender is told at once (reject)"
+        if r and r.limits:
+            tail += "; only up to " + " and ".join(f"{x}" if x.per else f"{x} open connections" for x in r.limits)
         print(f"{sent} => {d}{via}{tail}")
     elif a.cmd == "query":
         from .query import render as qrender, search_nat
         sys.stdout.write(qrender(res.policy, search_nat(res.policy, a.action, a.src, a.dst, a.dport, a.proto,
-                                                        a.iif, a.oif)))
+                                                        a.iif, a.oif, at_time(res.policy, a.at)[0] if a.at else None)))
     elif a.cmd == "explain":
         from .evaluator import translate
-        pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a)))
+        pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a),
+                                               *at_time(res.policy, a.at)))
         if dn:
             print(f"port forward {dn.nat_id} [{dn.loc.file}:{dn.loc.line}]: {a.dst}:{a.dport} -> {pkt.dst}:{pkt.dport} "
                   f"(prerouting, before the forward rules)")
@@ -209,7 +267,11 @@ def _main(argv=None) -> int:
 
 def _ways(policy, a) -> tuple:
     """--in/--out as interfaces. Required once a rule looks at them: guessing could show the wrong decision."""
-    need = [("--in", a.iif, any(r.iif for r in policy.rules))]
+    need = []
+    if policy.direction != "output":
+        need.append(("--in", a.iif, any(r.iif for r in policy.rules)))
+    elif a.iif:
+        raise ValueError("--in makes no sense for `direction output`: the connection starts at this machine")
     if policy.direction == "input":
         if a.oif:
             raise ValueError("--out makes no sense for `direction input`: the connection ends at this machine")
@@ -235,11 +297,11 @@ def _diff(a) -> int:
         sys.stderr.write(f"polc: cannot diff: {a.old} is `direction {pols[0].direction}` and {a.new} is "
                          f"`direction {pols[1].direction}`; they filter different traffic\n")
         return 1
-    changes, nat = diff(*pols), nat_diff(*pols)
+    changes, nat, options = diff(*pols), nat_diff(*pols), option_diff(*pols)
     sys.stdout.write(f"diff {a.old} -> {a.new}\n" + render(changes, *pols))
     if a.json:
-        _write_atomic(a.json, json.dumps([c.to_dict() for c in changes] + nat, indent=2) + "\n")
-    if a.fail_on_change and (nat or any(c.reachability_changed for c in changes)):
+        _write_atomic(a.json, json.dumps([c.to_dict() for c in changes] + nat + options, indent=2) + "\n")
+    if a.fail_on_change and (nat or options or any(c.reachability_changed for c in changes)):
         return 3
     return 0
 
@@ -260,8 +322,14 @@ def _live(a) -> int:
             return 1
         if a.cmd == "apply":
             return live.apply(res, a.timeout, a.check_cmd, a.allow_host)
+        if a.cmd in ("script", "install"):
+            return _deploy(a, res)
+        if a.cmd == "hits":
+            with _machine(a):
+                return _hits(res.policy, live.hits(res.policy), a.unused)
         if a.cmd == "verify-live":
-            problems = live.verify(res.policy)
+            with _machine(a):
+                problems = live.verify(res.policy)
             for x in problems:
                 print(f"polc: E901: {x}")
             print("polc: live table matches the policy" if not problems
@@ -281,6 +349,92 @@ def _live(a) -> int:
         return 2
 
 
+def _machine(a):
+    """The kernel that --on names, or this one."""
+    from . import deploy, live
+    return live.on(deploy.Host(a.on, a.ssh).nft) if a.on else contextlib.nullcontext()
+
+
+def _deploy(a, res) -> int:
+    from . import deploy
+    if not res.ok:
+        sys.stderr.write("polc: no ruleset produced; nothing changed\n")
+        return 1
+    if a.cmd == "install":
+        if not 5 <= a.timeout <= 3600:
+            raise ValueError("--timeout must be between 5 and 3600 seconds")
+        return deploy.install(res, [deploy.Host(t, a.ssh) for t in a.to], a.timeout, a.check_cmd, a.at_boot, a.dry_run)
+    if a.output:
+        _write_atomic(a.output, deploy.script(res))
+        os.chmod(a.output, 0o700)
+        sys.stderr.write(f"polc: wrote {a.output}; on the machine to protect, run `sudo sh {os.path.basename(a.output)} try`\n")
+    else:
+        sys.stdout.write(deploy.script(res))
+    return 0
+
+
+def _hits(policy, rows, unused: bool) -> int:
+    kinds = {r.rule_id: r.verb for r in policy.rules}
+    w = max([len(r["id"]) for r in rows] + [4])
+    print(f"{'rule':<{w}}  {'action':<6}  {'packets':>10}  {'bytes':>12}  {'over limit':>10}")
+    for r in rows:
+        if unused and (r["decided"] or r["over"] or r["id"] not in kinds):
+            continue
+        print(f"{r['id']:<{w}}  {kinds.get(r['id'], ''):<6}  {r['decided']:>10}  {r['bytes']:>12}  {r['over'] or '':>10}".rstrip())
+    print("Counted since the table was loaded." + (" The first packet of each connection only: polc's ct-state rule takes the rest."
+                                                   if policy.stateful else ""))
+    return 0
+
+
+def _names(a) -> int:
+    from . import names
+    if a.cmd == "where":
+        found = names.where(a.name, a.files)
+        for _, u in found:
+            print(f"{u.loc}: {u.what}")
+        if not found:
+            print(f"polc: no file defines or uses '{a.name}'")
+        return 0 if found else 1
+    if a.cmd == "rename":
+        try:
+            new = names.rename(a.old, a.new, a.files)
+        except names.RenameError as e:
+            sys.stderr.write(f"polc: nothing was changed: {e}\n")
+            return 1
+        for path, text in new.items():
+            _write_atomic(path, text)
+            print(f"polc: {path}: renamed {a.old} to {a.new}")
+        return 0
+    text = names.resolve(a.hosts, datetime.date.today(), (4, 6) if a.ipv6 else (4,))
+    if a.check:
+        if not a.output:
+            raise ValueError("--check needs -o LIST")
+        old, new = names.addresses(Path(a.output).read_text(encoding="utf-8")), names.addresses(text)
+        for x in sorted(new - old):
+            print(f"new:  {x}")
+        for x in sorted(old - new):
+            print(f"gone: {x}")
+        print("polc: the list is out of date" if old != new else "polc: the list is up to date")
+        return 3 if old != new else 0
+    if a.output:
+        _write_atomic(a.output, text)
+        sys.stderr.write(f"polc: wrote {a.output}; use it as `net name = file:{os.path.basename(a.output)}`\n")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def _import_iptables(a) -> int:
+    from .importer import ImportError_
+    from .iptables import convert
+    try:
+        text, notes = convert(sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8"), a.chain, a.name)
+    except (ImportError_, OSError) as e:
+        sys.stderr.write(f"polc import-iptables: {e}\nNothing was written.\n")
+        return 1
+    return _imported(a, text, notes)
+
+
 def _import(a) -> int:
     from .importer import ImportError_, convert
     try:
@@ -288,6 +442,10 @@ def _import(a) -> int:
     except ImportError_ as e:
         sys.stderr.write(f"polc import: {e}\n")
         return 1
+    return _imported(a, text, notes)
+
+
+def _imported(a, text, notes) -> int:
     for n in notes:
         sys.stderr.write(f"polc import: note: {n}\n")
     # the imported policy must compile; its diagnostics (dead terms etc.) are shown here

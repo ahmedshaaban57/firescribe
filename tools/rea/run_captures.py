@@ -50,6 +50,23 @@ PROBES = ["10.20.0.15,10.50.1.10,443", "10.20.0.15,10.50.1.10,80", "10.20.0.15,1
           "10.20.0.200,10.50.1.10,443", "10.20.1.0,10.50.1.10,443"]
 PARGS = " ".join(f"--probe {p}" for p in PROBES)
 FWD = f"{PY} {ROOT}/tools/refenv_forward.py {ROOT}/examples/pos_payments.pol {PARGS}"
+# ---- FirewallFabrik 3.7.5 (FF: a venv with it; its input comes from docs/evidence/firewallfabrik/make_input.py) ----
+FF = Path(os.environ.get("POLC_FF_VENV", "/root/ff/v"))
+FFSH = "tools/rea/firewallfabrik.sh"
+CAPTURES.update({
+    # Q: what does its compiler run, read and write?
+    "ff-3.7.5-generate": (str(ROOT),
+        f"mkdir -p out && {FF}/bin/python -I docs/evidence/firewallfabrik/make_input.py ok > out/in.fwf && "
+        f"{FF}/bin/fwf-nft -f out/in.fwf -d out gw; echo exit=$?; grep -c . out/gw.fw"),
+    # Q: what does the script do to tables it did not make, and does the timer bring them back?
+    "ff-3.7.5-script-other-tables": (str(ROOT), f"sh {FFSH} out/gw.fw"),
+    "ff-polc-script-other-tables": (str(ROOT),
+        f"python3 -m polc script examples/pos_payments.pol -o out/pos.sh 2>/dev/null; sh {FFSH} out/pos.sh"),
+    # Q: when the activation fails, does `try` say so to the program that called it?
+    "ff-3.7.5-try-fails": (str(ROOT), "unshare -n sh out/gw.fw try 2; echo try_exit=$?"),
+    "ff-polc-try-fails": (str(ROOT), "sed s/hook.forward/hook.nowhere/ out/pos.sh > out/bad.sh; unshare -n sh out/bad.sh try 2; echo try_exit=$?"),
+})
+
 CAPTURES.update({
     "scenario-polc-forward": (str(ROOT), FWD),
     "scenario-aerleon-1.18.0-generate": (str(SCN),

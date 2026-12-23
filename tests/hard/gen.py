@@ -83,3 +83,62 @@ def random_policy(seed: int, *, stateful=None, families=("ipv4", "dual"), icmp=T
             where = f" in {r.choice(sorted(cards))}" if r.random() < 0.6 else ""
             out.append(f"dnat D{k} {r.choice(['tcp', 'udp'])} to pub port {ports}{where} -> inner{to}")
     return "\n".join(out) + "\n"
+
+
+def enriched_policy(seed: int, **kw) -> str:
+    """random_policy() with the newer language on top: reject, not, during, limits, other protocols, ranges, groups,
+    timezone, antispoof, clamp_mss and log_limit. The policies random_policy() makes stay the same per seed."""
+    r, direction = random.Random(10_000_019 + seed), kw.get("direction", "forward")
+    text = random_policy(seed, **{"stateful": "yes" if r.random() < 0.8 else "no", **kw,
+                                  "direction": "forward" if direction == "output" else direction})
+    if direction == "output":
+        text = text.replace("direction forward", "direction output")
+    stateful, zones = "stateful yes" in text, {x.split()[1] for x in text.splitlines() if x.startswith("zone ")}
+    head = [f"timezone utc{r.choice(['', '+2', '-5', '+5:30', '+14', '-3:30'])}"]
+    head += ["antispoof yes"] if direction != "output" and r.random() < 0.3 else []
+    head += ["clamp_mss yes"] if direction == "forward" and r.random() < 0.3 else []
+    head += [f"log_limit {r.choice([1, 10, 500])}"] if r.random() < 0.4 else []
+    head += ["time t0 = " + r.choice(["mon-fri 08:00-18:00", "daily 22:00-06:00", "sat 10:00-14:00, sun 00:00-24:00"]),
+             "time t1 = " + r.choice(["mon-fri 09:00-17:00, sat 09:00-12:00", "sun-thu 23:30-00:30", "daily 12:00-13:00",
+                                      "daily 00:00-24:00", "wed 00:00-00:01"]),
+             "net g0 = 10.1.0.20-10.1.0.40, 10.2.0.0/24", "net g1 = g0, 192.168.0.0-192.168.0.2",
+             "port q0 = 80, 443", "port q1 = q0, 8000-8010"]
+    out = []
+    for line in text.splitlines():
+        if not line.startswith("rule "):
+            out.append(line)
+            continue
+        words = line.split(" ", 4)            # rule ID action proto "from ..."
+        _, rid, action, proto, rest = words
+        rest, _, expires = rest.partition(" expires ")
+        opts = [f"expires {expires}"] if expires else []
+        if rest.endswith(" log"):
+            rest, opts = rest[:-4], opts + ["log"]
+        kw_at = max(rest.find(" port "), rest.find(" type "))
+        sides, match = rest[:kw_at], rest[kw_at:]
+        src, dst = sides[5:].split(" to ", 1)
+        if direction == "output":
+            src = "self" if r.random() < 0.5 or any(z in src.replace(",", " ").split() for z in zones) else src
+        if r.random() < 0.2:
+            src = r.choice(["g0", "g1", "10.1.0.5-10.1.0.9"]) if direction != "output" else src
+
+        def negate(side):
+            return "not " + side if r.random() < 0.25 and side not in ("any", "self") and \
+                not any(w in zones for w in side.split(" in ")[0].replace(",", " ").split()) else side
+        if r.random() < 0.2:
+            proto, match = r.choice(["all", "all", "esp", "gre", "vrrp", "sctp"]), ""
+            match = " port q1" if proto == "sctp" else ""
+        elif " port " in match and r.random() < 0.15:
+            match = " port q0"
+        if r.random() < 0.3:
+            opts.append("during " + r.choice(["t0", "t1"]))
+        if action == "deny" and r.random() < 0.5:
+            action = "reject"
+        elif action == "allow" and stateful:
+            each = r.choice(["", " each"])
+            opts += [f"limit {r.choice([1, 10, 300])}/{r.choice(['second', 'minute', 'hour', 'day'])}"
+                     f"{r.choice(['', ' burst 20'])}{each}"] if r.random() < 0.25 else []
+            opts += [f"connections {r.choice([1, 50])}{r.choice(['', ' each'])}"] if r.random() < 0.15 else []
+        r.shuffle(opts)
+        out.append(" ".join([f"rule {rid} {action} {proto} from {negate(src)} to {negate(dst)}{match}", *opts]))
+    return "\n".join(out[:5] + head + out[5:]) + "\n"

@@ -16,7 +16,7 @@ import re
 
 from .analysis import ip_of
 from .evaluator import Packet, evaluate, evaluate_many
-from .ir import FAMILY_MAX, ICMP_TYPES, IRPolicy
+from .ir import ALL, DAY, FAMILY_MAX, ICMP_TYPES, PROTOCOLS, IRPolicy
 
 _SET = re.compile(r"(\{[^}]*\}|\S+)")
 
@@ -108,34 +108,142 @@ def _field(line: str, key: str):
     return m and m.group(1)
 
 
+_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_L4_NAME = {str(n): name for name, n in PROTOCOLS.items()} | {"ipv6-icmp": "icmp", "ipv6-auth": "ah"}
+OVER = ("over-limit", "over-connections")
+
+
+def windows_of(days, hours) -> list | None:
+    """`meta day` names and `meta hour` seconds as minutes of the week (UTC); None: any time."""
+    if days is None and hours is None:
+        return None
+    lo, hi = hours or (0, 86399)
+    if lo % 60 or hi % 60 != 59 or not 0 <= lo < hi < 86400:
+        raise ValueError(f"unreadable hours {lo}-{hi}")
+    return [(d * DAY + lo // 60, d * DAY + hi // 60) for d in (range(7) if days is None else map(_DAYS.index, days))]
+
+
+def expected_options(rule, log_limit) -> list[tuple]:
+    """What must stand in front of each of the rule's accept/drop lines: (word, count, per, burst, each source)."""
+    out = [("over-limit", x.count, x.per, x.burst, x.each_source) if x.per else
+           ("over-connections", x.count, None, None, x.each_source) for x in rule.limits]
+    return out + ([("log", log_limit, "second", log_limit, False)] if rule.log and log_limit else [])
+
+
+def option_problems(policy: IRPolicy, seq: list[tuple]) -> list[str]:
+    """`seq` lists the chain's lines as (rule ID, match, what it does): an option tuple, or "accept", "drop" or
+    "reject". Every verdict line must follow exactly its own rule's option lines, each with the same match. So a
+    limit can never count other traffic than the rule lets through, or be left out."""
+    want = {r.rule_id: (expected_options(r, policy.log_limit), "reject" if r.reject else "accept" if r.action == "allow" else "drop")
+            for r in policy.rules}
+    out, before = [], []
+    for rid, match, does in seq:
+        if isinstance(does, tuple):
+            before.append((rid, match, does))
+            continue
+        opts, verdict = want.get(rid, ([], does))
+        if before != [(rid, match, o) for o in opts]:
+            out.append(f"rule {rid}: its limits should be {opts}, found {[b[2] for b in before]}"
+                       + ("" if [b[2] for b in before] != opts else " on other traffic"))
+        if does != verdict:
+            out.append(f"rule {rid} should {verdict}, found {does}")
+        before = []
+    if before:
+        out.append(f"limit line without its rule: {before[0][0]}")
+    return out
+
+
+def _option_of(line: str, word: str, nft_text: str) -> tuple:
+    """The limit a generated `over-limit`, `over-connections` or `log` line applies, as in expected_options()."""
+    rate = r"limit rate (?:over )?(\d+)/(\w+) burst (\d+) packets"
+    if m := re.search(r"\badd @(\S+) \{ (ip6?) saddr ([^}]*)\}", line):
+        family = "ipv4_addr" if m[2] == "ip" else "ipv6_addr"
+        if not re.search(rf"\tset {re.escape(m[1])} \{{[^\n]*\n\t\ttype {family}; size 65535; flags dynamic", nft_text):
+            raise ValueError(f"set @{m[1]} is not declared")
+        stmt, each = m[3], True
+    elif m := re.search(r'\blimit name "(\S+)"', line):
+        d = re.search(rf"\tlimit {re.escape(m[1])} \{{[^\n]*\n\t\t([^\n]*)\n", nft_text)
+        if not d:
+            raise ValueError(f"limit {m[1]} is not declared")
+        stmt, each = "limit " + d[1], False
+    else:
+        stmt, each = line, False
+    if word == "over-connections":
+        n = re.search(r"\bct count over (\d+)", stmt)
+        if not n:
+            raise ValueError(f"unreadable connection limit: {line.strip()}")
+        return word, int(n[1]), None, None, each
+    n = re.search(rate, stmt)
+    if not n or (" over " in stmt) != (word in OVER):
+        raise ValueError(f"unreadable limit: {line.strip()}")
+    return word, int(n[1]), n[2], int(n[3]), each
+
+
+def read_options(nft_text: str, chain: str) -> list[tuple]:
+    """The chain as option_problems() wants it."""
+    seq = []
+    for line in chain_lines(nft_text, chain):
+        m = re.search(r'comment "polc:(\S+) [^" ]*:\d+(?: (over-limit|over-connections|log))?"$', line)
+        if not m or m[1] == "builtin":
+            continue
+        bare = re.sub(r'"[^"]*"', '""', line)
+        cut = min(x for x in (bare.find(w) for w in ("counter", "add @", "limit ", "ct count")) if x >= 0)
+        # quotes only hide interface and day names in `bare`; find the same place in the line itself
+        head, k = "", 0
+        for part in re.split(r'("[^"]*")', line):
+            size = 2 if part.startswith('"') else len(part)
+            if k + size > cut:
+                head += part[:cut - k]
+                break
+            head, k = head + part, k + size
+        if m[2]:
+            if m[2] in OVER and not bare.rstrip().endswith('counter drop comment ""'):
+                raise ValueError(f"limit line that does not drop: {line.strip()}")
+            if m[2] == "log" and re.search(r"\b(accept|drop|reject)\b", bare):
+                raise ValueError(f"log line with a verdict: {line.strip()}")
+            seq.append((m[1], head.strip(), _option_of(line, m[2], nft_text)))
+        else:
+            v = re.search(r"\s(accept|drop|reject)\s", bare)
+            seq.append((m[1], head.strip(), v[1] if v else "nothing"))
+    return seq
+
+
 def read_rules(nft_text: str, chain: str = "forward"):
     """Independent reader for polc's own output format (not a general nft parser)."""
     fwd = chain_lines(nft_text, chain) or nft_text.splitlines()
     default = "allow" if any("policy accept;" in l for l in fwd) else "deny"
     sets = read_sets(nft_text)
-    rules = []
+    rules, logged = [], set()
     for line in fwd:
         m = re.search(r'comment "polc:(\S+) ', line)
         if not m or m.group(1) == "builtin":
             continue
+        word = re.search(r'\d (over-limit|over-connections|log)"$', line)
+        if word:  # read_options() checks these; they never accept anything
+            if word[1] == "log":
+                logged.add(m.group(1))
+            continue
+        differs = set()  # keys written with `!=`
+
         def grab(key):
-            g = re.search(key + r" (\{[^}]*\}|\S+)", line)
+            g = re.search(key + r" (!= )?(\{[^}]*\}|\S+)", line)
             if not g:
                 return None
-            if g.group(1).startswith("@"):
-                name = g.group(1)[1:]
+            if g.group(1):
+                differs.add(key[-5:])
+            if g.group(2).startswith("@"):
+                name = g.group(2)[1:]
                 if name not in sets:
                     raise ValueError(f"rule {m.group(1)} references undeclared set @{name}")
                 fam, elems = sets[name]
                 if (fam == 6) != key.startswith("ip6"):
                     raise ValueError(f"rule {m.group(1)}: {key} uses ipv{fam} set @{name}")
                 return elems
-            return _items(g.group(1))
-        pm = re.search(r"meta l4proto ([\w-]+)", line) or re.search(r"\b(tcp|udp) dport ", line)
-        proto = pm.group(1) if pm else None
+            return _items(g.group(2))
+        pm = re.search(r"meta l4proto ([\w-]+)", line) or re.search(r"\b(tcp|udp|sctp) dport ", line)
+        proto = pm.group(1) if pm else ALL
         icmp_fam = {"icmp": 4, "ipv6-icmp": 6}.get(proto)
-        if icmp_fam:
-            proto = "icmp"
+        proto = _L4_NAME.get(proto, proto)
         fm = re.search(r"meta nfproto (ipv4|ipv6)", line)
         sa, da = grab("ip saddr"), grab("ip daddr")
         sa6, da6 = grab("ip6 saddr"), grab("ip6 daddr")
@@ -157,7 +265,7 @@ def read_rules(nft_text: str, chain: str = "forward"):
             if tp is not None:
                 ports = [(ICMP_TYPES[x], ICMP_TYPES[x]) for x in tp]  # KeyError on an unknown name: unreadable
         else:
-            dp = grab(f"{proto} dport") if proto else None
+            dp = grab(f"{proto} dport") if proto != ALL else None
         if dp is not None:
             ports = []
             for x in dp:
@@ -165,9 +273,12 @@ def read_rules(nft_text: str, chain: str = "forward"):
                 ports.append((int(lo), int(hi or lo)))
         bare = re.sub(r'"[^"]*"', '""', line)  # a log prefix "polc:R1 accept " must not count as a verdict
         verdict = "allow" if re.search(r"\saccept\s", bare) else "deny"
+        days, hours = _field(line, "meta day"), re.search(r"\bmeta hour (\d+)-(\d+) ", line)
         rules.append({
             "id": m.group(1), "verdict": verdict, "proto": proto, "fams": fams,
-            "log": bool(re.search(r"\slog\s", bare)),
+            "log": bool(re.search(r"\slog\s", bare)) or m.group(1) in logged,
+            "not": differs, "when": windows_of(days and [x.strip('"') for x in _items(days)],
+                                               hours and (int(hours[1]), int(hours[2]))),
             "iif": _names(_field(line, "iifname")), "oif": _names(_field(line, "oifname")),
             "src": None if sa is None else [ipaddress.ip_network(x) for x in sa],
             "dst": None if da is None else [ipaddress.ip_network(x) for x in da],
@@ -198,9 +309,11 @@ def _in(idx, ip) -> bool:
 
 
 def _hits(r, pkt: Packet, s, d) -> bool:
-    return pkt.proto == r["proto"] and s.version in r["fams"] \
+    return r["proto"] in (pkt.proto, ALL) and s.version in r["fams"] \
+        and (r["when"] is None or pkt.minute is not None and any(lo <= pkt.minute <= hi for lo, hi in r["when"])) \
         and (r["iif"] is None or pkt.iif in r["iif"]) and (r["oif"] is None or pkt.oif in r["oif"]) \
-        and (r["_src"] is None or _in(r["_src"], s)) and (r["_dst"] is None or _in(r["_dst"], d)) \
+        and (r["_src"] is None or _in(r["_src"], s) != ("saddr" in r["not"])) \
+        and (r["_dst"] is None or _in(r["_dst"], d) != ("daddr" in r["not"])) \
         and (r["ports"] is None or any(lo <= pkt.dport <= hi for lo, hi in r["ports"]))
 
 
@@ -225,8 +338,8 @@ def run_text_many(default, rules, packets) -> list[tuple[str, str]]:
 
     def pred(i, pkt, s, d):
         return _hits(rules[i], pkt, s, d)
-    fm = FirstMatch(len(rules), [intervals_of_nets(r["src"]) for r in rules],
-                    [intervals_of_nets(r["dst"]) for r in rules], pred)
+    fm = FirstMatch(len(rules), [None if "saddr" in r["not"] else intervals_of_nets(r["src"]) for r in rules],
+                    [None if "daddr" in r["not"] else intervals_of_nets(r["dst"]) for r in rules], pred)
     out = []
     for pkt in packets:
         i = fm.first(pkt)
@@ -269,19 +382,21 @@ def boundary_probes(policy: IRPolicy, limit: int = 8000) -> list[Packet]:
                 bag[f].update(_points(side, f))
         if r.proto == "icmp":
             continue
-        if r.dport.is_any:
+        if r.dport.is_any and r.proto in ("tcp", "udp", "sctp", ALL):
             ports.add(0)  # `port any` has no dport match: it also decides TCP/UDP port 0
         for pr in (r.dport.ranges or ()):
             ports.update(p for p in (pr.lo - 1, pr.lo, pr.hi, pr.hi + 1) if 0 <= p <= 65535)
     # ICMP probes only when the policy has ICMP rules: every supported type plus one it cannot name
     values = {"tcp": sorted(ports), "udp": sorted(ports)}
-    if any(r.proto == "icmp" for r in policy.rules):
-        values["icmp"] = sorted(set(ICMP_TYPES.values()) | {5})
-    ways = interface_pairs(policy)
+    for p in {r.proto for r in policy.rules} - {"tcp", "udp"}:
+        for q in PROTOCOLS if p == ALL else (p,):
+            values.setdefault(q, _probe_values(q, ports))
+    values = {p: values[p] for p in PROTOCOLS if p in values}  # a fixed order: the same policy, the same probes
+    ways = ways_of(policy)
     size = {f: len(ways) * sum(len(srcs[f]) * len(dsts[f]) * len(v) for v in values.values()) for f in (4, 6)}
 
     def product(f, n):
-        if len(ways) > 1:
+        if ways != [(None, None, None)]:
             dims = [(proto, sorted(srcs[f]), sorted(dsts[f]), values[proto], ways) for proto in values]
             return [Packet(s, d, p, proto, *w) for proto, *axes in dims for s, d, p, w in _spread(axes, n // len(dims))]
         it = (Packet(s, d, p, proto) for proto in values
@@ -300,12 +415,24 @@ def boundary_probes(policy: IRPolicy, limit: int = 8000) -> list[Packet]:
     return head + targeted_probes(policy, limit)
 
 
-def interface_pairs(policy: IRPolicy) -> list[tuple]:
-    """Every (in, out) pair the policy can tell apart; [(None, None)] when no rule looks at interfaces."""
-    if not policy.uses_interfaces:
-        return [(None, None)]
-    outs = [None] if policy.direction == "input" else [None, *policy.interfaces.names]
-    return list(itertools.product([None, *policy.interfaces.names], outs))
+def _probe_values(proto: str, ports) -> list[int]:
+    if proto == "icmp":
+        return sorted(set(ICMP_TYPES.values()) | {5})  # every supported type plus one no rule can name
+    return sorted(ports) if proto in ("tcp", "udp", "sctp") else [0]
+
+
+def ways_of(policy: IRPolicy) -> list[tuple]:
+    """Every (in, out, minute) the policy can tell apart; [(None, None, None)] when no rule looks at interfaces or
+    the time. Minutes are the edges of the time windows."""
+    ins = outs = times = [None]
+    if policy.uses_interfaces:
+        ins = [None] if policy.direction == "output" else [None, *policy.interfaces.names]
+        outs = [None] if policy.direction == "input" else [None, *policy.interfaces.names]
+    if policy.uses_time:
+        edges = sorted({m % (7 * DAY) for r in policy.rules if r.when for lo, hi in r.when.windows for m in (lo - 1, lo, hi, hi + 1)})
+        step = max(1, len(edges) // 40)
+        times = [None, *edges[::step]]
+    return list(itertools.product(ins, outs, times))
 
 
 def _spread(axes: list[list], n: int):
@@ -340,11 +467,13 @@ def _inside_ports(m) -> list[int]:
 def targeted_probes(policy: IRPolicy, limit: int) -> list[Packet]:
     """About `limit` probes spread over the rules: each rule's boundary points and port edges."""
     per_rule = max(16, limit // max(1, len(policy.rules)))
-    out, ways = [], interface_pairs(policy)
+    out, ways = [], ways_of(policy)
     for r in policy.rules:
-        here = ((r.iif or (None,))[-1], (r.oif or (None,))[-1])  # a way this rule covers
-        if r.proto == "icmp":
-            rports = sorted(set(ICMP_TYPES.values()) | {5})
+        # a way this rule covers
+        here = ((r.iif or (None,))[-1], (r.oif or (None,))[-1], r.when.windows[0][0] if r.when else None)
+        protos = ("tcp", "udp") if r.proto in ("tcp", "udp") else (r.proto,) if r.proto != ALL else tuple(PROTOCOLS)
+        if r.proto not in ("tcp", "udp", "sctp", ALL):
+            rports = _probe_values(r.proto, ())
         else:
             rports = sorted({p for pr in (r.dport.ranges or ()) for p in (pr.lo - 1, pr.lo, pr.hi, pr.hi + 1)
                              if 0 <= p <= 65535} or set(r.dport.universe) | {1})
@@ -352,10 +481,10 @@ def targeted_probes(policy: IRPolicy, limit: int) -> list[Packet]:
             s_pts = _points(r.src, f, 6) or (["192.0.2.1"] if f == 4 else ["2001:db8::1"])
             d_pts = _points(r.dst, f, 6) or (["198.51.100.1"] if f == 4 else ["2001:db8:1::1"])
             # inside the rule: first and last address of its first and last networks, edge ports
-            out += [Packet(s, d, p, r.proto, *here) for s, d in zip(_inside(r.src, f, "192.0.2.1", "2001:db8::1"),
+            out += [Packet(s, d, p, "tcp" if r.proto == ALL else r.proto, *here) for s, d in zip(_inside(r.src, f, "192.0.2.1", "2001:db8::1"),
                                                              _inside(r.dst, f, "198.51.100.1", "2001:db8:1::1"))
                     for p in _inside_ports(r.dport)]
-            combos = list(itertools.product(("icmp",) if r.proto == "icmp" else ("tcp", "udp"),
+            combos = list(itertools.product(protos,
                                             s_pts, d_pts, rports[:6]))
             step = max(1, len(combos) // (per_rule // len(r.families) or 1))
             out += [Packet(s, d, p, proto, *(here if k % 2 else ways[k // 2 % len(ways)]))
@@ -369,10 +498,12 @@ def _fixed_lines(policy: IRPolicy) -> list[str]:
     from nftgen, so that a change there cannot pass unnoticed."""
     verdict = "accept" if policy.default_action == "allow" else "drop"
     out = [f"type filter hook {policy.direction} priority filter; policy {verdict};"]
-    if policy.direction == "input":
-        out += ['iif "lo" counter accept comment "polc:builtin loopback"',
+    if policy.direction in ("input", "output"):
+        out += [f'{"iif" if policy.direction == "input" else "oif"} "lo" counter accept comment "polc:builtin loopback"',
                 "meta l4proto ipv6-icmp icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, "
                 'nd-neighbor-advert } counter accept comment "polc:builtin ipv6-discovery"']
+    if policy.antispoof:
+        out.append('fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"')
     return out
 
 
@@ -385,9 +516,17 @@ def selfcheck(policy: IRPolicy, nft_text: str):
     bad = []
     want_fixed = _fixed_lines(policy)
     got_fixed = [ln.strip() for ln in chain_lines(nft_text, policy.direction)
-                 if re.search(r'comment "polc:builtin (loopback|ipv6-discovery)"|\btype filter hook\b', ln)]
+                 if re.search(r'comment "polc:builtin (loopback|ipv6-discovery|antispoof)"|\btype filter hook\b', ln)]
     if got_fixed != want_fixed:
         bad.append((None, want_fixed, got_fixed))
+    mss = [ln.strip() for ln in chain_lines(nft_text, "mss") if ln.strip()]
+    if mss != (["type filter hook forward priority mangle; policy accept;",
+                'tcp flags syn tcp option maxseg size set rt mtu comment "polc:builtin clamp-mss"'] if policy.clamp_mss else []):
+        bad.append((None, f"clamp_mss {policy.clamp_mss}", mss))
+    try:
+        bad += [(None, "options", x) for x in option_problems(policy, read_options(nft_text, policy.direction))]
+    except ValueError as e:
+        return [(None, "unreadable", str(e))]
     ids = [r.rule_id for r in policy.rules]
     seen = [r["id"] for r in rules]
     seen = [x for i, x in enumerate(seen) if i == 0 or seen[i - 1] != x]  # one rule per family

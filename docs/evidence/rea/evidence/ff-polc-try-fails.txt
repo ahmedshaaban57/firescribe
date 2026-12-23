@@ -1,0 +1,16 @@
+evidence_id: ev_ad21573c8d2c64fa528ef1260ea7cf60a327b21fcf3383d075a33cbbbef67a4f
+command: /bin/sh -c sed s/hook.forward/hook.nowhere/ out/pos.sh > out/bad.sh; unshare -n sh out/bad.sh try 2; echo try_exit=$?
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+/dev/stdin:23:15-26: Error: syntax error, unexpected string, expecting hook
+		type filter hook.nowhere priority filter; policy drop;
+		            ^^^^^^^^^^^^
+polc: the rules are not valid here; nothing was changed
+try_exit=1
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

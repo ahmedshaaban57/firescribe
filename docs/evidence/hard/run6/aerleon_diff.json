@@ -1,0 +1,9 @@
+{
+ "policies": 8,
+ "compared": 8,
+ "packets_each": 160,
+ "polc_mismatch_policies": 0,
+ "aerleon_mismatch_policies": 0,
+ "not_compared": [],
+ "differences": []
+}

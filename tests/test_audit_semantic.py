@@ -153,3 +153,12 @@ def test_audit_predictions_match_real_forward_hook_traffic(tmp_path):
     # at least one flow polc allows is dropped by the other table, and the kernel agrees
     flipped = [x for x in rows if x["polc"][0] == "allow" and x["observed"][0] == "deny"]
     assert flipped and all(x["agree"] for x in rows)
+
+
+@pytest.mark.skipif(not _netns_ok(), reason="UNVERIFIED: needs unshare -n and nft")
+def test_audit_sees_other_protocols_and_timed_rules():
+    """A drop of ESP and of a port that is only open at night, in somebody else's table."""
+    script = ("nft 'table ip other { chain f { type filter hook forward priority 10; ip protocol esp drop; tcp dport 873 drop; }; }'; "
+              "python3 -m polc audit examples/store_hours.pol 2>/dev/null")
+    out = subprocess.run(["unshare", "-n", "sh", "-c", script], capture_output=True, text=True, cwd=ROOT).stdout
+    assert "esp 203.0.113.9 -> 10.50.1.10" in out and "polc BACKUP allows" in out

@@ -1,0 +1,17 @@
+evidence_id: ev_51d2d33954fa4c59a484310994af25b52ccdf21ac40cf6b42c0dd3c5bf331eb4
+command: /bin/sh -c sh tools/rea/firewallfabrik.sh out/gw.fw
+exit: {'code': 0, 'signal': 0, 'reason': 'exited'}
+--- terminal output ---
+before: table ip docker_like;
+try exit 0
+after try: table ip fwf_filter;
+nobody confirmed: table ip docker_like;
+start exit 0
+after start: table ip fwf_filter;
+--- filesystem effects ---
+--- residual unknowns ---
+[process] Process trees are sampled and may omit short-lived descendants.
+[process] The executable digest is a prelaunch file sample; operating-system image binding is not atomically observed.
+[environment] Inherited host environment variables are not recorded.
+[network] Network activity is not observed by this capture.
+[filesystem] No filesystem observation paths were selected; filesystem effects remain unknown.

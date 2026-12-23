@@ -1,7 +1,8 @@
-"""Exact shadowing / overlap analysis over (src, dst, dport, proto, family, in, out) match spaces.
+"""Exact shadowing / overlap analysis over (src, dst, dport, proto, family, in, out, time) match spaces.
 
-Each rule's match space is a union of 7-D integer boxes (one IP family per box; `in` and `out` are the
-interfaces, numbered by ir.Interfaces, and cover everything in a policy without zones). A rule is fully
+Each rule's match space is a union of 8-D integer boxes (one IP family per box; `in` and `out` are the
+interfaces, numbered by ir.Interfaces, and cover everything in a policy without zones; time is the minute of
+the week and covers the whole week for a rule without `during`). A rule is fully
 shadowed when the union of all earlier rules covers it; it partially overlaps
 when an earlier rule intersects it but some region remains. The remainder is
 computed exactly by box subtraction, so the reported "still effective for"
@@ -13,19 +14,20 @@ import ipaddress
 from itertools import product
 
 from .diagnostics import DiagnosticSink
-from .ir import FAMILY_MAX, ICMP_TYPE_NAME, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy, IRRule
+from .ir import ALL, FAMILY_MAX, ICMP_TYPE_NAME, PORT_PROTOCOLS, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy, IRRule
 
-# src, dst, dport, proto, family (4 or 6), in, out. Address intervals are within that family's space.
+# src, dst, dport, proto, family (4 or 6), in, out, time. Address intervals are within that family's space.
 Box = tuple[tuple[int, int], ...]
 
 
 def boxes(rule: IRRule, ifaces: Interfaces) -> list[Box]:
-    pn = PROTOCOLS[rule.proto]
     out = []
     for fam in rule.families:
-        out += [tuple(b) for b in product(rule.src.intervals(fam), rule.dst.intervals(fam),
-                                          rule.dport.intervals(), [(pn, pn)], [(fam, fam)],
-                                          ifaces.intervals(rule.iif), ifaces.intervals(rule.oif))]
+        for proto in rule.protos:
+            pn, ports = PROTOCOLS[proto], [UNIVERSE_OF[proto]] if rule.dport.is_any else rule.dport.intervals()
+            out += [tuple(b) for b in product(rule.src.intervals(fam), rule.dst.intervals(fam),
+                                              ports, [(pn, pn)], [(fam, fam)], ifaces.intervals(rule.iif),
+                                              ifaces.intervals(rule.oif), ifaces.times(rule.when))]
     return out
 
 
@@ -69,12 +71,30 @@ def _cidrs(lo: int, hi: int, fam: int = 4) -> str:
     return ", ".join(nets)
 
 
+def _merge_protocols(region: list[Box]) -> list[tuple[Box, bool]]:
+    """(box, does it stand for every protocol). Eleven boxes that differ only in the protocol, each with all of
+    its ports, are shown as one."""
+    names = {v: k for k, v in PROTOCOLS.items()}
+    groups: dict = {}
+    for b in region:
+        whole = b[2] == UNIVERSE_OF[names[b[3][0]]]
+        groups.setdefault((b[0], b[1], *b[4:]) if whole else b, []).append(b)
+    out = []
+    for bs in groups.values():
+        out += [(bs[0], True)] if len({b[3] for b in bs}) == len(PROTOCOLS) else [(b, False) for b in bs]
+    return out
+
+
 def describe(region: list[Box], ifaces: Interfaces, limit: int = 3) -> str:
     parts = []
     names = {v: k for k, v in PROTOCOLS.items()}
-    for (s, d, p, pr, fm, i, o) in region[:limit]:
-        proto = "/".join(names[x] for x in sorted(names) if pr[0] <= x <= pr[1])
-        if proto == "icmp":
+    merged = _merge_protocols(region)
+    for (s, d, p, pr, fm, i, o, w), every in merged[:limit]:
+        proto = "any protocol" if every else names[pr[0]]
+        kw = ports = ""
+        if every or p == (0, 0) and proto not in PORT_PROTOCOLS + ("icmp",):
+            pass
+        elif proto == "icmp":
             kw = "type"
             ports = "any" if p == (0, 255) else ", ".join(
                 ICMP_TYPE_NAME.get(t, str(t)) for t in range(p[0], min(p[1], p[0] + 3) + 1)) + \
@@ -85,9 +105,17 @@ def describe(region: list[Box], ifaces: Interfaces, limit: int = 3) -> str:
         fam = fm[0]
         tag = "" if fam == 4 else "ipv6 "
         where = "".join(f" {k} {ifaces.label(iv)}" for k, iv in (("in", i), ("out", o)) if ifaces.label(iv))
-        parts.append(f"{tag}{proto} src {_cidrs(*s, fam)} -> dst {_cidrs(*d, fam)} {kw} {ports}{where}")
-    more = f" (+{len(region) - limit} more region(s))" if len(region) > limit else ""
+        where += f" {ifaces.time_label(w)}" if ifaces.time_label(w) else ""
+        parts.append(f"{tag}{proto} src {_cidrs(*s, fam)} -> dst {_cidrs(*d, fam)}" + (f" {kw} {ports}" if kw else "") + where)
+    more = f" (+{len(merged) - limit} more region(s))" if len(merged) > limit else ""
     return "; ".join(parts) + more
+
+
+def service_label(rule: IRRule) -> str:
+    """" port https", " type echo-request", or " esp" for a protocol that has neither."""
+    if rule.proto in PORT_PROTOCOLS or rule.proto == "icmp":
+        return f" {'type' if rule.proto == 'icmp' else 'port'} {rule.dport.label}"
+    return " every protocol" if rule.proto == ALL else f" {rule.proto}"
 
 
 def _hull(bs: list[Box]):
@@ -128,14 +156,14 @@ def analyze(policy: IRPolicy, sink: DiagnosticSink) -> dict[str, dict]:
         status = "effective"
         if not remaining:
             opposite = [e for e in overlapping if e.action != rule.action]
-            notes = [(e.loc, f"{e.rule_id} ({e.action} from {e.src.label} to {e.dst.label} "
-                             f"{'type' if e.proto == 'icmp' else 'port'} {e.dport.label}) matches first")
+            notes = [(e.loc, f"{e.rule_id} ({e.verb} from {e.src.label} to {e.dst.label}"
+                             f"{service_label(e)}) matches first")
                      for e in overlapping]
             if opposite:
                 status = "shadowed-conflict"
                 sink.warning(
                     "W102",
-                    f"rule {rule.rule_id} ({rule.action}) can never match: earlier rule(s) "
+                    f"rule {rule.rule_id} ({rule.verb}) can never match: earlier rule(s) "
                     f"{', '.join(e.rule_id for e in overlapping)} cover all of its traffic, "
                     f"including {', '.join(e.rule_id for e in opposite)} with the opposite action",
                     rule.loc, notes=notes, rule_id=rule.rule_id,
@@ -154,7 +182,7 @@ def analyze(policy: IRPolicy, sink: DiagnosticSink) -> dict[str, dict]:
         elif overlapping:
             status = "partial-overlap"
             taken = subtract_all(mine, remaining) if len(remaining) < 50 else []
-            notes = [(e.loc, f"{e.rule_id} ({e.action}) matches first where they overlap") for e in overlapping]
+            notes = [(e.loc, f"{e.rule_id} ({e.verb}) matches first where they overlap") for e in overlapping]
             sink.note(
                 "N201",
                 f"rule {rule.rule_id} partially overlaps earlier rule(s) "

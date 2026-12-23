@@ -66,7 +66,9 @@ if str(ROOT) not in sys.path:
 # --------------------------------------------------------------------------------------------
 # Independent knowledge (IANA numbers), deliberately not imported from polc
 # --------------------------------------------------------------------------------------------
-L4PROTO = {"tcp": 6, "udp": 17, "icmp": 1, "ipv6-icmp": 58, "icmpv6": 58, "sctp": 132, "gre": 47}
+L4PROTO = {"tcp": 6, "udp": 17, "icmp": 1, "ipv6-icmp": 58, "icmpv6": 58, "sctp": 132, "gre": 47, "esp": 50, "ah": 51,
+           "igmp": 2, "ospf": 89, "vrrp": 112}
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 ICMP4_TYPE = {"echo-reply": 0, "destination-unreachable": 3, "source-quench": 4, "redirect": 5,
               "echo-request": 8, "router-advertisement": 9, "router-solicitation": 10,
               "time-exceeded": 11, "parameter-problem": 12, "timestamp-request": 13,
@@ -77,7 +79,8 @@ ICMP6_TYPE = {"destination-unreachable": 1, "packet-too-big": 2, "time-exceeded"
               "nd-neighbor-advert": 136}
 CT_STATES = ("new", "established", "related", "invalid", "untracked")
 CT = {name: i for i, name in enumerate(CT_STATES)}
-VERDICTS = ("accept", "drop")
+VERDICTS = ("accept", "drop", "reject")
+ACTION = {"accept": "allow", "drop": "deny", "reject": "deny"}
 DEFAULT = "default"
 
 
@@ -94,6 +97,7 @@ class NftRule:
     matches: list                # list of (field, values)
     verdict: str | None          # accept / drop / None (no verdict: evaluation continues)
     vmap: dict | None = None     # ct state -> verdict (ct state vmap rule)
+    over: bool = False           # drops only what is above a limit: whether it applies depends on earlier traffic
     nat: tuple | None = None     # (dnat / snat / masquerade, new address or None, new port or None)
     text: str = ""
 
@@ -140,6 +144,9 @@ def parse_nft(text: str, chain_name: str = "forward") -> NftChain:
                 body.append(lines[i])
                 i += 1
             joined = " ".join(body)
+            if "flags dynamic" in joined:  # the counters behind `each`: no addresses to match
+                i += 1
+                continue
             t = re.search(r"type (ipv4_addr|ipv6_addr)", joined)
             e = re.search(r"elements = \{([^}]*)\}", joined)
             if not t or not e:
@@ -163,14 +170,26 @@ def parse_nft(text: str, chain_name: str = "forward") -> NftChain:
             policy = m.group(1)
             continue
         rules.append(_parse_rule(ln))
+    _check_limits(rules)
     if policy is None:
         raise NftParseError(f"chain {chain_name}: no `policy accept|drop`")
     return NftChain(policy, rules, sets)
 
 
+def _check_limits(rules: list[NftRule]) -> None:
+    """A line that drops above a limit must sit directly in front of its own rule's accept line, with the same
+    match. Then everything it can drop is traffic that rule decides, so leaving it out of the model changes no
+    answer to "which rule decides this packet"."""
+    for k, r in enumerate(rules):
+        if r.over:
+            after = next((x for x in rules[k + 1:] if not x.over and x.verdict is not None), None)
+            if after is None or (after.rule_id, after.matches, after.verdict) != (r.rule_id, r.matches, "accept"):
+                raise NftParseError(f"limit line that is not tied to its accept line: {r.text}")
+
+
 def _parse_rule(line: str) -> NftRule:
     toks = _TOKEN.findall(line)
-    matches, verdict, vmap, rid, nat = [], None, None, None, None
+    matches, verdict, vmap, rid, nat, over = [], None, None, None, None, False
     i = 0
 
     def need(n):
@@ -194,6 +213,22 @@ def _parse_rule(line: str) -> NftRule:
         elif t in VERDICTS:
             verdict = t
             i += 1
+            if t == "reject":
+                if toks[i:i + 3] not in (["with", "tcp", "reset"], ["with", "icmpx", "port-unreachable"]):
+                    raise NftParseError(f"unsupported reject: {line}")
+                i += 3
+        elif t == "limit":
+            need(2)
+            if toks[i + 1] != "name":
+                raise NftParseError(f"unsupported limit: {line}")
+            over = toks[i + 2] != '"LOG"'
+            i += 3
+        elif t == "add":
+            need(2)
+            if not re.match(r"^\{ ip6? saddr (limit rate|ct count) over ", toks[i + 2]):
+                raise NftParseError(f"unsupported set statement: {line}")
+            over = True
+            i += 3
         elif t == "meta":
             need(2)
             key, val = toks[i + 1], toks[i + 2]
@@ -208,6 +243,13 @@ def _parse_rule(line: str) -> NftRule:
                 for v in _elements(val):
                     vals.append(int(v) if v.isdigit() else L4PROTO[v])
                 matches.append(("proto", vals))
+            elif key == "day":
+                matches.append(("day", [WEEKDAYS.index(v.strip('"')) for v in _elements(val)]))
+            elif key == "hour":
+                lo, _, hi = val.partition("-")
+                if int(lo) % 60 or int(hi) % 60 != 59:
+                    raise NftParseError(f"hours that do not start and end on a minute: {line}")
+                matches.append(("hour", (int(lo) // 60, int(hi) // 60)))
             else:
                 raise NftParseError(f"meta {key} not supported: {line}")
             i += 3
@@ -230,10 +272,15 @@ def _parse_rule(line: str) -> NftRule:
                 raise NftParseError(f"{t} {toks[i + 1]} to an address of the other family: {line}")
             nat = (t, addr, int(m[2] or m[4]) if m[2] or m[4] else None)
             i += 4
-        elif t == "iif":
+        elif t == "fib":
+            if toks[i:i + 6] != ["fib", "saddr", ".", "iif", "oif", "missing"]:
+                raise NftParseError(f"unsupported fib: {line}")
+            matches.append(("spoofed", None))
+            i += 6
+        elif t in ("iif", "oif"):
             need(1)
             if toks[i + 1] != '"lo"':
-                raise NftParseError(f"iif {toks[i + 1]} not supported: {line}")
+                raise NftParseError(f"{t} {toks[i + 1]} not supported: {line}")
             matches.append(("lo", None))
             i += 2
         elif t in ("ip", "ip6"):
@@ -243,9 +290,15 @@ def _parse_rule(line: str) -> NftRule:
             if key not in ("saddr", "daddr"):
                 raise NftParseError(f"{t} {key} not supported: {line}")
             matches.append(("fam", [fam]))  # nft adds this dependency implicitly
-            matches.append((("s" if key == "saddr" else "d") + str(fam), toks[i + 2]))
+            fld = ("s" if key == "saddr" else "d") + str(fam)
+            if toks[i + 2] == "!=":
+                need(3)
+                matches.append(("not", (fld, toks[i + 3])))
+                i += 1
+            else:
+                matches.append((fld, toks[i + 2]))
             i += 3
-        elif t in ("tcp", "udp"):
+        elif t in ("tcp", "udp", "sctp"):
             need(2)
             if toks[i + 1] != "dport":
                 raise NftParseError(f"{t} {toks[i + 1]} not supported: {line}")
@@ -270,6 +323,11 @@ def _parse_rule(line: str) -> NftRule:
             i += 3
         elif t == "ct":
             need(2)
+            if toks[i + 1:i + 3] == ["count", "over"]:
+                need(3)
+                over = True
+                i += 4
+                continue
             if toks[i + 1] != "state":
                 raise NftParseError(f"ct {toks[i + 1]} not supported: {line}")
             if toks[i + 2] == "vmap":
@@ -290,7 +348,9 @@ def _parse_rule(line: str) -> NftRule:
         raise NftParseError(f"rule without polc comment: {line}")
     if vmap is not None and verdict is not None:
         raise NftParseError(f"vmap rule with a verdict: {line}")
-    return NftRule(rid, matches, verdict, vmap, nat, line)
+    if over and verdict != "drop":
+        raise NftParseError(f"limit line that does not drop: {line}")
+    return NftRule(rid, matches, verdict, vmap, over, nat, line)
 
 
 # --------------------------------------------------------------------------------------------
@@ -306,6 +366,7 @@ class Model:
         self.names = {} if names is None else names  # interface name -> number; other numbers: any other name
         self.iif, self.oif = z3.Int("iifname"), z3.Int("oifname")
         self.lo = z3.Bool("iif_lo")
+        self.spoofed = z3.Bool("source_belongs_elsewhere")  # what `antispoof` drops; policies describe the rest
         self.fam = z3.Int("nfproto")
         self.s4, self.d4 = z3.BitVec("saddr4", 32), z3.BitVec("daddr4", 32)
         self.s6, self.d6 = z3.BitVec("saddr6", 128), z3.BitVec("daddr6", 128)
@@ -313,17 +374,22 @@ class Model:
         self.dport = z3.BitVec("dport", 16)
         self.itype = z3.BitVec("icmp_type", 8)
         self.ct = z3.Int("ct_state")
-        self.wellformed = z3.And(z3.Or(self.fam == 4, self.fam == 6), self.ct >= 0, self.ct < len(CT_STATES))
+        self.minute = z3.Int("minute_of_week")   # UTC, Monday 00:00 = 0
+        self.wellformed = z3.And(z3.Or(self.fam == 4, self.fam == 6), self.ct >= 0, self.ct < len(CT_STATES),
+                                 self.minute >= 0, self.minute < 7 * 1440, z3.Not(self.spoofed))
         self.discovery = z3.And(self.fam == 6, self.proto == 58, z3.UGE(self.itype, 133), z3.ULE(self.itype, 136))
         self.base = self.wellformed
         if local:
             self.wellformed = z3.And(self.wellformed, z3.Not(self.lo),
                                      z3.Not(z3.And(self.proto == 58, z3.UGE(self.itype, 133), z3.ULE(self.itype, 136))))
         self.conds = [self._cond(r) for r in chain.rules]
+        self.protos = sorted({v for r in chain.rules for f, val in r.matches if f == "proto" for v in val} | {200})
         # term[k]: rule k ends evaluation here (it has a verdict and matches)
         self.terms = []
         for r, c in zip(chain.rules, self.conds):
-            if r.vmap is not None:
+            if r.over:
+                self.terms.append(z3.BoolVal(False))  # see _check_limits
+            elif r.vmap is not None:
                 self.terms.append(z3.And(c, z3.Or([self.ct == CT[s] for s in r.vmap])))
             elif r.verdict is not None or r.nat is not None:
                 self.terms.append(c)
@@ -336,7 +402,7 @@ class Model:
         self.ids = []          # policy rule IDs in chain order (one entry per ID)
         self.lines_of: dict[str, list[int]] = {}
         for k, r in enumerate(chain.rules):
-            if r.rule_id.startswith("builtin:"):
+            if r.rule_id.startswith("builtin:") or r.over or (r.verdict is None and r.nat is None):
                 continue
             if r.rule_id not in self.lines_of:
                 self.ids.append(r.rule_id)
@@ -386,6 +452,8 @@ class Model:
         for fld, val in r.matches:
             if fld == "lo":
                 cs.append(self.lo)
+            elif fld == "spoofed":
+                cs.append(self.spoofed)
             elif fld in ("iif", "oif"):
                 cs.append(self._if_in(self.iif if fld == "iif" else self.oif, val))
             elif fld == "fam":
@@ -398,6 +466,14 @@ class Model:
                 cs.append(z3.Or([self.ct == v for v in val]))
             elif fld == "dport":
                 cs.append(self._ports_in(val))
+            elif fld == "day":
+                cs.append(z3.Or([self.minute / 1440 == v for v in val]))
+            elif fld == "hour":
+                cs.append(z3.And(self.minute % 1440 >= val[0], self.minute % 1440 <= val[1]))
+            elif fld == "not":
+                fld, val = val
+                var = {"s4": self.s4, "d4": self.d4, "s6": self.s6, "d6": self.d6}[fld]
+                cs.append(z3.Not(self._addr_in(var, int(fld[1]), val)))
             elif fld in ("s4", "d4", "s6", "d6"):
                 var = {"s4": self.s4, "d4": self.d4, "s6": self.s6, "d6": self.d6}[fld]
                 cs.append(self._addr_in(var, int(fld[1]), val))
@@ -418,7 +494,7 @@ class Model:
         return z3.Or([self.first[k] for k in self.lines_of[rid]])
 
     def action_of(self, rid: str) -> str:
-        return {"accept": "allow", "drop": "deny"}[self.chain.rules[self.lines_of[rid][0]].verdict]
+        return ACTION[self.chain.rules[self.lines_of[rid][0]].verdict]
 
     def packet_of(self, m) -> dict:
         """A z3 model as a concrete packet (all fields)."""
@@ -430,13 +506,13 @@ class Model:
         dst = ipaddress.ip_address(val(self.d4)) if fam == 4 else ipaddress.IPv6Address(val(self.d6))
         back = {v: k for k, v in self.names.items()}
         return {"iif": back.get(val(self.iif)), "oif": back.get(val(self.oif)), "fam": fam, "src": str(src), "dst": str(dst), "proto": val(self.proto),
-                "dport": val(self.dport), "itype": val(self.itype), "ct": CT_STATES[val(self.ct)]}
+                "dport": val(self.dport), "itype": val(self.itype), "ct": CT_STATES[val(self.ct)], "minute": val(self.minute)}
 
     def fix(self, p: dict):
         """Constraints that pin the symbolic packet to a concrete one."""
         cs = [self.fam == p["fam"], self.proto == p["proto"], self.dport == p["dport"],
               self.itype == p["itype"], self.ct == CT[p["ct"]],
-              self.iif == self.names.get(p.get("iif"), 0), self.oif == self.names.get(p.get("oif"), 0)]
+              self.minute == p.get("minute", 0), self.iif == self.names.get(p.get("iif"), 0), self.oif == self.names.get(p.get("oif"), 0)]
         if p["fam"] == 4:
             cs += [self.s4 == int(ipaddress.IPv4Address(p["src"])), self.d4 == int(ipaddress.IPv4Address(p["dst"]))]
         else:
@@ -457,8 +533,8 @@ class Model:
                     v = r.vmap[p["ct"]]
                 else:
                     v = r.verdict
-                return r.rule_id, {"accept": "allow", "drop": "deny"}[v]
-        return DEFAULT, {"accept": "allow", "drop": "deny"}[self.chain.policy]
+                return r.rule_id, ACTION[v]
+        return DEFAULT, ACTION[self.chain.policy]
 
 
 # --------------------------------------------------------------------------------------------
@@ -514,7 +590,8 @@ def to_polc_packet(p: dict):
     """Translate a full packet to polc's Packet (polc models only TCP/UDP and the family's ICMP;
     it stores ICMP types as ICMPv4 numbers for both families)."""
     from polc.evaluator import Packet
-    proto = {6: "tcp", 17: "udp"}.get(p["proto"])
+    names = {n: x for x, n in PROTO_OF.items()}
+    proto = names.get(p["proto"])
     dport = p["dport"]
     if (p["fam"], p["proto"]) in ((4, 1), (6, 58)):
         proto = "icmp"
@@ -523,7 +600,7 @@ def to_polc_packet(p: dict):
         else:
             name = ICMP6_TO_NAME.get(p["itype"])
             dport = ICMP4_TYPE[name] if name in ICMP4_TYPE else 254  # 254: no named ICMPv4 type
-    return Packet(p["src"], p["dst"], dport, proto or f"proto{p['proto']}", p.get("iif"), p.get("oif"))
+    return Packet(p["src"], p["dst"], dport, proto or f"proto{p['proto']}", p.get("iif"), p.get("oif"), p.get("minute", 0))
 
 
 def ir_decision(model: Model, policy, index: dict):
@@ -537,9 +614,16 @@ def ir_decision(model: Model, policy, index: dict):
             cs = [model.fam == fam] + [model._if_in(v, ifs) for v, ifs in ((model.iif, r.iif), (model.oif, r.oif))
                                        if ifs is not None]
             for m, var in ((r.src, model.s4 if fam == 4 else model.s6), (r.dst, model.d4 if fam == 4 else model.d6)):
+                but = m.excluded is not None  # `not X`: from the networks of X, not from polc's own complement
                 if m.nets is not None:
-                    cs.append(model._addr_in(var, fam, "{" + ", ".join(str(n) for n in m.nets if n.version == fam) + "}"))
-            if r.proto == "icmp":
+                    inside = model._addr_in(var, fam, "{" + ", ".join(str(n) for n in (m.excluded if but else m.nets)
+                                                                      if n.version == fam) + "}")
+                    cs.append(z3.Not(inside) if but else inside)
+            if r.when is not None:
+                cs.append(z3.Or([z3.And(model.minute >= lo, model.minute <= hi) for lo, hi in r.when.windows]))
+            if r.proto == "all":
+                pass
+            elif r.proto == "icmp":
                 cs.append(model.proto == (1 if fam == 4 else 58))
                 if r.dport.ranges is not None:
                     types = [t for pr in r.dport.ranges for t in range(pr.lo, pr.hi + 1)]
@@ -626,7 +710,7 @@ def check_input_builtins(model: Model, rep) -> None:
         rep.check(s.check() == z3.unsat, f"input: some {what} packet is not accepted by a builtin rule")
 
 
-PROTO_OF = {"tcp": 6, "udp": 17}
+PROTO_OF = {p: L4PROTO[p] for p in ("tcp", "udp", "sctp", "esp", "ah", "gre", "igmp", "ospf", "vrrp")}
 
 
 def nft_decision(model: Model, index: dict):
@@ -650,9 +734,13 @@ def _polc_status_from_diagnostics(sink) -> dict:
 def boundary_packets(model: Model, rng: random.Random, n_random: int) -> list[dict]:
     """Packets at the edges of every address/port the nft text mentions, plus random ones."""
     addrs = {4: {0, 2**32 - 1}, 6: {0, 2**128 - 1}}
-    ports = {0, 1, 65535}
+    ports, hours = {0, 1, 65535}, {0, 1439}
     for r in model.chain.rules:
         for fld, val in r.matches:
+            if fld == "not":
+                fld, val = val
+            if fld == "hour":
+                hours |= {(m + d) % 1440 for m in val for d in (-1, 0, 1)}
             if fld in ("s4", "d4", "s6", "d6"):
                 fam = int(fld[1])
                 elems = model.chain.sets[val[1:]][1] if val.startswith("@") else _elements(val)
@@ -674,7 +762,8 @@ def boundary_packets(model: Model, rng: random.Random, n_random: int) -> list[di
         out.append({"fam": fam,
                     "src": str(ipaddress.ip_address(rng.choice(pool)) if fam == 4 else ipaddress.IPv6Address(rng.choice(pool))),
                     "dst": str(ipaddress.ip_address(rng.choice(pool)) if fam == 4 else ipaddress.IPv6Address(rng.choice(pool))),
-                    "proto": rng.choice((6, 6, 17, 17, 1, 58, 132)),
+                    "proto": rng.choice((6, 6, 17, 17, 1, 58, 132, *model.protos)),
+                    "minute": rng.randrange(7) * 1440 + rng.choice(sorted(hours)) if len(hours) > 2 else 0,
                     "dport": rng.choice(sorted(ports)) if rng.random() < 0.8 else rng.randint(0, 65535),
                     "itype": rng.choice(itypes), "ct": "new",
                     **({k: rng.choice([None, *model.names]) for k in ("iif", "oif")} if model.names else {})})
@@ -711,7 +800,7 @@ def crosscheck_text(text: str, file: str = "<policy>", today=None, samples: int 
     if not res.ok:
         raise ValueError(f"polc did not compile {file}:\n{res.sink.render()}")
     pol = res.policy
-    local = pol.direction == "input"
+    local = pol.direction in ("input", "output")
     model = Model(parse_nft(nft_text if nft_text is not None else res.nft, pol.direction), local)
     rep = Report(pol.name)
     if local:

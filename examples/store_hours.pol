@@ -1,0 +1,30 @@
+# A store gateway with opening hours, limits, exceptions and polite refusals.
+policy    store_hours
+direction forward
+default   deny
+stateful  yes
+timezone  utc+2          # hours below are the store's own clock
+antispoof yes            # drop packets whose sender address belongs on another side
+clamp_mss yes            # for links with a smaller packet size, such as PPPoE
+log_limit 10             # at most 10 log lines a second
+
+net tills    = 10.20.0.0/24
+net managers = 10.20.1.10-10.20.1.19
+net staff    = tills, managers
+net payment  = 10.50.1.10
+net vpn_peer = 203.0.113.9
+net inside   = 10.0.0.0/8
+
+port web = 80, 443
+port ssh = 22
+
+time open    = sun-thu 09:00-23:00, fri-sat 13:00-01:00
+time backups = daily 02:00-04:00
+
+rule PAY    allow  tcp from tills    to payment    port 443 connections 20 each
+rule STAFF  allow  tcp from staff    to not inside port web during open
+rule ADMIN  allow  tcp from managers to payment    port ssh limit 6/minute burst 3 each log
+rule BACKUP allow  tcp from payment  to managers   port 873 during backups
+rule VPN    allow  esp from vpn_peer to payment
+rule NOWEB  reject tcp from staff    to any        port web
+rule REST   deny   all from staff    to any        log

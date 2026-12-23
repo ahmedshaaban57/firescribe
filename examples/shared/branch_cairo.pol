@@ -1,0 +1,10 @@
+policy    branch_cairo
+direction forward
+default   deny
+stateful  yes
+include   names.pol
+
+net staff = 10.21.0.0/24
+
+rule BAD  deny  all from staff to blocked
+rule WORK allow tcp from staff to head_office port web

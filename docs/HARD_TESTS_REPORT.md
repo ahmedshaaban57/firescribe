@@ -101,6 +101,24 @@ IP versions. Not tried: real network cards, hairpin NAT, and
 a comparison with Aerleon on interface rules.
 Raw JSON: docs/evidence/hard/run5/.
 
+## Run 6: rule options, 2026-12-23
+
+New in the generator (`enriched_policy`): `reject`, `limit`, `connections`, `during`, `not`, the added protocols and
+`direction output`. z3 reads all of them from the generated text.
+
+| Judge | Size | Result |
+|---|---|---|
+| z3, policies with the new options | 600 policies, 529 compiled | 71,843 / 71,843 agree, 529 / 529 proved equal |
+| Kernel 6.18, real traffic per option (tools/refenv_options.py) | 22 checks | 22 / 22 (IPv4 only) |
+
+z3 proves which connections reach a limited rule. It does not count: that the limit itself holds is what the kernel checks show.
+
+The older judges were repeated at a smaller size on the new code: z3 175,213 / 175,213 over 600 policies with 545 / 545
+compiled ones proved equal; kernel 143 / 143 forward, 127 / 127 input and 548 / 548 zone packets; Aerleon 0 differences over
+8 policies; fuzzing 1514 / 1514; kill `polc apply` 6 / 6 restored. Normal suite: 414 passed, 5 skipped. The new options
+were not run over IPv6 on a real kernel.
+Raw JSON: docs/evidence/hard/run6/.
+
 ### Found later by CI (GitHub runner, kernel 7.0 with IPv6)
 The first CI run failed two normal kernel tests on GitHub's runner: one IPv6 TCP connection that the
 firewall's allow rule had counted (so the rule let it through) got no reply within 0.5 s. Cause: the

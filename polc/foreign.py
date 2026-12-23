@@ -26,10 +26,10 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass
 
-from .ir import FAMILY_MAX, ICMP_TYPES, OTHER_IF
+from .ir import ALL, FAMILY_MAX, ICMP_TYPES, OTHER_IF, PORT_PROTOCOLS, PROTOCOLS, UNIVERSE_OF
 
 L4 = {"tcp": "tcp", "udp": "udp", "icmp": "icmp", "ipv6-icmp": "icmp", "icmpv6": "icmp",
-      6: "tcp", 17: "udp", 1: "icmp", 58: "icmp"}
+      58: "icmp", **{p: p for p in PROTOCOLS}, **{n: p for p, n in PROTOCOLS.items()}}
 NOOP = {"counter", "log", "comment"}
 TERMINAL = {"accept", "drop", "reject"}
 
@@ -201,8 +201,8 @@ def _match(m, pkt, s, d, sets) -> bool:
             if (proto == "ip") != (s.version == 4):
                 return False
             hit = any(L4.get(x) == pkt.proto for x in _vals(right, named))
-        elif proto in ("tcp", "udp", "th") and field == "dport":
-            if pkt.proto not in ((proto,) if proto != "th" else ("tcp", "udp")):
+        elif proto in (*PORT_PROTOCOLS, "th") and field == "dport":
+            if pkt.proto not in ((proto,) if proto != "th" else PORT_PROTOCOLS):
                 return False  # the header match implies the protocol, even with !=
             hit = _num_hit(_vals(right, named), pkt.dport)
         elif proto in ("icmp", "icmpv6") and field == "type":
@@ -402,13 +402,13 @@ def overlap_probes(rs: Ruleset, chains, policy):
                         dst = vals
                     elif pl.get("field") == "dport":
                         ports = vals
-                        if pl.get("protocol") in ("tcp", "udp"):
+                        if pl.get("protocol") in PORT_PROTOCOLS:
                             proto = pl["protocol"]
                     elif left.get("meta", {}).get("key") == "iifname":
                         iif = vals
                     elif left.get("meta", {}).get("key") == "oifname":
                         oif = vals
-                    elif left.get("meta", {}).get("key") == "l4proto":
+                    elif left.get("meta", {}).get("key") == "l4proto" or pl.get("field") in ("protocol", "nexthdr"):
                         ps = {L4.get(x) for x in vals}
                         proto = ps.pop() if len(ps) == 1 else proto
                 foreign.append((src, dst, ports, proto, iif, oif))
@@ -416,7 +416,7 @@ def overlap_probes(rs: Ruleset, chains, policy):
         if r.action != "allow":
             continue
         for src, dst, ports, proto, fi, fo in foreign:
-            if proto and proto != r.proto:
+            if proto and r.proto not in (proto, ALL):
                 continue
             for fam in r.families:
                 rs_iv = None if r.src.is_any else r.src.intervals(fam)
@@ -431,15 +431,16 @@ def overlap_probes(rs: Ruleset, chains, policy):
                     continue
                 a = _meet(rs_iv, fs)
                 b = _meet(rd_iv, fd)
-                p = _meet(r.dport.intervals(), fp)
+                kind = r.proto if r.proto != ALL else proto or "tcp"
+                p = _meet([UNIVERSE_OF[kind]] if r.dport.is_any else r.dport.intervals(), fp)
                 if a is False or b is False or p is False:
                     continue
                 a = a if a is not None else int(ipaddress.ip_address("192.0.2.1" if fam == 4 else "2001:db8::1"))
                 b = b if b is not None else int(ipaddress.ip_address("198.51.100.1" if fam == 4 else "2001:db8:1::1"))
                 if a > FAMILY_MAX[fam] or b > FAMILY_MAX[fam]:
                     continue
-                out.append(Packet(str(ip_of(a, fam)), str(ip_of(b, fam)), p, r.proto,
-                                  _shared_if(r.iif, fi), _shared_if(r.oif, fo)))
+                out.append(Packet(str(ip_of(a, fam)), str(ip_of(b, fam)), p, kind,
+                                  _shared_if(r.iif, fi), _shared_if(r.oif, fo), r.when.windows[0][0] if r.when else None))
     return out
 
 

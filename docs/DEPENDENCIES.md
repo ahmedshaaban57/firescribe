@@ -7,7 +7,9 @@ polc is under the [MIT license](../LICENSE). This table lists everything polc or
 | Name | Needed for | License | How it is obtained |
 |---|---|---|---|
 | Python 3.10+ standard library | everything | PSF-2.0 | user installs Python |
-| nftables (`nft`) | only the live commands (`apply`, `confirm`, `rollback`, `verify-live`, `audit`) and kernel checks; not for `compile` | GPL-2.0 | Linux distro package |
+| nftables (`nft`) | only the live commands (`apply`, `confirm`, `rollback`, `verify-live`, `audit`, `hits`) and kernel checks; not for `compile` | GPL-2.0 | Linux distro package |
+
+`polc install` and the `--on` option run the system's own `ssh` program (OpenSSH, BSD). Nothing else needs it.
 
 polc does not link to or import nftables; it writes text that `nft` reads, and runs the `nft` program.
 
@@ -35,6 +37,7 @@ dependency of `polc compile`.
 | virtme-ng 1.42 | boots that kernel with the host files shared | GPL-2.0 | PyPI |
 | Capirca master b8f0ac4, Aerleon master 6035765, Foomuuri v0.34, OpenWrt firewall4 3722ead | comparisons with unreleased upstream code | Apache-2.0, Apache-2.0, GPL-2.0, ISC | `tools/fetch_upstream.sh` from official GitHub; never committed |
 | FirewallFabrik 3.7.5 | real-run comparison | GPL-2.0-or-later | PyPI, in its own venv; never committed |
+| YARA (Ubuntu package) | text signatures for the FirewallFabrik feature list (tools/yara_features.py) | BSD-3-Clause | Ubuntu archive |
 | firewalld 2.1.1, ufw 0.36.2 | real-firewall comparisons | GPL-2.0+, GPL-3.0 | Ubuntu archive |
 
 ## What this means for the MIT license

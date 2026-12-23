@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 from polc.compiler import compile_file, compile_text
-from polc.nftgen import INPUT_BUILTINS
+from polc.nftgen import LOCAL_BUILTINS
+
+INPUT_BUILTINS = LOCAL_BUILTINS["input"]
 from polc.selfcheck import selfcheck
 
 ROOT = Path(__file__).resolve().parent.parent

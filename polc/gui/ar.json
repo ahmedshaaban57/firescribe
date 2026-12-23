@@ -193,7 +193,6 @@
   "The same shop with both kinds of addresses, and time and name services over UDP.": "المحل نفسه بنوعي العناوين، مع خدمتي الوقت والأسماء عبر UDP.",
   "Empty policy": "سياسة فارغة",
   "Everything is blocked until you add a rule.": "كل شيء ممنوع حتى تضيف قاعدة.",
-  "These two protect different things: one is for traffic through this machine, the other for traffic to the machine itself. Compare two versions of the same policy.": "السياستان تحميان شيئين مختلفين: واحدة لما يمر عبر الجهاز، والأخرى لما يصل إلى الجهاز نفسه. قارن نسختين من السياسة نفسها.",
   "No difference: both versions allow and block exactly the same traffic.": "لا فرق: النسختان تسمحان وتمنعان الشيء نفسه تمامًا.",
   "port must be a number from 1 to 65535": "رقم المنفذ يجب أن يكون بين 1 و65535",
   "Nothing changes: this rule never runs.": "لن يتغير شيء: هذه القاعدة لا تعمل أصلًا.",
@@ -255,12 +254,187 @@
   "gives them a fixed address that you choose, and": "يعطيها عنوانًا ثابتًا تختاره، و",
   "sends a public port to a machine inside. Rules always use the inside address.": "يرسل منفذًا عامًا إلى جهاز داخلي. القواعد تستخدم العنوان الداخلي دائمًا.",
   "Router with zones": "راوتر فيه مناطق",
-  "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.": "راوتر لبيت أو محل: الشبكة الداخلية والضيوف يخرجون بعنوان إنترنت واحد، ومنفذ عام يوصل إلى خادم ويب."
+  "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.": "راوتر لبيت أو محل: الشبكة الداخلية والضيوف يخرجون بعنوان إنترنت واحد، ومنفذ عام يوصل إلى خادم ويب.",
+  "Day and time (empty: now)": "اليوم والساعة (فارغ: الآن)",
+  "Add hours": "أضف مواعيد",
+  "Hours": "المواعيد",
+  "Settings": "الإعدادات",
+  "What it protects": "ما الذي تحميه",
+  "Drop false sender addresses": "امنع عناوين المرسل المزيفة",
+  "Log what no rule fits": "سجّل ما لا تنطبق عليه أي قاعدة",
+  "Fit packets to a smaller link (PPPoE, VPN)": "صغّر الحزم لتناسب خطًا أصغر (PPPoE أو VPN)",
+  "At most this many log lines a second": "أقصى عدد لسطور السجل في الثانية",
+  "no limit": "بلا حد",
+  "Your clock, compared with UTC": "ساعتك مقارنة بتوقيت UTC",
+  "Refuse": "رفض",
+  "Refused": "مرفوض",
+  "Everyone except these": "الجميع ما عدا هؤلاء",
+  "Everywhere except these": "كل مكان ما عدا هذه",
+  "Only during": "في هذه المواعيد فقط",
+  "At most this many new connections": "أقصى عدد للاتصالات الجديدة",
+  "Open at the same time, at most": "أقصى عدد مفتوح في الوقت نفسه",
+  "Count each sender on its own": "احسب لكل مرسل وحده",
+  "Download script": "تنزيل السكربت",
+  "on that machine": "على ذلك الجهاز",
+  "Without FireScribe on that machine": "من غير FireScribe على ذلك الجهاز",
+  "The script holds the same rules and needs only what every Linux with nftables has. Copy it there and run these one by one:": "السكربت فيه القواعد نفسها ولا يحتاج إلا ما هو موجود في أي Linux عليه nftables. انسخه إلى الجهاز ونفّذ هذه الأوامر واحدًا واحدًا:",
+  "Try the rules for 60 seconds:": "جرّب القواعد لمدة 60 ثانية:",
+  "Open a new connection to the machine. If it works, keep the rules:": "افتح اتصالًا جديدًا بالجهاز. إذا نجح فثبّت القواعد:",
+  "If you do nothing, the old rules come back by themselves.": "إذا لم تفعل شيئًا فستعود القواعد القديمة وحدها.",
+  "Load them at every start:": "لتُحمَّل مع كل تشغيل للجهاز:",
+  "One command does all of this for many machines over SSH:": "أمر واحد يفعل كل هذا لأجهزة كثيرة عبر SSH:",
+  "filters what the machine itself sends.": "يفحص ما يرسله الجهاز نفسه.",
+  "Block or refuse": "منع أم رفض",
+  "drops silently, so the other side waits until it gives up.": "يمنع في صمت، فينتظر الطرف الآخر حتى ييأس.",
+  "answers \"no\" at once. Refuse your own staff, and stay silent to strangers.": "يرد بكلمة \"لا\" فورًا. ارفض موظفيك بهذه الطريقة، واصمت أمام الغرباء.",
+  "Limits": "الحدود",
+  "lets every sender open ten new connections a minute, which slows down password guessing.": "يسمح لكل مرسل بعشرة اتصالات جديدة في الدقيقة، وهذا يبطئ من يخمّن كلمات السر.",
+  "is about how many are open together. What goes above is blocked.": "يخص عدد المفتوح منها معًا. وما زاد يُمنع.",
+  "gives hours a name, and": "يعطي المواعيد اسمًا، و",
+  "makes a rule work only then. Linux compares hours in UTC, so": "يجعل القاعدة تعمل وقتها فقط. ‏Linux يقارن الساعات بتوقيت UTC، لذلك",
+  "tells FireScribe how far your clock is from it.": "تقول لـ FireScribe الفرق بينه وبين ساعتك.",
+  "tells {{PRODUCT}} how far your clock is from it.": "تقول لـ {{PRODUCT}} الفرق بينه وبين ساعتك.",
+  "Without {{PRODUCT}} on that machine": "من غير {{PRODUCT}} على ذلك الجهاز",
+  "False sender addresses": "عناوين مرسل مزيفة",
+  "Anyone can write any sender address on a packet.": "أي شخص يستطيع كتابة أي عنوان مرسل على الحزمة.",
+  "drops a packet when the machine would not send the answer back through the card it came in by.": "يمنع الحزمة إذا كان الجهاز لن يرسل الرد من كارت الشبكة نفسه الذي دخلت منه.",
+  "Which part of this firewall?": "أي جزء من هذا الجدار؟",
+  "This file holds more than one list of rules. Each becomes a policy of its own.": "في هذا الملف أكثر من قائمة قواعد. كل واحدة تصبح سياسة مستقلة.",
+  "What reaches the machine itself": "ما يصل إلى الجهاز نفسه",
+  "What passes through the machine": "ما يمر عبر الجهاز",
+  "What the machine opens": "ما يفتحه الجهاز",
+  "What passes through this machine": "ما يمر عبر هذا الجهاز",
+  "This machine itself": "هذا الجهاز نفسه",
+  "What this machine opens": "ما يفتحه هذا الجهاز",
+  "Rules of an included file stay where they are. Edit that file instead.": "قواعد الملف المضمَّن تبقى مكانها. عدّل ذلك الملف نفسه.",
+  "This policy decides what the machine it is loaded on may open by itself.": "هذه السياسة تقرر ما يحق للجهاز الذي تُحمَّل عليه أن يفتحه بنفسه.",
+  "everything": "كل شيء",
+  "Optional. Name your opening hours to use them in rules.": "اختياري. سمِّ مواعيد عملك لتستخدمها في القواعد.",
+  "Allowed only for some of the addresses, or only at some hours": "مسموح لبعض العناوين فقط، أو في بعض الساعات فقط",
+  "only some of the addresses may, for example because another rule blocks part of the network, or because it only works at some hours.": "لبعض العناوين فقط، مثلًا لأن قاعدة أخرى تمنع جزءًا من الشبكة، أو لأنها تعمل في بعض الساعات فقط.",
+  "The sender is told at once.": "يُبلَّغ المرسل فورًا.",
+  "Only up to a limit:": "في حدود:",
+  "Setting": "إعداد",
+  "any time": "أي وقت",
+  "everyone except": "الجميع ما عدا",
+  "Refuse answers at once that the connection is not allowed. Good for your own people.": "الرفض يرد فورًا بأن الاتصال غير مسموح. مناسب لأهل المكان.",
+  "Block stays silent. Good for strangers.": "المنع يصمت. مناسب للغرباء.",
+  "A limit looks like 10/minute, and the number of open connections is a plain number.": "الحد يُكتب مثل 10/minute، وعدد الاتصالات المفتوحة رقم فقط.",
+  "Days and hours": "الأيام والساعات",
+  "Days, then hours: mon-fri 08:00-18:00. Separate several with commas. 22:00-06:00 runs into the next morning, and daily means every day.": "الأيام ثم الساعات: mon-fri 08:00-18:00. افصل بين أكثر من واحد بفاصلة. ‏22:00-06:00 تمتد إلى الصباح التالي، و daily تعني كل يوم.",
+  "One address (10.20.0.15) or a range (10.20.0.5-10.20.0.9), a whole network (10.20.0.0/24), or a name defined above. Separate several with commas.": "عنوان واحد (10.20.0.15) أو مدى (10.20.0.5-10.20.0.9) أو شبكة كاملة (10.20.0.0/24) أو اسم معرَّف فوقه. افصل بين أكثر من واحد بفاصلة.",
+  "Write the days and the hours.": "اكتب الأيام والساعات.",
+  "Hours look like mon-fri 08:00-18:00.": "المواعيد تُكتب مثل mon-fri 08:00-18:00.",
+  "Setting changed": "تغيّر الإعداد",
+  "Any other protocol": "أي بروتوكول آخر",
+  "Everything (all protocols)": "كل شيء (كل البروتوكولات)",
+  "always there: this machine's own programs talk to each other": "موجودة دائمًا: برامج هذا الجهاز تتكلم مع بعضها",
+  "always there: IPv6 needs these messages to work": "موجودة دائمًا: ‏IPv6 يحتاج هذه الرسائل ليعمل",
+  "These two have different directions, so they protect different things. Compare two versions of the same policy.": "للسياستين اتجاهان مختلفان، فهما تحميان شيئين مختلفين. قارن نسختين من السياسة نفسها.",
+  "Opening hours and limits": "مواعيد عمل وحدود",
+  "Staff browse only while the shop is open, SSH is slowed down against password guessing, and staff get a quick refusal instead of a wait.": "الموظفون يتصفحون في مواعيد العمل فقط، ودخول SSH محدود ضد تخمين كلمات السر، والموظف يصله رفض سريع بدل الانتظار."
  },
  "patterns": [
-    ["^'(.*)' is not the address of one machine\\. Write one such as 10\\.20\\.0\\.15, not a name or a whole network\\.$", "$1 ليس عنوان جهاز واحد. اكتب عنوانًا مثل 10.20.0.15، لا اسمًا ولا شبكة كاملة."],
-    ["^How to fix: add an allow rule for (tcp|udp) to (\\S+) port (\\S+), or remove (\\S+)$", "طريقة الإصلاح: أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"],
-    ["^How to fix: the first NAT rule that fits decides; move (\\S+) up, or delete it$", "طريقة الإصلاح: أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"],
+  [
+   "^at most (\\d+)/second for each sender$",
+   "$1 في الثانية لكل مرسل"
+  ],
+  [
+   "^at most (\\d+)/second$",
+   "$1 في الثانية"
+  ],
+  [
+   "^at most (\\d+)/minute for each sender$",
+   "$1 في الدقيقة لكل مرسل"
+  ],
+  [
+   "^at most (\\d+)/minute$",
+   "$1 في الدقيقة"
+  ],
+  [
+   "^at most (\\d+)/hour for each sender$",
+   "$1 في الساعة لكل مرسل"
+  ],
+  [
+   "^at most (\\d+)/hour$",
+   "$1 في الساعة"
+  ],
+  [
+   "^at most (\\d+)/day for each sender$",
+   "$1 في اليوم لكل مرسل"
+  ],
+  [
+   "^at most (\\d+)/day$",
+   "$1 في اليوم"
+  ],
+  [
+   "^at most (\\d+) open for each sender$",
+   "$1 مفتوحة معًا لكل مرسل"
+  ],
+  [
+   "^at most (\\d+) open$",
+   "$1 مفتوحة معًا"
+  ],
+  [
+   "^during (\\S+)$",
+   "في مواعيد $1"
+  ],
+  [
+   "^it is not during (\\S+)$",
+   "الوقت خارج مواعيد $1"
+  ],
+  [
+   "^from (\\S+\\.\\w+)$",
+   "من ملف $1"
+  ],
+  [
+   "^(\\S+), line (\\d+)$",
+   "$1، سطر $2"
+  ],
+  [
+   "^Checked for (.*) \\(now\\)\\.$",
+   "الحساب لوقت $1 (الآن)."
+  ],
+  [
+   "^Checked for (.*)\\.$",
+   "الحساب لوقت $1."
+  ],
+  [
+   "^(\\S+): was (.*), now (.*)$",
+   "$1: كان $2، وصار $3"
+  ],
+  [
+   "^'(.*)' is not a day and time.*$",
+   "$1 ليس يومًا وساعة. اكتب مثل mon 09:00"
+  ],
+  [
+   "^This firewall cannot be turned into a policy\\. (.*)$",
+   "لا يمكن تحويل هذا الجدار إلى سياسة. $1"
+  ],
+  [
+   "^('[^']+') is not an action: use allow, deny or reject$",
+   "الكلمة $1 ليست قرارًا: استخدم allow أو deny أو reject"
+  ],
+  [
+   "^(.*[^.]\\.) (\\d+) changes? in rule options or settings\\.$",
+   "{1} تغييرات في خيارات القواعد أو الإعدادات: $2."
+  ],
+  [
+   "^Fits\\. (Allowed|Blocked|Refused) here, and the gate stops reading\\.$",
+   "تنطبق. القرار هنا: {1}، والبوابة تتوقف عن القراءة."
+  ],
+  [
+   "^'(.*)' is not the address of one machine\\. Write one such as 10\\.20\\.0\\.15, not a name or a whole network\\.$",
+   "$1 ليس عنوان جهاز واحد. اكتب عنوانًا مثل 10.20.0.15، لا اسمًا ولا شبكة كاملة."
+  ],
+  [
+   "^How to fix: add an allow rule for (tcp|udp) to (\\S+) port (\\S+), or remove (\\S+)$",
+   "طريقة الإصلاح: أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"
+  ],
+  [
+   "^How to fix: the first NAT rule that fits decides; move (\\S+) up, or delete it$",
+   "طريقة الإصلاح: أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"
+  ],
   [
    "^Port forward (\\S+) first sent it to (\\S+), port (\\d+)\\.$",
    "تحويل المنفذ $1 أرسله أولًا إلى $2، منفذ $3."
@@ -510,10 +684,6 @@
    "العنوان $1 لجهاز واحد لكنه مكتوب كأنه شبكة كاملة"
   ],
   [
-   "^('[^']+') is not an action: use allow or deny$",
-   "الكلمة $1 ليست قرارًا: استخدم allow أو deny"
-  ],
-  [
    "^missing `(.*)`.*$",
    "السطر الناقص: $1"
   ],
@@ -522,7 +692,7 @@
    "تعديل $1"
   ],
   [
-   "^(Allow|Block) (.*) to reach (.*) using (.*)\\.$",
+   "^(Allow|Block|Refuse) (.*) to reach (.*) using (.*)\\.$",
    "{1}: من $2 إلى $3 عبر $4."
   ],
   [
@@ -594,6 +764,10 @@
   "W401": "تحويل منفذ لا يصل إليه أحد",
   "W402": "لا أحد يستطيع الدخول إلى هذا الجهاز عبر SSH",
   "E019": "المنطقة مستخدمة بطريقة لا يمكن أن تعمل",
-  "W403": "ترجمة عناوين لا تعمل أبدًا"
+  "W403": "ترجمة عناوين لا تعمل أبدًا",
+  "E020": "حد لا يمكن أن يعمل",
+  "E021": "مشكلة في ملف تستخدمه السياسة",
+  "E022": "موعد أو توقيت غير صحيح",
+  "E023": "كلمة not في غير مكانها"
  }
 }
