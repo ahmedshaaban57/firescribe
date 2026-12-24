@@ -3,13 +3,14 @@ import sys,re,json,random,ipaddress as ip,collections,os,xml.etree.ElementTree a
 sys.path.insert(0,'/home/user/nftables-policy-compiler')
 from polc import vendors; from polc.compiler import compile_text; from polc.evaluator import Packet,evaluate,undecided
 from polc.ir import OTHER_IF
-A=lambda x:int(ip.ip_address(x))
-ANY=[(0,2**32-1)]; M=None   # None in a set = holds something unknown
+B6=2**128   # an IPv6 address x is kept as B6+x, so that no IPv4 range can hold it
+def A(x):
+    x=ip.ip_address(x); return int(x)+(B6 if x.version==6 else 0)
+ANY4=[(0,2**32-1)]; ANY6=[(B6,2*B6-1)]; ANY=ANY4+ANY6; M=None   # None in a set = holds something unknown
 def net(t):
     if '-' in t: a,b=t.split('-'); return (A(a),A(b))
     n=ip.ip_network(t,strict=False)
-    if n.version==6: raise ValueError
-    return (int(n[0]),int(n[-1]))
+    return (A(n[0]),A(n[-1]))
 def tri(items,x):      # items: list of (lo,hi) or None -> True/False/None
     if any(i and i[0]<=x<=i[1] for i in items): return True
     return None if None in items else False
@@ -37,6 +38,14 @@ def forti(t):
         elif l[0]=='set' and len(st)==1 and st[0][1] is not None: T[st[0][0]][st[0][1]][l[1]]=l[2:]
     if 'vdom' in T or any(k.startswith('vdom') for k in T): return None
     ad,gr,cu,sg=T['firewall address'],T['firewall addrgrp'],T['firewall service custom'],T['firewall service group']
+    a6,g6=T['firewall address6'],T['firewall addrgrp6']
+    def addr6(n):
+        if n in g6: return [x for m in g6[n].get('member',[]) for x in addr6(m)] if 'exclude' not in g6[n] else [None]
+        if n in a6:
+            d=a6[n]
+            if d.get('type',['ipprefix'])[0]=='iprange' or 'start-ip' in d: return [(A(d['start-ip'][0]),A(d['end-ip'][0]))]
+            return [net(d['ip6'][0])] if 'ip6' in d and d.get('type',['ipprefix'])==['ipprefix'] else [None] if 'type' in d else ANY6
+        return ANY6 if n=='all' else [None]
     def addr(n):
         if n in gr: return [x for m in gr[n].get('member',[]) for x in addr(m)] if 'exclude' not in gr[n] or gr[n]['exclude']==['disable'] else [None]
         if n in ad:
@@ -44,39 +53,87 @@ def forti(t):
             if 'fqdn' in d or d.get('type',['ipmask'])[0] not in('ipmask','iprange','subnet'): return [None]
             if 'start-ip' in d: return [(A(d['start-ip'][0]),A(d['end-ip'][0]))]
             s=d.get('subnet',['0.0.0.0','0.0.0.0']); return [net('/'.join(s))]
-        return ANY if n=='all' else [None]
-    W={'ALL':[('all',0,0)],'HTTP':[('tcp',80,80)],'HTTPS':[('tcp',443,443)],'SSH':[('tcp',22,22)],'DNS':[('tcp',53,53),('udp',53,53)],'PING':[],'RDP':[('tcp',3389,3389)]}
+        return ANY4 if n=='all' else [None]
+    W={'ALL':[('all',0,0)],'HTTP':[('tcp',80,80)],'HTTPS':[('tcp',443,443)],'SSH':[('tcp',22,22)],'DNS':[('tcp',53,53),('udp',53,53)],'PING':[('icmp4',8,8)],'PING6':[('icmp6',128,128)],'ALL_ICMP':[('icmp4',0,255)],'ALL_ICMP6':[('icmp6',0,255)],'RDP':[('tcp',3389,3389)]}
     def sv(n):
         if n in sg: return [x for m in sg[n]['member'] for x in sv(m)]
         if n in cu:
             d=cu[n]; o=[]
             if d.get('protocol',['TCP/UDP/SCTP'])[0]=='IP': 
-                k=d.get('protocol-number',['0'])[0]; return [('all',0,0)] if k=='0' else [None] if k in('6','17') else []
-            if d.get('protocol',['x'])[0].startswith('ICMP'): return []
+                k=d.get('protocol-number',['0'])[0]; return [('all',0,0)] if k=='0' else [None] if k in('6','17') else [('icmp4',0,255)] if k=='1' else [('icmp6',0,255)] if k=='58' else []
+            if d.get('protocol',['x'])[0].startswith('ICMP'):
+                p='icmp6' if d['protocol']==['ICMP6'] else 'icmp4'; y=d.get('icmptype',[])
+                return [(p,0,255)] if not y else [(p,int(y[0]),int(y[0])) if not d.get('icmpcode') else None]
             for p in('tcp','udp'):
                 for r in d.get(p+'-portrange',[]):
                     q=r.split(':'); a=(q[0].split('-')*2)[:2]; o.append((p,int(a[0]),int(a[1])) if len(q)==1 or q[1] in('1-65535','0-65535') else None)
             return o
         return W.get(n,[None])
     out=[]
-    for d in T['firewall policy'].values():
+    pol=[(d,0) for d in T['firewall policy'].values()]+[(d,1) for d in T['firewall policy6'].values()]
+    for d,six in pol:
         if d.get('status')==['disable']: continue
-        s=[x for n in d.get('srcaddr',[]) for x in addr(n)];q=[x for n in d.get('dstaddr',[]) for x in addr(n)];v=[x for n in d.get('service',[]) for x in sv(n)]
+        s,q=([x for n in d.get(k,[]) for x in (addr6 if six else addr)(n)]+[x for n in d.get(k+'6',[]) for x in addr6(n)] for k in('srcaddr','dstaddr'));v=[x for n in d.get('service',[]) for x in sv(n)]
         odd=None if d.get('schedule',['always'])!=['always'] or d.get('internet-service')==['enable'] or d.get('internet-service-src')==['enable'] or 'groups' in d or 'users' in d or not s or not q else True
         ns,nd=d.get('srcaddr-negate')==['enable'],d.get('dstaddr-negate')==['enable']
         def f(zi,zo,a,b,pr,po,d=d,s=s,q=q,v=v,odd=odd,ns=ns,nd=nd):
             z=lambda k,x:'any' in d[k] or x in d[k]
             r,w=tri(s,a),tri(q,b); return tand(z('srcintf',zi),z('dstintf',zo),tnot(r) if ns else r,tnot(w) if nd else w,svc(v,pr,po),odd)
         out.append((f,'allow' if d.get('action') in(['accept'],['ipsec']) else 'deny'))
-    zs={z for d in T['firewall policy'].values() for k in('srcintf','dstintf') for z in d.get(k,[]) if z!='any'}
+    zs={z for d,_ in pol for k in('srcintf','dstintf') for z in d.get(k,[]) if z!='any'}
     same={z for z,d in T['system zone'].items() if d.get('intrazone')==['allow']}
     return out,'deny',zs,same
-# --- Palo Alto XML
+# --- Palo Alto XML; `set` and `delete` lines are first made into the same tree
+def panset(t):
+    root=ET.Element('config'); vs=ET.SubElement(ET.SubElement(root,'vsys'),'entry',name='vsys1'); sh=ET.SubElement(root,'shared')
+    MEM={'from','to','source','destination','service','application','source-user','category','hip-profiles','source-hip','destination-hip','static','members'}
+    def kid(e,tag,name=None):
+        for c in e.findall(tag):
+            if name is None or c.get('name')==name: return c
+        return ET.SubElement(e,tag,{} if name is None else {'name':name})
+    def put(e,w):
+        while w:
+            k=w.pop(0)
+            if k in('profile-setting','option','target'): del w[:2]; continue
+            if not w: return
+            v=[w.pop(0)]
+            if v==['[']:
+                i=w.index(']'); v=w[:i]; del w[:i+1]
+            if k in MEM:
+                p=kid(e,k)
+                for x in v:
+                    if x not in [m.text for m in p]: ET.SubElement(p,'member').text=x
+            else: kid(e,k).text=v[0]
+    for raw in t.replace('\r','').split('\n'):
+        w=[a if a or not b else b for a,b in re.findall(r'"([^"]*)"|([][]|[^\s"\]\[]+)',raw)]
+        if not w or w[0] not in('set','delete'): continue
+        verb=w.pop(0); base=vs
+        if w[:1]==['shared']: base=sh; w.pop(0)
+        elif w[:1]==['vsys'] : w=w[2:]
+        k=w[0] if w else ''
+        if k=='rulebase' and w[1:3]==['security','rules'] and len(w)>3: home,n,w=kid(kid(kid(base,'rulebase'),'security'),'rules'),w[3],w[4:]
+        elif k=='rulebase' and w[1:3]==['default-security-rules','rules'] and len(w)>3: home,n,w=kid(kid(kid(base,'rulebase'),'default-security-rules'),'rules'),w[3],w[4:]
+        elif k in('address','address-group','service','service-group','zone') and len(w)>1: home,n,w=kid(base,k),w[1],w[2:]
+        else: continue
+        if verb=='delete':
+            for c in home.findall('entry'):
+                if c.get('name')==n:
+                    if w: raise ValueError('deletes a part')
+                    home.remove(c)
+            continue
+        e=kid(home,'entry',n)
+        if k=='service':
+            if w[:1]==['protocol'] and w[2:3] and w[2] in('port','source-port'): put(kid(kid(e,'protocol'),w[1]),w[2:])
+        elif k=='zone': pass
+        else: put(e,w)
+    return root
 def pan(t):
-    if not t.lstrip().startswith('<'): return None
-    r=ET.fromstring(t.strip()); vs=r.findall('.//vsys/entry')
+    r=ET.fromstring(t.strip()) if t.lstrip().startswith('<') else panset(t); vs=[x for x in r.findall('.//vsys/entry') if x.find('rulebase/security/rules/entry') is not None]
+    dg=[g for g in r.findall('.//device-group/entry') if g.findall('.//security/rules/entry')]; RP=['rulebase/security/rules/entry']
     vs=[v for v in vs if v.find('rulebase/security/rules/entry') is not None]
-    if len(vs)!=1 or r.find('.//device-group') is not None: return None
+    if dg and not vs and len(dg)==1: vs=dg; RP=['pre-rulebase/security/rules/entry','post-rulebase/security/rules/entry']
+    elif dg and vs: return None
+    if len(vs)!=1: return None
     v=vs[0]; sh=r.find('shared'); mem=lambda e,p:[m.text for m in e.findall(p+'/member')]
     def ob(k,n):
         for p in(v,sh):
@@ -89,11 +146,11 @@ def pan(t):
         if e is not None:
             x=e.findtext('ip-netmask') or e.findtext('ip-range'); 
             try: return [net(x)] if x else [None]
-            except ValueError: return []
+            except ValueError: return [None]
         e=ob('address-group',n)
         if e is not None: return [x for m in mem(e,'static') for x in addr(m)] or [None]
         try: return [net(n)]
-        except ValueError: return [] if ':' in n else [None]
+        except ValueError: return [None]
     def sv(n):
         if n=='any': return [('all',0,0)]
         e=ob('service',n)
@@ -107,10 +164,11 @@ def pan(t):
         if e is not None: return [x for m in mem(e,'members') for x in sv(m)]
         return {'service-http':[('tcp',80,80),('tcp',8080,8080)],'service-https':[('tcp',443,443)]}.get(n,[None])
     out=[]; zs={e.get('name') for e in v.findall('zone/entry')}
-    for e in v.findall('rulebase/security/rules/entry'):
+    sr=lambda p:sh.findall(p) if sh is not None and dg else []
+    for e in v.findall(RP[0]) if not dg else sr(RP[0])+v.findall(RP[0])+v.findall(RP[1])+sr(RP[1]):
         if e.findtext('disabled')=='yes': continue
         s=[x for n in mem(e,'source') for x in addr(n)];q=[x for n in mem(e,'destination') for x in addr(n)];w=[x for n in mem(e,'service') for x in sv(n)]
-        odd=None if set(mem(e,'application'))!={'any'} or set(mem(e,'source-user'))-{'any'} or set(mem(e,'category'))-{'any'} or set(mem(e,'hip-profiles'))-{'any'} or e.find('schedule') is not None else True
+        odd=None if (set(mem(e,'application')) or {'any'})!={'any'} or set(mem(e,'source-user'))-{'any'} or set(mem(e,'category'))-{'any'} or set(mem(e,'hip-profiles'))-{'any'} or e.find('schedule') is not None or any(set(mem(e,k))-{'any'} for k in('source-hip','destination-hip','source-imsi','source-imei')) else True
         F,To=mem(e,'from'),mem(e,'to'); zs|=set(F)|set(To); k=e.findtext('rule-type') or 'universal'; N=[e.findtext('negate-'+x)=='yes' for x in('source','destination')]
         def f(zi,zo,a,b,pr,po,F=F,To=To,s=s,q=q,w=w,odd=odd,k=k,N=N):
             r,y=tri(s,a),tri(q,b)
@@ -145,8 +203,8 @@ def hua(t):
         if w[0]=='any': return ANY
         if w[0]=='address-set': return aset(w[1])
         if w[0]=='range': return [(A(w[1]),A(w[2]))]
-        if ':' in w[0]: return []
         if len(w)==1: return [net(w[0])]
+        if ':' in w[0]: return [net(w[0]+'/'+w[-1])]
         x=w[2] if w[1]=='mask' else w[1]
         if x.isdigit(): return [net(w[0]+'/'+x)]
         m=A(x); m=m if w[1]=='mask' else m^0xffffffff; return [(A(w[0])&m,A(w[0])&m|(m^0xffffffff))]
@@ -155,6 +213,9 @@ def hua(t):
         return [x for w in AD[n] if w[0].isdigit() for x in one(w[1:])]
     def ser(w):
         if w[0]=='service-set': return sset(w[1])
+        if w[1] in('icmp','icmpv6','1','58'):
+            p='icmp4' if w[1] in('icmp','1') else 'icmp6'; x=[i for i,y in enumerate(w) if y.endswith('-type')]
+            return [(p,0,255)] if not x else [(p,int(w[x[0]+1]),int(w[x[0]+1])) if len(w)==x[0]+2 and w[x[0]+1].isdigit() else None]
         if w[1] not in('tcp','udp'): return []
         if 'destination-port' not in w: return [(w[1],0,65535)]
         d=w[w.index('destination-port')+1:]; d=d[:d.index('source-port')] if 'source-port' in d else d; o=[]
@@ -162,11 +223,11 @@ def hua(t):
             if d[1:2]==['to']: o.append((w[1],int(d[0]),int(d[2])));d=d[3:]
             else: o.append((w[1],int(d[0]),int(d[0])));d=d[1:]
         return o
-    K={'http':('tcp',80),'https':('tcp',443),'ssh':('tcp',22),'telnet':('tcp',23),'ftp':('tcp',21),'icmp':None,'gre':None,'esp':None,'ah':None,'ospf':None}
+    K={'http':('tcp',80),'https':('tcp',443),'ssh':('tcp',22),'telnet':('tcp',23),'ftp':('tcp',21),'icmp':'icmp4','icmpv6':'icmp6','gre':None,'esp':None,'ah':None,'ospf':None}
     def sset(n):
         if n in SV: return [x for w in SV[n] if w[0].isdigit() for x in ser(w[1:])]
         if n=='any': return [('all',0,0)]
-        if n in K: return [(K[n][0],K[n][1],K[n][1])] if K[n] else []
+        if n in K: return [(K[n],0,255)] if isinstance(K[n],str) else [(K[n][0],K[n][1],K[n][1])] if K[n] else []
         return [None]
     out=[]
     for n,b in R:
@@ -186,7 +247,7 @@ def hua(t):
 PN=dict(www=80,https=443,ssh=22,smtp=25,domain=53,ftp=21,telnet=23,pop3=110,imap4=143,ldap=389,ldaps=636,ntp=123,syslog=514,snmp=161,sqlnet=1521,sip=5060,rtsp=554,isakmp=500,tftp=69,http=80)
 PN['ftp-data']=20;PN['netbios-ssn']=139;PN['netbios-ns']=137;PN['netbios-dgm']=138;PN['citrix-ica']=1494;PN['h323']=1720;PN['lotusnotes']=1352;PN['pptp']=1723
 def asa(t):
-    NM,O,G,I,AC,BD={}, {}, {}, {}, collections.defaultdict(list),{}; cur=None; same=set(); order=[]
+    NM,O,G,I,AC,BD={}, {}, {}, {}, collections.defaultdict(list),{}; cur=None; same=set(); order=[]; BO={}; V6=set(re.findall(r'(?m)^ipv6 access-list (\S+)',t)); V=re.search(r'(?m)^\s*(?:ASA|PIX) Version (\d+)',t); old=bool(V) and int(V[1])<9; todo=[]; IN={'echo':(8,128),'echo-reply':(0,129),'unreachable':(3,1),'time-exceeded':(11,3),'parameter-problem':(12,4)}
     for raw in t.replace('\r','').split('\n'):
         l=raw.split()
         if not l or l[0][0] in'!:': continue
@@ -200,20 +261,23 @@ def asa(t):
         elif l[0]=='interface': cur=I.setdefault(l[1],[])
         elif l[0]=='access-list': AC[l[1]].append(l[2:])
         elif l[0]=='access-group':
-            if 'out' in l[2:3] or 'control-plane' in l: return None
-            if l[1] in AC: BD[l[-1] if l[2]!='global' else '*']=l[1]
-            else: return None
+            if 'control-plane' in l: return None
+            todo.append(l)
         elif l[0]=='same-security-traffic': same.add(l[-1])
-    if not BD: return None
+    for l in todo:
+        if l[1] in AC: (BO if l[2]=='out' else BD)[l[-1] if l[2]!='global' else '*']=l[1]
+        elif not(old and l[1] in V6): return None
+    if not BD and not BO: return None
     def ad(w):
         try:
-            if w[0] in('any','any4'): return ANY,w[1:]
-            if w[0]=='any6': return [],w[1:]
-            if w[0]=='host': return [net(NM.get(w[1],w[1]))] if ':' not in w[1] else [],w[2:]
+            if w[0]=='any': return ANY4 if old else ANY,w[1:]
+            if w[0]=='any4': return ANY4,w[1:]
+            if w[0]=='any6': return ANY6,w[1:]
+            if w[0]=='host': return [net(NM.get(w[1],w[1]))],w[2:]
             if w[0]=='object': return ob(w[1]),w[2:]
             if w[0]=='object-group': return gr(w[1]),w[2:]
             if w[0]=='interface': return [None],w[2:]
-            if '/' in w[0]: return ([] if ':' in w[0] else [net(w[0])]),w[1:]
+            if '/' in w[0]: return [net(w[0])],w[1:]
             return [net(NM.get(w[0],w[0])+'/'+w[1])],w[2:]
         except ValueError: return [None],w[2:]
     def ob(n):
@@ -249,6 +313,11 @@ def asa(t):
         if w[0]=='object':
             b=[l for l in O.get(('service',w[1]),[]) if l[0]=='service']; return sw(b[0][1:]) if b else [None]
         if ps[0]=='ip': return [('all',0,0)]
+        if ps[0] in('icmp','icmp6'):
+            six=ps[0]=='icmp6'; p='icmp6' if six else 'icmp4'; r=w[1:2]
+            if not r: return [(p,0,255)]
+            if len(w)>2: return [None]
+            y=int(r[0]) if r[0].isdigit() else IN.get(r[0],(None,)*2)[six]; return [(p,y,y)] if y is not None else [None]
         if ps[0] not in('tcp','udp'): return []
         w=w[1:]
         if w[:1]==['source']: return [None]
@@ -258,7 +327,7 @@ def asa(t):
         o=[]
         for l in G[n][1:]:
             if l[0]=='service-object': o+=sw(l[1:])
-            elif l[0]=='protocol-object': o+=[('all',0,0)] if l[1]=='ip' else [(l[1],0,65535)] if l[1] in('tcp','udp') else []
+            elif l[0]=='protocol-object': o+=[('all',0,0)] if l[1]=='ip' else [(l[1],0,65535)] if l[1] in('tcp','udp') else [('icmp4' if l[1]=='icmp' else 'icmp6',0,255)] if l[1] in('icmp','icmp6') else []
             elif l[0]=='group-object': o+=sg(l[1])
         return o
     def rule(w):
@@ -277,6 +346,9 @@ def asa(t):
             q,w=ad(w)
             if v and w and w[0] in('eq','range','gt','lt'): r,w=pt(w); v=[(x[0],*y) for x in v if x for y in r]
             elif v and isp(w): r=pg(w[1]);w=w[2:]; v=[(x[0],*y) for x in v if x for y in r]
+            if v and w and all(x and x[0] in('icmp4','icmp6') for x in v):
+                if w[0]=='object-group': v=[None]
+                elif w[0] not in('log','time-range'): v=sw(['icmp6' if v[0][0]=='icmp6' else 'icmp',w[0]]) if len(w)<2 or not w[1].isdigit() else [None]
             if 'time-range' in w: odd=None
             return (lambda zi,zo,a,b,pr,po:tand(tri(s,a),tri(q,b),svc(v,pr,po),odd)),act
         except (KeyError,IndexError): return (lambda *a:None),act
@@ -285,6 +357,7 @@ def asa(t):
     for b in I.values():
         d={l[0]:l[-1] for l in b}
         if 'nameif' in d and ['shutdown'] not in b: lv[d['nameif']]=int(d.get('security-level','100' if d['nameif']=='inside' else '0'))
+    RO={z:[x for x in map(rule,AC[n]) if x] for z,n in BO.items()}
     out=[]
     for z,rs in R.items():
         if z=='*': continue
@@ -293,37 +366,47 @@ def asa(t):
     out+=R.get('*',[])
     if '*' not in R:
         out.append((lambda zi,zo,*k:zi in lv and zo in lv and zi!=zo and (lv[zi]>lv[zo] or (lv[zi]==lv[zo] and 'inter-interface' in same)) or (zi==zo and zi in lv and 'intra-interface' in same),'allow'))
-    return out,'deny',set(lv)|set(R)-{'*'},set()
+    return out,'deny',set(lv)|set(R)|set(RO)-{'*'},set(),RO
 J={'fortigate':forti,'paloalto':pan,'huawei':hua,'asa':asa}
+def S(x): return str(ip.IPv6Address(x-B6) if x>=B6 else ip.IPv4Address(x))
+def good6(x):
+    try: return bool(ip.IPv6Address(x))
+    except ValueError: return False
 def run(rec):
     f=rec['file']; t=open('/home/user/pub/'+f,'rb').read().decode('utf-8','replace'); C=collections.Counter(); bad=[]
-    if len(rec['tables'])!=1: return f,rec['vendor'],'tables',C,bad
     try: j=J[rec['vendor']](t)
     except Exception as e: return f,rec['vendor'],'judge failed '+repr(e)[:80],C,bad
     if j is None: return f,rec['vendor'],'judge skips',C,bad
-    rules,dflt,zs,same=j; made=vendors.convert(t)[0]; r=compile_text(made.text); p=r.policy or r.draft
+    rules,dflt,zs,same,*RO=j; RO=RO[0] if RO else {}; made=vendors.convert(t)[0]; r=compile_text(made.text); p=r.policy or r.draft
     if p is None: return f,rec['vendor'],'NO POLICY',C,bad
     zn={}
     for m in re.finditer(r'(?m)^zone (\S+) = [^#\n]*(?:# (.*))?$',made.text): zn[(m[2] or m[1]).strip()]=m[1]
-    rng=random.Random(f); nums=sorted({A(x)+d for x in re.findall(r'\b\d+\.\d+\.\d+\.\d+\b',t) if all(int(q)<256 and (q=='0' or q[0]!='0') for q in x.split('.')) for d in(-1,0,1) if 0<=A(x)+d<2**32}) or [167772161]
+    rng=random.Random(f); n6=sorted({A(x)+d for x in re.findall(r'(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:.])',t) if good6(x) for d in(-1,0,1) if B6<=A(x)+d<2*B6}|{A('2001:db8::1'),A('2a00::5')}); dual=6 in p.families; nums=sorted({A(x)+d for x in re.findall(r'\b\d+\.\d+\.\d+\.\d+\b',t) if all(int(q)<256 and (q=='0' or q[0]!='0') for q in x.split('.')) for d in(-1,0,1) if 0<=A(x)+d<2**32}) or [167772161]
     ports=sorted({int(x) for x in re.findall(r'\b\d{2,5}\b',t) if 0<int(x)<65536}|{80,443,22,53,25}); zl=sorted(zs)or['?']
     nets=[iv for r_ in p.rules for s in(r_.src,r_.dst) for iv in s.intervals(4)][:20000]
-    def host(): 
+    net6=[(B6+a,B6+b) for r_ in p.rules for s in(r_.src,r_.dst) if 6 in r_.families for a,b in s.intervals(6)][:20000]
+    def host(six): 
+        if six:
+            if net6 and rng.random()<.6: a,b=rng.choice(net6); return rng.choice([a,b,rng.randint(a,b)])
+            return rng.choice(n6)
         if nets and rng.random()<.6: a,b=rng.choice(nets); return rng.choice([a,b,rng.randint(a,b)])
         return rng.choice(nums)
     rp=[(x.lo,x.hi) if hasattr(x,'lo') else x for r_ in p.rules if r_.proto in('tcp','udp') for x in r_.dport.intervals()]
     n=0
     while n<1500:
-        n+=1; zi,zo=rng.choice(zl),rng.choice(zl); a,b=host(),host(); pr=rng.choice(['tcp','tcp','udp']); po=rng.choice(rng.choice(rp)) if rp and rng.random()<.5 else rng.choice(ports)
-        if po==0: continue
+        n+=1; zi,zo=rng.choice(zl),rng.choice(zl); six=dual and rng.random()<.5; a,b=host(six),host(six); pr=rng.choice(['tcp','udp','icmp','icmp']); po=rng.choice(rng.choice(rp)) if rp and rng.random()<.5 else rng.choice(ports)
+        if pr=='icmp': po=rng.choice([8,8,8,0,3,11,12])
+        elif po==0: continue
         if zi==zo and zi in same: continue
-        want=decide(rules,dflt,(zi,zo,a,b,pr,po))
+        q=(zi,zo,a,b,pr if pr!='icmp' else 'icmp6' if six else 'icmp4',po if pr!='icmp' or not six else {8:128,0:129,3:1,11:3,12:4}[po]); want=decide(rules,dflt,q)
+        if zo in RO:
+            w2=decide(RO[zo],'deny',q); want=({'deny'} if 'deny' in want|w2 else set())|({'allow'} if 'allow' in want and 'allow' in w2 else set())
         way=[p.interfaces.resolve(zn[z]) if z in zn else OTHER_IF for z in(zi,zo)]
-        pk=Packet(str(ip.ip_address(a)),str(ip.ip_address(b)),po,pr,*way); got='unsure' if undecided(p,pk) else evaluate(p,pk).action
+        pk=Packet(S(a),S(b),po,pr,*way); got='unsure' if undecided(p,pk) else evaluate(p,pk).action
         got='deny' if got=='reject' else got
         k='both unsure' if got=='unsure' and len(want)>1 else 'polc unsure' if got=='unsure' else 'judge unsure' if len(want)>1 else 'agree '+got if want=={got} else 'WRONG'
-        C[k]+=1
-        if k=='WRONG' and len(bad)<3: bad.append((zi,zo,str(ip.ip_address(a)),str(ip.ip_address(b)),pr,po,'want',want,'got',got,evaluate(p,pk).rule_id if hasattr(evaluate(p,pk),'rule_id') else ''))
+        k=('v6 ' if six else 'v4 ')+('icmp ' if pr=='icmp' else 'port ')+k; C[k]+=1
+        if 'WRONG' in k and len(bad)<3: bad.append((zi,zo,S(a),S(b),pr,po,'want',want,'got',got,evaluate(p,pk).rule_id if hasattr(evaluate(p,pk),'rule_id') else ''))
     return f,rec['vendor'],'ok',C,bad
 if __name__=='__main__':
     from multiprocessing import Pool
@@ -331,6 +414,6 @@ if __name__=='__main__':
     tot=collections.defaultdict(collections.Counter)
     with Pool(4) as P:
         for f,v,st,C,bad in P.imap_unordered(run,R):
-            tot[v]['file '+re.sub(r'failed.*','failed',st)]+=1; tot[v]+=C
+            tot[v]['file '+re.sub(r'failed.*','failed',st)]+=1; tot[v]['file with IPv6']+=any(k[:2]=='v6' for k in C); tot[v]+=C
             if bad or st not in('ok','tables'): print(f[:90],st,dict(C),*bad,sep='\n   ')
     for v,c in tot.items(): print(v,dict(c))

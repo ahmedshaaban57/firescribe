@@ -17,6 +17,7 @@ NAME = "Fortinet FortiGate"
 FACTORY = {
     "ALL": [Svc("all")], "ANY": [Svc("all")], "ALL_TCP": [Svc("tcp", ((1, 65535),))], "ALL_UDP": [Svc("udp", ((1, 65535),))],
     "ALL_ICMP": [Svc("icmp", (), 4)], "ALL_ICMP6": [Svc("icmp", (), 6)], "PING": [Svc("icmp", ((8, 8),), 4)],
+    "PING6": [Svc("icmp", ((8, 8),), 6)],
     "GRE": [Svc("gre")], "AH": [Svc("ah")], "ESP": [Svc("esp")], "OSPF": [Svc("ospf")],
     **{n: [Svc("tcp", ((p, p),))] for n, p in {"HTTP": 80, "HTTPS": 443, "SSH": 22, "TELNET": 23, "FTP": 21, "SMTP": 25, "SMTPS": 465,
                                                 "POP3": 110, "POP3S": 995, "IMAP": 143, "IMAPS": 993, "RDP": 3389, "SMB": 445,

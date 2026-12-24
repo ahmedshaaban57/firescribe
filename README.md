@@ -108,7 +108,7 @@ The hard tests use judges that share no code with FireScribe.
 | 600 random policies with refusals, limits, hours, `not`, more protocols and `direction output` | z3 solver | 71,843 of 71,843 checks agree; all 529 that compiled proved equal |
 | 22 checks of the same options with real traffic, once over IPv4 and once over IPv6 | Linux kernel; IPv6 in a virtual machine | 44 of 44 match |
 | 63,000 random connections against random FortiGate, Palo Alto, Huawei and ASA rules | a second reading of each format, written apart from the importer (no real device) | every certain answer matches; the rest are marked "can't be sure" |
-| 184 published FortiGate, Palo Alto, Huawei and ASA configurations | a second reading of the raw text, in separate code (no real device) | 235,789 connections where both are certain: 0 differences, after fixing the faults the files revealed |
+| 184 published FortiGate, Palo Alto, Huawei and ASA configurations | a second reading of the raw text, in separate code (no real device) | 247,268 connections (TCP, UDP, ping, IPv4 and IPv6) where both are certain: 0 differences, after fixing the faults the files revealed |
 | 20 random policies, 400 packets each way | Aerleon 1.18.0, another policy compiler | 0 differences |
 | 1514 broken or hostile files | exit code, output, `nft -c` | all handled correctly |
 | 11 kinds of traffic between two separate machines, before and after loading the rules | a gateway VM between a client VM and a server VM ([lab](lab/gateway/README.md)) | 11 of 11 got through without rules, 11 of 11 follow the policy with them |

@@ -489,6 +489,19 @@ def polc(*args):
     return subprocess.run([sys.executable, "-m", "polc", *map(str, args)], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
 
 
+def test_ping_of_ipv6_on_a_fortigate():
+    """PING6 is one of the services every FortiGate has, so a text need not define it."""
+    text = ('config firewall policy6\nedit 1\nset srcintf "a"\nset dstintf "b"\nset srcaddr "all"\nset dstaddr "all"\nset action accept\n'
+            'set schedule "always"\nset service "PING6"\nnext\nend\n')
+    made = convert(text)[0]
+    p = compile_text(made.text).policy
+    a, b = p.interfaces.resolve("a"), p.interfaces.resolve("b")
+    ask = lambda src, dst, kind: evaluate(p, Packet(src, dst, kind, "icmp", a, b)).action
+    assert ask("2001:db8::1", "2001:db8::2", 8) == "allow"
+    assert ask("2001:db8::1", "2001:db8::2", 3) == "deny"
+    assert ask("10.0.0.1", "10.0.0.2", 8) == "deny"
+
+
 def test_command_line(tmp_path):
     out = tmp_path / "a.pol"
     r = polc("import-rules", FIX / "fortigate.conf", "-o", out)

@@ -141,6 +141,8 @@ not copied here; [run8/result.json](evidence/hard/run8/result.json) lists them b
 |---|---|---|
 | Can it be read? | 206 files | 184 read: 702 rules converted, 340 "not sure", 132 left out. 22 refused with a reason, 11 of them because they hold no rules |
 | A second reading, from the raw text, by code that shares nothing with the importer (run8/second_reading.py) | 172 files, 1,500 random TCP and UDP connections each, IPv4 | 235,789 connections where both are certain: 0 differences. In the rest at least one of the two says "not sure" |
+| The same with ping and IPv6 added, and the 12 files that were skipped before | 184 files, 139 of them over IPv6 too, 1,500 random connections each | 247,268 connections where both are certain: 0 differences. 28,508 where at least one says "not sure" |
+| Random rules with ping types and IPv6, made for this (run8/random_rules.py) | 120 rule lists of FortiGate, Huawei and ASA | 176,159 certain connections: 0 differences |
 
 The files found faults that our own samples had not shown. All are fixed, with tests in tests/test_vendors.py:
 
@@ -152,8 +154,9 @@ The files found faults that our own samples had not shown. All are fixed, with t
   (`object-group TCPUDP ... eq domain`) were not read, and one unreadable address put the whole line in doubt.
 - A policy of 17 rules took 19 seconds to check. It now takes 1.5; the result is the same.
 
-Limits: a published text is not a device. Nobody saw what the real firewall answered. The 8 Palo Alto files in `set` or Panorama form and 4 ASA
-files were read, but not compared by the second reading. Ping, IPv6 and traffic to the firewall itself were not compared.
+Limits: a published text is not a device. Nobody saw what the real firewall answered. The published FortiGate files
+hold no IPv6 rules, so IPv6 there was tried only on our own random rules. Traffic to the firewall itself was not compared.
+The second reading was tested too: with a wrong ping type put into it on purpose, the comparison reports differences.
 
 ## Run 9: the remaining kinds of NAT, 2026-12-23
 
