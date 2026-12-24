@@ -1,0 +1,9 @@
+policy oldnft
+direction input
+default deny
+stateful yes
+net admin = 10.0.2.2
+net client = 10.20.0.15
+rule SSH  allow  tcp from admin  to self port 22 limit 100/second connections 50 each
+rule SLOW allow  tcp from client to self port 8001 limit 3/minute burst 3 each
+rule NO   reject tcp from client to self port 8002

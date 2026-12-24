@@ -1,0 +1,1929 @@
+{
+ "policy": "fortigate.pol",
+ "kernel": "6.18.44-fc-v5705",
+ "hook": "forward",
+ "probes": [
+  {
+   "packet": "tcp 10.20.0.66 -> 0.0.0.1:1 in port2 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.10 type echo-request in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.20.0.0:22 in wan1 out port2",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "0.0.0.1",
+   "source_expected": "0.0.0.1",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.10 type echo-request in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 0.0.0.1:1 in port2 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.67 -> 10.50.1.10 type echo-request in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 10.20.0.0:22 in wan1 out port2",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.1.0",
+   "source_expected": "10.20.1.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.10 type echo-request in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.66 -> 0.0.0.1:1 in port2 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.10 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 0.0.0.1:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.13 -> 10.20.0.0:22 in wan1 out port2",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.1.13",
+   "source_expected": "10.50.1.13",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.67 -> 10.50.1.10 type echo-request in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.66 -> 198.51.100.1:65535 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.12:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.255 -> 10.50.1.12 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.13:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.16.0 -> 10.20.0.255:22 in wan1 out port3",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.16.0",
+   "source_expected": "10.20.16.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.67 -> 10.50.1.10 type echo-request in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 198.51.100.1:1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.11:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.11 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.10 -> 0.0.0.1:443 in port2 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.1.10",
+   "source_expected": "10.50.1.10",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.0.0 -> 10.20.0.0:22 in wan1 out port3",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.0.0",
+   "source_expected": "10.50.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 0.0.0.1 -> 10.20.0.0:22 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 198.51.100.1:65535 in port2 out wan1",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.12:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.0 -> 10.50.1.12 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.9:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.0.0 -> 10.20.0.255:22 in wan1 out port3",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.0.0",
+   "source_expected": "10.50.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.66 -> 198.51.100.1:1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.11:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.255 -> 10.50.1.10 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.13:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.255 -> 10.20.0.255:22 in wan1 out port3",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.1.255",
+   "source_expected": "10.50.1.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.66 -> 198.51.100.1 in port2 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "icmp 10.20.0.255 -> 10.50.1.11 type echo-request in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Payments.2"
+   ],
+   "observed": [
+    "allow",
+    "Payments.2"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 198.51.100.1:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.55.255.255 -> 10.20.0.255:22 in wan1 out port3",
+   "predicted": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "observed": [
+    "allow",
+    "Not-the-shop"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.55.255.255",
+   "source_expected": "10.55.255.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.12 -> 198.51.100.1:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.1.12",
+   "source_expected": "10.50.1.12",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.11 -> 198.51.100.1:443 in port3 out wan1",
+   "predicted": [
+    "allow",
+    "Updates"
+   ],
+   "observed": [
+    "allow",
+    "Updates"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.50.1.11",
+   "source_expected": "10.50.1.11",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.66 -> 198.51.100.1 in port3 out port2",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 10.20.0.0:22 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.13 -> 10.20.0.0:22 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.66 -> 198.51.100.1 in port2 out port3",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.10 -> 0.0.0.1:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.50.1.10 -> 0.0.0.1:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 0.0.0.1:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.66 -> 198.51.100.1 in port3 out wan1",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 0.0.0.1:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.66 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.13:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.13:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:443 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:443 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.66 -> 0.0.0.1:1 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 0.0.0.1:1 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.66 -> 0.0.0.1:1 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.65 -> 198.51.100.1:1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.65 -> 198.51.100.1:65535 in other0 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.66 -> 198.51.100.1:1 in other0 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 198.51.100.1:1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 198.51.100.1:65535 in port2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.65 -> 198.51.100.1:65535 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.67 -> 198.51.100.1:1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.67 -> 198.51.100.1:65535 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.65 -> 198.51.100.1:1 in wan1 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.65 -> 198.51.100.1:65535 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.67 -> 198.51.100.1:1 in other0 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.67 -> 198.51.100.1:65535 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.65 -> 198.51.100.1 in other0 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.67 -> 198.51.100.1 in port2 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.65 -> 198.51.100.1 in port2 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.65 -> 198.51.100.1 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.66 -> 198.51.100.1 in wan1 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.66 -> 198.51.100.1 in other0 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.67 -> 198.51.100.1 in other0 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.65 -> 198.51.100.1 in port3 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.67 -> 198.51.100.1 in wan1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.65 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.65 -> 198.51.100.1 in wan1 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.67 -> 198.51.100.1 in port3 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.67 -> 198.51.100.1 in other0 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.9:443 in port3 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.9:444 in other0 out port2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.10:442 in port3 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.10:443 in other0 out port3",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.10:444 in port3 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.11:442 in other0 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.19.255.255 -> 10.50.1.11:443 in port3 out wan1",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  }
+ ],
+ "mismatches": 0,
+ "ipv6_skipped": 0
+}

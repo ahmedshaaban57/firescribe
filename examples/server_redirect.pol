@@ -1,0 +1,17 @@
+# A program without special rights cannot listen on port 80 or 443. It listens on 8080 and 8443, and visitors never notice.
+policy    server_redirect
+direction input
+default   deny
+stateful  yes
+
+net admins = 10.40.0.0/28
+port http      = 80
+port https     = 443
+port app       = 8080
+port app_tls   = 8443
+
+rule WEB allow tcp from any    to self port app, app_tls   # rules name the port the program listens on
+rule SSH allow tcp from admins to self port 22
+
+redirect R80  tcp to self port http  -> port app
+redirect R443 tcp to self port https -> port app_tls

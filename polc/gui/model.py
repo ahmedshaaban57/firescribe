@@ -68,7 +68,7 @@ def _nat(n, text: str) -> dict:
     def names(refs):
         return ", ".join(x.text for x in refs)
     one = {k: getattr(n, k).text if getattr(n, k) else "" for k in ("oif", "proto", "pub", "iif", "to", "to_port")}
-    return {"id": n.nat_id, "kind": n.kind, "line": n.loc.line, "text": text, **one, "ports": names(n.pub_ports),
+    return {"id": n.nat_id, "kind": n.kind, "line": n.loc.line, "text": text, **one, **({"to": names(n.servers)} if n.servers else {}), "ports": names(n.pub_ports),
             "src": names(n.src) + (" in " + names(n.src_in) if n.src_in else "")}
 
 

@@ -1,0 +1,31 @@
+# Address translation beyond one shared address: a whole network with public addresses, two web servers that share the
+# work, and a public address that also works from inside.
+policy    office_nat
+direction forward
+default   deny
+stateful  yes
+
+zone lan = eth1
+zone wan = eth0
+
+net lan_net    = 10.20.0.0/24
+net cameras    = 10.20.7.0/28            # sixteen machines ...
+net camera_ips = 198.51.100.16/28        # ... and one public address for each
+net web1       = 10.20.0.81
+net web2       = 10.20.0.82
+net web        = web1, web2
+net partner    = 192.0.2.10
+net public_ip  = 203.0.113.5
+
+port https = 443
+port rtsp  = 554
+
+rule WATCH allow tcp from partner in wan to cameras port rtsp    # written with the inside address
+rule CLOUD allow tcp from cameras to wan            port https
+rule WEB   allow tcp from any     to web            port https   # the same answer for both servers
+rule OUT   allow tcp from lan     to wan            port https
+
+netmap     CAMS  from cameras out wan to camera_ips              # camera .3 is public .19, both ways
+dnat       SITE  tcp to public_ip port https -> web1, web2       # the servers take turns
+masquerade SHARE from lan     out wan
+masquerade HAIR  from lan_net out lan                            # staff may use public_ip too

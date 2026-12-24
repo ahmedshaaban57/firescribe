@@ -41,7 +41,7 @@ def req(port, method, path, body=None, headers=None):
 def test_page_is_served_with_strict_headers(srv):
     c = http.client.HTTPConnection("127.0.0.1", srv); c.request("GET", "/")
     r = c.getresponse(); page = r.read().decode()
-    assert r.status == 200 and "Download nft" in page and "Will this connection be allowed?" in page
+    assert r.status == 200 and "Download firewall file" in page and "Check now" in page and "Will this connection be allowed?" in page
     assert "frame-ancestors 'none'" in r.getheader("Content-Security-Policy")
 
 
@@ -240,7 +240,7 @@ def test_arabic_covers_every_word_on_the_page_and_the_starters(srv):
                 self.found.append(data)
 
     page = Page(); page.feed((ROOT / "polc/gui/index.html").read_text(encoding="utf-8"))
-    names = {"FireScribe", "{{PRODUCT}}", "nftables", "policy", "10/minute", "utc+2", "mon 09:00"}     # "policy" is the empty document name
+    names = {"FortiGate", "Palo Alto", "Huawei USG", "Cisco ASA", "Linux iptables", "FireScribe", "{{PRODUCT}}", "nftables", "policy", "10/minute", "utc+2", "mon 09:00"}     # "policy" is the empty document name
     missing = {s.strip() for s in page.found if re.search("[A-Za-z]{2}", s) and s.strip() not in names and not has_arabic(s)}
     assert not missing
     for t in TEMPLATES:
@@ -389,6 +389,9 @@ def test_compare_reports_options_and_iptables_can_be_opened(srv):
     assert all(req(srv, "POST", "/api/compile", {"text": p["text"]})[1]["ok"] for p in d["policies"])
     _, d = req(srv, "POST", "/api/import", {"text": ipt.format("-A INPUT -m mac --mac-source 0:1:2:3:4:5 -j ACCEPT\n").replace(":FORWARD DROP", ":FORWARD ACCEPT")})
     assert not d["ok"] and "'mac' match" in d["summary"]
+    _, d = req(srv, "POST", "/api/import", {"text": ipt.format("-A FORWARD -m mac --mac-source 0:1:2:3:4:5 -j ACCEPT\n")})
+    assert [p["chain"] for p in d["policies"]] == ["INPUT"] and "'mac' match" in d["refused"][0]    # the page says so
+    assert has_arabic(f"Left out: {d['refused'][0]}")
 
 
 def test_files_only_from_the_given_folder(srv, monkeypatch):
@@ -400,3 +403,27 @@ def test_files_only_from_the_given_folder(srv, monkeypatch):
     assert d["ok"] and {n["name"]: n["from"] for n in d["model"]["nets"]} == {"head_office": "names.pol", "blocked": "names.pol", "staff": None}
     _, d = req(srv, "POST", "/api/compile", {"text": text.replace("names.pol", "../store_icmp.pol")})
     assert not d["ok"] and "outside the policy's folder" in d["errors"][0]["message"]
+
+
+def test_rules_of_another_firewall(srv):
+    text = (ROOT / "examples/other-firewalls/fortigate.conf").read_text()
+    _, d = req(srv, "POST", "/api/import", {"text": text})
+    [p] = d["policies"]
+    assert d["ok"] and d["vendor"] == "Fortinet FortiGate" and p["counts"] == {"converted": 3, "unsure": 1, "left out": 1}
+    _, c = req(srv, "POST", "/api/compile", {"text": p["text"]})
+    assert c["draft"] and not c["ok"] and "nft" not in c and [e["code"] for e in c["errors"]] == ["E024"]
+    q = {"text": p["text"], "src": "10.20.0.5", "dst": "9.9.9.9", "port": "443", "in": "lan", "out": "wan1"}
+    _, e = req(srv, "POST", "/api/explain", q)
+    assert e["ok"] and not e["sure"] and e["maybe"] == ["Updates"] and e["summary"].startswith("Can't be sure")
+    _, e = req(srv, "POST", "/api/explain", {**q, "dst": "10.50.1.10"})
+    assert e["sure"] and e["allowed"]
+    _, d = req(srv, "POST", "/api/import", {"text": "hello"})
+    assert not d["ok"] and has_arabic(d["summary"])
+
+
+def test_page_shows_the_newer_kinds_of_nat(srv):
+    text = (ROOT / "examples/office_nat.pol").read_text(encoding="utf-8")
+    nat = {n["id"]: n for n in req(srv, "POST", "/api/compile", {"text": text})[1]["model"]["nat"]}
+    assert (nat["CAMS"]["kind"], nat["CAMS"]["to"], nat["SITE"]["to"]) == ("netmap", "camera_ips", "web1, web2")
+    _, d = req(srv, "POST", "/api/explain", {"text": text, "src": "9.9.9.9", "dst": "203.0.113.5", "proto": "tcp", "port": 443, "in": "wan", "out": "lan"})
+    assert d["allowed"] and d["servers"] == ["10.20.0.81", "10.20.0.82"]

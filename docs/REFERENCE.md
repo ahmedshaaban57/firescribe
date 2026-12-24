@@ -102,6 +102,26 @@ iptables-save > old.txt; polc import-iptables old.txt --chain FORWARD -o shop.po
 
 `import-iptables` refuses a rule it cannot say exactly, with its line number, and never guesses.
 
+### Rules of other firewalls
+
+```bash
+polc import-rules fortigate.conf -o shop.pol     # FortiGate, Palo Alto (XML, set or braces), Huawei USG, Cisco ASA
+polc import-rules backup.xml --part 2            # a file with several rule lists (virtual firewalls)
+polc explain shop.pol --src 10.20.0.5 --dst 9.9.9.9 --dport 443
+```
+
+The maker is found from the text; `--vendor` sets it. Samples: [examples/other-firewalls](../examples/other-firewalls).
+
+* What the device does without a rule is written as visible rules or as `default`: Palo Alto allows traffic inside one zone,
+  and an ASA interface without a list follows its security levels.
+* **`maybe-allow` and `maybe-deny`** stand for an old rule that could not be said exactly: an application, a user, a domain name, a
+  schedule, an unknown object. The rule covers at least the old rule's traffic, and its comment says why after `Not sure:`.
+* While one is left, `eval`, `explain` and the page answer "can't be sure" for every connection it could change, and `compile`
+  gives error E024 and no file. Change it to `allow`, `deny` or `reject`, check its boxes, and the policy is an ordinary one.
+* Rules that are switched off are left out and listed. Address translation, security profiles and traffic to the device itself are
+  not converted, and the report says so. A text that was cut off is refused.
+* The formats come from public documentation. No real device of any of the four was used.
+
 ### Refusals, limits, hours and exceptions
 
 ```text
@@ -130,11 +150,12 @@ rule REST  deny   all from staff    to any        log
 * **`not X`** is everyone except X (E023 where it cannot work).
 * **Protocols:** `tcp`, `udp`, `sctp`, `icmp`, `esp`, `ah`, `gre`, `igmp`, `ospf`, `vrrp`, or `all`.
 * **Files** must be in the policy's folder or below it (E021), so a policy cannot read the rest of the disk.
-* **Settings:** `antispoof yes` drops packets whose sender address belongs behind another card; `clamp_mss yes` fits TCP to a
-  link with smaller packets, such as PPPoE; `log_limit N` writes at most N log lines a second.
+* **Settings:** `antispoof yes` drops packets whose sender address belongs behind another card. It looks at
+  the traffic of this policy only, and sits in a chain of its own in front, because older kernels (5.15 in Ubuntu 22.04)
+  refuse this check anywhere else; `clamp_mss yes` fits TCP to a link with smaller packets, such as PPPoE; `log_limit N` writes at most N log lines a second.
 
 Examples: [store_hours.pol](../examples/store_hours.pol), [server_output.pol](../examples/server_output.pol) and
-[shared/](../examples/shared). `tools/refenv_options.py` checks these options with real traffic.
+[shared/](../examples/shared). `tools/refenv_options.py [--ipv6]` checks these options with real traffic.
 
 ### Logging
 
@@ -178,6 +199,9 @@ masquerade M1 from lan out wan                                 # share the gatew
 snat       S1 from pos in lan out wan to 203.0.113.6           # always leave with this fixed address
 dnat       P1 tcp to public_ip port 8443 in wan -> web port 443  # open a public port
 dnat       P2 tcp to public_ip port 50000-50010 in wan -> web    # several ports, each keeps its number
+dnat       P3 tcp to public_ip port 443 in wan -> web1, web2     # servers that take turns
+netmap     N1 from cameras out wan to 198.51.100.16/28         # a public address for every machine of a network
+redirect   D1 tcp to self port 80 -> port 8080                 # `direction input`: another port of this machine
 ```
 
 * **Rules use inside addresses.** dnat runs before the forward rules and masquerade/snat after them, so a port forward
@@ -190,10 +214,22 @@ dnat       P2 tcp to public_ip port 50000-50010 in wan -> web    # several ports
   interfaces, so a typo is an error.
 * `eval`, `explain` and `query` follow a port forward from the client's side. `diff` lists added, removed, changed and
   reordered NAT, and `--fail-on-change` counts it.
-* Not covered: mapping whole networks 1:1, load balancing, and redirecting to the gateway itself. Reaching a server in
-  your own subnet through its public address (hairpin NAT) needs an extra `masquerade` and has not been tested.
+* **Several servers** get one connection each, in the order you list them, then it starts again. The rules must treat all
+  of them alike (E025), so the answer never depends on whose turn it is. polc does not check whether a server is alive:
+  one that is down still gets its share.
+* **`netmap`** joins two networks of the same size: machine .3 inside is machine .3 of the public network, for every port
+  and protocol, for connections from both sides. It acts on connections that cross the interface after `out`, so a machine
+  inside cannot use the public addresses. The rules still decide what is allowed.
+* **`redirect`** is for a program that listens on another port than visitors use. It needs `direction input` (E018), and
+  the rule names the port the program listens on. `to self` means every address of the machine; name one address to
+  redirect only that one. Programs on the machine itself still use the real port. Sending traffic that only passes
+  through to a program on the gateway (a transparent proxy) is not covered.
+* **A public address from inside your own network** (hairpin): leave out `in` in the port forward, and add a masquerade
+  back into the same network: `masquerade HAIR from lan_net out lan`. Without it the server answers past the gateway and
+  the connection fails. With it, the server sees the gateway's address for those connections.
 
-See [examples/store_router.pol](../examples/store_router.pol) and [examples/store_nat.pol](../examples/store_nat.pol).
+See [examples/store_router.pol](../examples/store_router.pol), [examples/store_nat.pol](../examples/store_nat.pol),
+[examples/office_nat.pol](../examples/office_nat.pol) and [examples/server_redirect.pol](../examples/server_redirect.pol).
 `tools/refenv_zones.py POLICY` checks all of this on a real kernel, with one network namespace per interface.
 
 Exit codes:
@@ -275,7 +311,7 @@ policies with different names, so two tables. Example: `examples/server_input.po
 * **W402** warns when a default-deny policy lets nobody reach TCP port 22, so you don't lock yourself out.
 * DHCPv6 answers are not recognised as replies by every setup. A machine that gets its address that way needs its own
   rule: `rule R5 allow udp from fe80::/10 to self port 546`.
-* `masquerade`, `snat` and `dnat` belong to forward policies (E018). `diff` refuses to compare an input policy with a forward one.
+* `masquerade`, `snat`, `dnat` and `netmap` belong to forward policies, `redirect` to input policies (E018). `diff` refuses to compare an input policy with a forward one.
 
 ### `direction output`: what the machine itself may open
 

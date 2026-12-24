@@ -72,19 +72,33 @@ def evaluate(policy: IRPolicy, pkt: Packet) -> Decision:
     return Decision(policy.default_action, DEFAULT)
 
 
-def translate(policy: IRPolicy, pkt: Packet):
-    """Apply the policy's port forwards (dnat) as the prerouting hook would.
+def undecided(policy: IRPolicy, pkt: Packet) -> list:
+    """The `maybe-` rules that could change what evaluate() says about this packet. Empty: the answer is certain.
+
+    A maybe-rule covers at least the traffic of the rule it stands for, so one that does not fit, or that stands below
+    the rule that decides, cannot matter. Nor do rules that would all say the same as the policy says without them."""
+    src, dst = ipaddress.ip_address(pkt.src), ipaddress.ip_address(pkt.dst)
+    at = next((i for i, r in enumerate(policy.rules) if matches(r, pkt, src, dst)), len(policy.rules))
+    final = policy.rules[at].action if at < len(policy.rules) else policy.default_action
+    found = [r for above, r in policy.maybe if above <= at and matches(r, pkt, src, dst)]
+    return found if any(r.action != final for r in found) else []
+
+
+def translate(policy: IRPolicy, pkt: Packet, turn: int = 0):
+    """Apply the policy's port forwards (dnat) as the prerouting hook would. Servers that take turns: `turn` picks one;
+    polc refuses a policy whose rules would treat them differently, so the decision is the same for all.
 
     Returns (packet as the forward hook sees it, the dnat rule or None). A packet that does not say where it
     arrives (iif None) is assumed to arrive where the port forward listens.
     """
-    if pkt.proto in ("tcp", "udp"):
-        d = ipaddress.ip_address(pkt.dst)
-        for n in policy.nat:
-            if n.kind == "dnat" and n.proto == pkt.proto and n.pub == d and n.pub_ports.contains(pkt.dport) \
-                    and (n.iif is None or pkt.iif is None or pkt.iif in n.iif):
-                port = pkt.dport if n.to_port is None else n.to_port
-                return replace(pkt, dst=str(n.to), dport=port), n
+    d = ipaddress.ip_address(pkt.dst)
+    for n in policy.nat:
+        if n.kind != "dnat" or n.fam != d.version or not (n.iif is None or pkt.iif is None or pkt.iif in n.iif):
+            continue
+        lo, hi = n.pub_range()
+        if lo <= int(d) <= hi and (n.is_map or n.proto == pkt.proto and n.pub_ports.contains(pkt.dport)):
+            port = pkt.dport if n.to_port is None else n.to_port
+            return replace(pkt, dst=str(n.translated(d, turn)), dport=port), n
     return pkt, None
 
 

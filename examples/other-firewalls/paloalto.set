@@ -1,0 +1,22 @@
+set zone trust network layer3 [ ethernet1/2 ethernet1/3 ]
+set zone untrust network layer3 ethernet1/1
+set address tills ip-netmask 10.20.0.0/24
+set address broken-till ip-netmask 10.20.0.66
+set address payment ip-range 10.50.1.10-10.50.1.12
+set address-group shop static [ tills payment ]
+set service card-terminal protocol tcp port 8443-8444,9100
+set rulebase security rules "Block broken till" from trust to any source broken-till destination any application any service any action drop
+set rulebase security rules Payments from trust
+set rulebase security rules Payments to untrust
+set rulebase security rules Payments source [ tills ]
+set rulebase security rules Payments destination payment
+set rulebase security rules Payments source-user any
+set rulebase security rules Payments category any
+set rulebase security rules Payments application any
+set rulebase security rules Payments service [ service-https card-terminal ]
+set rulebase security rules Payments action allow
+set rulebase security rules Payments profile-setting group default
+set rulebase security rules Web from trust to untrust source any destination any application [ web-browsing ssl ] service application-default action allow
+set rulebase security rules Old disabled yes
+set rulebase security rules Old from any to any source any destination any application any service any action allow
+set rulebase security rules "Everyone but the shop" from untrust to trust source shop negate-source yes destination tills application any service service-http action allow

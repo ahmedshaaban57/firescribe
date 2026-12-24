@@ -1,0 +1,259 @@
+{
+ "kernel": "6.8.0-155-generic",
+ "ip": 6,
+ "checks": [
+  {
+   "option": "reject",
+   "check": "tcp: reject answers, deny is silent, allow opens",
+   "expected": [
+    "refused",
+    "silent",
+    "open"
+   ],
+   "observed": [
+    "refused",
+    "silent",
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "reject",
+   "check": "udp: reject answers",
+   "expected": "refused",
+   "observed": "refused",
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "each: the 4th try in a row is dropped",
+   "expected": [
+    "open",
+    "open",
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "open",
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "each: another machine has its own count",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "shared: another machine finds it used up",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "connections",
+   "check": "two at a time; a third waits until one ends",
+   "expected": [
+    "open",
+    "open",
+    "silent",
+    "open",
+    "open"
+   ],
+   "observed": [
+    "open",
+    "open",
+    "silent",
+    "open",
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc+0: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc+2: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc-5: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "exclude",
+   "check": "not group: .11 passes",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "exclude",
+   "check": "not group: .12 is in the group",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "protocols",
+   "check": "esp, gre, sctp and the rest each reach their own rule",
+   "expected": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "observed": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "an address from the wrong side is dropped",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "... by the antispoof rule",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "a normal address still passes",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "without it the policy rule lets the packet in",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "clamp_mss",
+   "check": "clamp_mss no: the server learns the smaller size",
+   "expected": false,
+   "observed": false,
+   "agree": true
+  },
+  {
+   "option": "clamp_mss",
+   "check": "clamp_mss yes: the server learns the smaller size",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "output",
+   "check": "the machine itself may only open what the policy lists",
+   "expected": [
+    "open",
+    "refused",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "refused",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "output",
+   "check": "its own programs still talk to each other",
+   "expected": "open",
+   "observed": "open",
+   "agree": true
+  },
+  {
+   "option": "log_limit",
+   "check": "no log_limit: 20 dropped tries, log lines",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "log_limit",
+   "check": "log_limit 2: 20 dropped tries, log lines",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  }
+ ],
+ "mismatches": 0
+}

@@ -268,8 +268,8 @@ def main():
     skipped = [p for p in probes if p[0] == p[1]]
     probes = [p for p in probes if p[0] != p[1]]
     from polc.evaluator import source_nat_of, translate
-    if pol.uses_interfaces:
-        sys.exit("refenv_forward: this policy has zones; use tools/refenv_zones.py, which builds one network per interface")
+    if pol.uses_interfaces or any(n.is_map or n.servers or n.word == "redirect" for n in pol.nat):
+        sys.exit("refenv_forward: this policy has zones or a newer kind of NAT; use tools/refenv_zones.py, which builds one network per interface")
     if pol.nat and not a.raw_nft:
         base_srcs = sorted({x[0] for x in probes if ":" not in x[0]})[:3] + ["192.0.2.77"]
         probes += [(s, str(n.pub), n.pub_ports.ranges[0].lo, n.proto) for n in pol.nat

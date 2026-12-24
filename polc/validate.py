@@ -28,6 +28,7 @@ IFNAME_RE = re.compile(r"^[A-Za-z0-9_.@:+-]{1,15}$")  # Linux IFNAMSIZ 16 incl. 
 RESERVED = {"any", "self", "not", "tcp", "udp", "icmp", "from", "to", "port", "type", "rule", "net", "allow", "deny", "in"}
 ZONE_RESERVED = {"other", "out"}
 DIRECTIONS = ("forward", "input", "output")
+MAYBE = {"maybe-allow": ALLOW, "maybe-deny": DENY}  # an imported rule that nobody has decided yet: see polc/vendors
 OTHER_HOOKS = {"prerouting", "postrouting", "ingress", "egress"}
 
 from .services import SERVICES as WELL_KNOWN, definition as _service_definition  # noqa: E402
@@ -45,6 +46,7 @@ class _Lowerer:
     def __init__(self, ast: PolicyAst, sink: DiagnosticSink, today: datetime.date):
         self.ast, self.sink, self.today = ast, sink, today
         self.expired: list[IRRule] = []
+        self.maybe: list[tuple[int, IRRule]] = []
         self.families: tuple[int, ...] = (4,)
         self.nets: dict[str, tuple] = {}   # name -> (AddrMatch nets tuple, Loc)
         self.ports: dict[str, tuple] = {}  # name -> (tuple[PortRange], Loc)
@@ -587,7 +589,7 @@ class _Lowerer:
                 ids[r.rule_id] = r.id_loc
 
             act = r.action.text
-            if act not in (ALLOW, DENY, "reject"):
+            if act not in (ALLOW, DENY, "reject", *MAYBE):
                 hint = {"accept": "allow", "permit": "allow", "drop": "deny", "block": "deny"}.get(act)
                 self.sink.error("E001", f"invalid action '{act}'", r.action.loc,
                                 help=f"did you mean '{hint}'?" if hint else "use `allow`, `deny` or `reject`")
@@ -660,8 +662,11 @@ class _Lowerer:
             if ok and src and dst and dport:
                 if not fams:
                     continue
-                rule = IRRule(r.rule_id, DENY if act == "reject" else act, proto, src, dst, dport, r.id_loc, len(out),
+                rule = IRRule(r.rule_id, DENY if act == "reject" else MAYBE.get(act, act), proto, src, dst, dport, r.id_loc, len(out),
                               expires, fams, r.log, iif, oif, act == "reject", when, limits)
+                if act in MAYBE:
+                    self.undecided(rule, r, len(out))
+                    continue
                 self.option_notes(rule, r)
                 if expires is not None and expires < self.today:
                     self.expired.append(rule)
@@ -676,6 +681,14 @@ class _Lowerer:
                                    rule_id=r.rule_id, help="after that date, recompiling drops it")
                 out.append(rule)
         return out
+
+    def undecided(self, rule: IRRule, r, above: int):
+        self.maybe.append((above, rule))
+        line = self.sink.sources[r.loc.file].splitlines()[r.loc.line - 1]
+        why = line.partition("#")[2].partition("Not sure: ")[2].strip()
+        self.sink.error("E024", f"rule {r.rule_id} is not decided" + (f": {why}" if why else ""), r.action.loc, rule_id=r.rule_id,
+                        help=f"change `{r.action.text}` to `{rule.action}` and name exactly what it is about, or delete the line. "
+                             "Until then no ruleset is made")
 
     def option_notes(self, rule: IRRule, r):
         if rule.when is not None and _day_unsure(rule.when, self.utc_offset):
@@ -763,10 +776,14 @@ class _Lowerer:
 
     def nat(self, taken: dict) -> list[IRNat]:
         out = []
-        if self.ast.nat and self.ast.direction is not None and self.ast.direction.value != "forward":
-            self.sink.error("E018", f"{self.ast.nat[0].kind} needs `direction forward`", self.ast.nat[0].id_loc,
-                            help="address translation belongs in the policy for routed traffic")
-            return out
+        here = self.ast.direction.value if self.ast.direction is not None else None
+        for n in self.ast.nat if here is not None else ():
+            need = "input" if n.kind == "redirect" else "forward"
+            if here != need:
+                self.sink.error("E018", f"{n.kind} needs `direction {need}`", n.id_loc,
+                                help="a redirected connection ends at this machine, so it belongs in the policy that protects it"
+                                if need == "input" else "address translation belongs in the policy for routed traffic")
+                return out
         for n in self.ast.nat:
             ok = True
             if not RULE_ID_RE.match(n.nat_id):
@@ -780,7 +797,8 @@ class _Lowerer:
                 ok = False
             else:
                 taken[n.nat_id] = n.id_loc
-            new = self.port_forward(n, out) if n.kind == "dnat" else self.source_nat(n)
+            new = self.port_forward(n, out) if n.kind in ("dnat", "redirect") else \
+                self.network_map(n, out) if n.kind == "netmap" else self.source_nat(n)
             if ok:
                 out += new
         return out
@@ -805,25 +823,95 @@ class _Lowerer:
     def port_forward(self, n, before: list[IRNat]) -> list[IRNat]:
         proto = n.proto.text
         if proto not in ("tcp", "udp"):
-            self.sink.error("E016", f"dnat protocol must be tcp or udp, found '{proto}'", n.proto.loc,
+            self.sink.error("E016", f"{n.kind} protocol must be tcp or udp, found '{proto}'", n.proto.loc,
                             help="a port forward is for TCP or UDP")
-        pub, to = self.hosts(n.pub, "public address"), self.hosts(n.to, "internal address")
+        whole = n.kind == "redirect" and n.pub.text == "self"  # every address of this machine
+        pub = dict.fromkeys(self.families) if whole else self.hosts(n.pub, "public address")
+        servers = self.servers(n) if n.kind == "dnat" else {} if pub is None else {f: (a,) for f, a in pub.items()}
         ports, to_port = self.nat_ports(n)
         iif = self.nat_interfaces(n.iif) if n.iif is not None else None
-        if proto not in ("tcp", "udp") or None in (pub, to, ports) or (n.iif is not None and iif is None):
+        if proto not in ("tcp", "udp") or None in (pub, servers, ports) or (n.iif is not None and iif is None):
             return []
         out = [IRNat(n.nat_id, "dnat", n.id_loc, f, proto=proto, pub=pub[f], pub_ports=ports, iif=iif,
-                     iif_label=n.iif.text if n.iif else None, to=to[f], to_port=to_port)
-               for f in self.nat_families(n, pub, to, "the public address", "the internal address")]
+                     iif_label=n.iif.text if n.iif else None, to=servers[f][0], to_port=to_port,
+                     word="redirect" if n.kind == "redirect" else None, servers=servers[f] if len(servers[f]) > 1 else ())
+               for f in self.nat_families(n, pub, servers, "the public address", "the internal address")]
         for x in out:
-            for o in before:
-                if o.kind == "dnat" and (o.proto, o.pub) == (x.proto, x.pub) and _ports_meet(o.pub_ports, x.pub_ports) \
-                        and (o.iif is None or x.iif is None or set(o.iif) & set(x.iif)):
-                    self.sink.error("E017", f"dnat {n.nat_id} forwards {x.proto} {x.pub} port {ports.label} again", n.id_loc,
-                                    notes=[(o.loc, "first forwarded here")],
-                                    help="the first dnat rule wins; remove or change one of them")
-                    return []
+            o = next((o for o in before if _takes_from(o, x)), None)
+            if o is not None:
+                self.sink.error("E017", f"{n.kind} {n.nat_id} forwards {x.proto} {x.pub or 'self'} port {ports.label} again", n.id_loc,
+                                notes=[(o.loc, "first forwarded here")],
+                                help="the first rule that fits wins; put this one first, or change one of them" if o.is_map
+                                else "the first dnat rule wins; remove or change one of them")
+                return []
         return out
+
+    def servers(self, n) -> Optional[dict]:
+        """{IP version: (addresses that take turns)}: only versions that every listed server has."""
+        each = [self.hosts(r, "internal address") for r in n.servers]
+        if None in each:
+            return None
+        twice = next((r for i, r in enumerate(n.servers) if each[i] in each[:i]), None)
+        if twice is not None:
+            self.sink.error("E016", f"'{twice.text}' is listed twice", twice.loc, help="every server gets one turn; list it once")
+            return None
+        fams = set.intersection(*(set(x) for x in each))
+        if any(set(x) != fams for x in each):
+            self.sink.error("E016", f"the servers of dnat {n.nat_id} do not all have the same IP versions", n.id_loc,
+                            help="give every server an address of each version, or use one port forward for each version")
+            return None
+        return {f: tuple(x[f] for x in each) for f in fams}
+
+    def network_map(self, n, before: list[IRNat]) -> list[IRNat]:
+        """netmap: machine .7 inside is machine .7 of the public network, for connections in both directions."""
+        if n.src_in:
+            self.sink.error("E016", "netmap takes a network, without `in`", n.src_in[0].loc,
+                            help="it already looks at the interface after `out`")
+            return []
+        for r in (*n.src, n.to):
+            if r.text in ("any", "self") or r.text in self.zones:
+                self.sink.error("E016", f"netmap needs a network, not '{r.text}'", r.loc, help="write e.g. 10.20.0.0/24")
+                return []
+        src, to, oif = self.addr_match(n.src, "network"), self.addr_match([n.to], "public network"), self.nat_interfaces(n.oif)
+        if None in (src, to, oif):
+            return []
+        a, b = ({f: m.nets_of(f) for f in self.families if m.nets_of(f)} for m in (src, to))
+        for m, r in ((a, n.src[0]), (b, n.to)):
+            if any(len(x) != 1 for x in m.values()):
+                self.sink.error("E016", f"netmap {n.nat_id}: '{r.text}' must be one network", r.loc,
+                                help="write one line for each network; each needs a public network of its own")
+                return []
+        out = []
+        for f in self.nat_families(n, a, b, "the inside network", "the public network"):
+            inside, public = a[f][0], b[f][0]
+            if inside.prefixlen != public.prefixlen:
+                self.sink.error("E016", f"netmap {n.nat_id}: {inside} and {public} are not the same size", n.to.loc,
+                                help="every machine inside needs one public address, so both need the same number after the /")
+                return []
+            if inside.overlaps(public):
+                self.sink.error("E016", f"netmap {n.nat_id}: {inside} and {public} overlap", n.to.loc,
+                                help="the public network must be a different one")
+                return []
+            one = dict(nat_id=n.nat_id, loc=n.id_loc, fam=f, word="netmap", src=src)
+            out += [IRNat(kind="dnat", pub=public, to=inside, iif=oif, iif_label=n.oif.text, **one),
+                    IRNat(kind="snat", to=public, oif=oif, oif_label=n.oif.text, **one)]
+        for x in out:
+            o = next((o for o in before if x.kind == "dnat" and o.is_map and _takes_from(o, x)), None)
+            if o is not None:
+                self.sink.error("E017", f"netmap {n.nat_id} uses public addresses that {o.nat_id} already uses", n.id_loc,
+                                notes=[(o.loc, "used here")], help="give each inside network its own public network")
+                return []
+        return out
+
+    def redirect_targets(self, nat, rules):
+        """After `redirect ... to self` the kernel picks which address of this machine the connection has, so a rule for
+        one address of it could not be predicted."""
+        for n in nat:
+            if n.word == "redirect" and n.pub is None:
+                r = next((r for r in rules if not r.dst.is_any and r.proto in (n.proto, ALL) and r.dport.contains(n.to_port)), None)
+                if r is not None:
+                    self.sink.error("E016", f"redirect {n.nat_id} is for every address of this machine, but rule {r.rule_id} names one", n.loc,
+                                    notes=[(r.loc, "this rule")], help=f"write that address instead of `self` in {n.nat_id}, or `to self` in {r.rule_id}")
 
     def unused(self):
         for name, (_, loc) in sorted({**self.nets, **self.ports, **self.zones, **self.times}.items()):
@@ -875,6 +963,14 @@ def _merge_ports(ranges) -> tuple[PortRange, ...]:
     return tuple(out)
 
 
+def _takes_from(o: IRNat, x: IRNat) -> bool:
+    """Does the earlier rule `o` take connections that `x`, also a dnat, is written for?"""
+    if o.kind != "dnat" or o.fam != x.fam or not (o.iif is None or x.iif is None or set(o.iif) & set(x.iif)):
+        return False
+    (a, b), (c, d) = o.pub_range(), x.pub_range()
+    return a <= d and c <= b and (o.is_map or x.is_map or o.proto == x.proto and _ports_meet(o.pub_ports, x.pub_ports))
+
+
 def _ports_meet(a: PortMatch, b: PortMatch) -> bool:
     return any(x.lo <= y.hi and y.lo <= x.hi for x in a.ranges for y in b.ranges)
 
@@ -887,11 +983,12 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
     lw.definitions()
     rules = lw.rules()
     nat = lw.nat({r.rule_id: r.loc for r in list(rules) + list(lw.expired)})
+    lw.redirect_targets(nat, rules)
     lw.unused()
     if not ast.rules and not ast.nat:
         sink.warning("W104", "policy has no rules; every connection gets the default action",
                      Loc(ast.file, 1, 1))
-    if sink.has_errors():
+    if any(d.code != "E024" for d in sink.errors):
         return None
     return IRPolicy(
         name=name, source_file=ast.file,
@@ -902,5 +999,5 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
         zones=tuple((n, ifs) for n, (ifs, _) in lw.zones.items()),
         nets=tuple((n, nets) for n, (nets, _) in lw.nets.items()),
         utc_offset=lw.utc_offset, log_limit=lw.log_limit, **lw.flags,
-        as_of=lw.today if any(r.expires for r in ast.rules) else None,
+        as_of=lw.today if any(r.expires for r in ast.rules) else None, maybe=tuple(lw.maybe),
     )

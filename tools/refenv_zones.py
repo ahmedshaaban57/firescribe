@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import ipaddress
 import json
 import os
 import subprocess
@@ -46,7 +47,7 @@ def derive(pol, cap: int) -> list[Packet]:
     fixed = lambda p, i=None, o=None: Packet(p.src, p.dst, p.dport, p.proto,  # noqa: E731
                                              i or (p.iif if p.iif in names else OTHER),
                                              None if outs == [None] else o or (p.oif if p.oif in names else OTHER))
-    found = []
+    found, own = [], {4: "10.77.0.1", 6: "fd00:77::1"}  # an address for the machine itself, for `to self`
     for b, _act, _rid in partition(pol):
         if b[2] == (0, 0) and b[3][0] != 1:
             continue
@@ -57,10 +58,18 @@ def derive(pol, cap: int) -> list[Packet]:
         net = None if n.src is None or n.src.is_any else n.src.nets_of(n.fam)[0]
         src = str(net[min(9, net.num_addresses - 1)]) if net else {4: "192.0.2.77", 6: "2001:db8:77::1"}[n.fam]
         for i in names:
-            for o in names:
-                if n.kind == "dnat":
+            for o in outs:
+                if n.is_map:  # both directions, for two machines of the network
+                    for k in {0, min(9, n.to.num_addresses - 1)}:
+                        far = {4: "192.0.2.77", 6: "2001:db8:77::1"}[n.fam]
+                        for q in [Packet("0.0.0.0", "0.0.0.0", 443, "tcp"), *found[:40]]:
+                            p = Packet(far, str(n.pub[k]), q.dport, q.proto, i, o) if n.kind == "dnat" else \
+                                Packet(str(next(iter(n.src.nets_of(n.fam)))[k]), far, q.dport, q.proto, i, o)
+                            if n.kind == "dnat" or evaluate(pol, translate(pol, p)[0]).action == "allow":
+                                found.append(p)
+                elif n.kind == "dnat":
                     lo, hi = n.pub_ports.ranges[0].lo, n.pub_ports.ranges[-1].hi
-                    found += [Packet(src, str(n.pub), p, n.proto, i, o) for p in {lo, hi, hi + 1}]
+                    found += [Packet(src, str(n.pub or own[n.fam]), p, n.proto, i, o) for p in {lo, hi, hi + 1}]
                 else:  # any flow the policy lets through between these two interfaces
                     found += [Packet(src, q.dst, q.dport, q.proto, i, o) for q in list(found[:40])
                               if q.dst != src and (":" in q.dst) == (n.fam == 6)
@@ -79,7 +88,6 @@ def derive(pol, cap: int) -> list[Packet]:
 
 
 def usable(p: Packet, wire: Packet) -> bool:
-    import ipaddress
     a, b = ipaddress.ip_address(p.src), ipaddress.ip_address(wire.dst)
     odd = any(x.is_multicast or x.is_loopback or x.is_link_local or x.is_unspecified or int(x) == 2**x.max_prefixlen - 1
               or (x.version == 4 and int(x) >> 28 == 15) or (x.version == 6 and int(x) >> 120 == 0) for x in (a, b))
@@ -176,7 +184,7 @@ def main():
     table = f"polc_{pol.name}"
     wires = {p: translate(pol, p)[0] for p in probes}
     tcp = ",".join(sorted({str(w.dport) for w in wires.values() if w.proto == "tcp"}))
-    udp = ",".join(sorted({f"{w.dst}@{w.dport}" for w in wires.values() if w.proto == "udp"}))
+    udp = ",".join(sorted({f"{w.dst}@{w.dport}" for p in probes for turn in range(4) for w in [translate(pol, p, turn)[0]] if w.proto == "udp"}))
     servers, logs = [], {}
     for name in ([None] if local else names):
         logs[name] = tempfile.NamedTemporaryFile(suffix=".peers", delete=False).name
@@ -190,7 +198,8 @@ def main():
             want = evaluate(pol, wire)
             sn = source_nat_of(pol, wire) if want.action == "allow" else None
             lab.place("add", p.src, p.iif)
-            lab.place("add", wire.dst, p.oif)
+            for x in dn.servers if dn and dn.servers else (wire.dst,):  # servers that take turns: any of them may be next
+                lab.place("add", str(x), p.oif)
             seen_before, before = Path(logs[p.oif]).stat().st_size, counters(table)
             mode = {"udp": "probe-udp", "icmp": "probe-icmp"}.get(p.proto, "probe")
 
@@ -209,7 +218,7 @@ def main():
             nat = {n.nat_id for n in (dn, sn) if n}
             peer = want_peer = None
             if got == "allow" and p.proto != "icmp":
-                want_peer = p.src if not sn else str(sn.to) if sn.to else lab.gateway_address(p.oif, ":" in p.src)
+                want_peer = p.src if not sn else str(sn.translated(ipaddress.ip_address(p.src))) if sn.to else lab.gateway_address(p.oif, ":" in p.src)
                 for _ in range(25):
                     lines = Path(logs[p.oif]).read_bytes()[seen_before:].decode().splitlines()
                     if lines:
@@ -222,7 +231,8 @@ def main():
                          "nat": sorted(nat), "nat_observed": sorted(hit & nat_ids), "source_seen": peer,
                          "source_expected": want_peer, "agree": ok, **({"retried": True} if retried else {})})
             lab.place("del", p.src, p.iif)
-            lab.place("del", wire.dst, p.oif)
+            for x in dn.servers if dn and dn.servers else (wire.dst,):
+                lab.place("del", str(x), p.oif)
     finally:
         for s in servers:
             s.kill()

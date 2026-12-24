@@ -112,10 +112,10 @@ def nat_diff(old: IRPolicy, new: IRPolicy) -> list[dict]:
 
     def meaning(ns):
         return [(n.kind, n.fam, None if n.src is None else n.src.nets, n.iif and set(n.iif), n.oif and set(n.oif),
-                 n.proto, n.pub, n.pub_ports and n.pub_ports.ranges, n.to, n.to_port) for n in ns]
+                 n.proto, n.pub, n.pub_ports and n.pub_ports.ranges, n.to, n.to_port, n.servers) for n in ns]
 
     def text(ns):
-        return " and ".join(dict.fromkeys(f"{n.kind} {n}" for n in ns))
+        return " and ".join(dict.fromkeys(f"{n.name} {n}" for n in ns))
 
     def changed(x, y):
         s, t = text(x), text(y)

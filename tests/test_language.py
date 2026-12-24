@@ -2,6 +2,7 @@
 import datetime
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -185,3 +186,22 @@ def test_every_option_on_a_real_kernel(tmp_path):
     p = subprocess.run([sys.executable, str(ROOT / "tools/refenv_options.py"), "--json", str(out)], capture_output=True, text=True, timeout=120)
     assert p.returncode == 0, p.stdout + p.stderr
     assert len(json.loads(out.read_text())["checks"]) >= 22
+
+
+@pytest.mark.kernel
+@pytest.mark.skipif(os.geteuid() != 0 or not shutil.which("nft"), reason="UNVERIFIED: needs root and nft")
+@pytest.mark.parametrize("direction", ["forward", "input"])
+def test_verify_live_reads_the_antispoof_chain(direction, tmp_path):
+    to = "10.9.0.0/24" if direction == "forward" else "self"
+    pol = tmp_path / "a.pol"
+    pol.write_text(f"policy a\ndirection {direction}\ndefault deny\nantispoof yes\nrule A allow tcp from any to {to} port 80\n")
+    text = compile_file(pol).nft
+    changes = [("", ""), ("oif missing counter drop", "oif missing counter accept"), ("hook prerouting priority dstnat", "hook postrouting priority srcnat"),
+               ("daddr type unicast", "daddr type multicast") if direction == "forward" else ("type != unicast", "type unicast")]
+    for i, (old, new) in enumerate(changes):
+        assert old in text
+        (tmp_path / f"{i}.nft").write_text(text.replace(old, new) if old else text)
+    script = "; ".join(f"nft -f {tmp_path}/{i}.nft; {sys.executable} -m polc verify-live {pol} >/dev/null 2>&1; echo $?" for i in range(len(changes)))
+    r = subprocess.run(["unshare", "-n", "sh", "-c", script], capture_output=True, text=True, cwd=ROOT)
+    codes = r.stdout.split()
+    assert codes[0] == "0" and "0" not in codes[1:] and len(codes) == len(changes), r.stdout + r.stderr

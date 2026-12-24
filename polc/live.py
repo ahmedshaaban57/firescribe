@@ -93,6 +93,20 @@ def list_json(*what: str) -> list[dict]:
     return json.loads(p.stdout)["nftables"]
 
 
+_EACH = re.compile(r" add @\S+ \{ ip6? saddr (?:limit rate over (\d+)/(\w+)(?: burst (\d+) packets)?|ct count over (\d+)) \} .*# handle (\d+)$")
+
+
+def _each_from_text(family: str, table: str) -> dict[int, dict]:
+    """Rule handle -> the statement a rule runs for each source. nft 1.0.2 (Ubuntu 22.04) leaves it out of its JSON."""
+    out = {}
+    for line in nft("-a", "list", "table", family, table).stdout.splitlines():
+        if m := _EACH.search(line):
+            rate, per, burst, count, handle = m.groups()
+            out[int(handle)] = {"ct count": {"val": int(count), "inv": True}} if count else {
+                "limit": {"rate": int(rate), "per": per, "burst": int(burst or 5), "inv": True}}
+    return out
+
+
 def _elems(v, sets) -> list[str] | None:
     """Turn a JSON match right-hand side into address/port strings; None = unsupported."""
     if isinstance(v, str) and v.startswith("@"):
@@ -129,6 +143,21 @@ def _nets(items: list[str]):
     return out
 
 
+# Counts packets and accepts them all; loading it makes the kernel track the connections that are open now.
+SEEN = "table inet polc_seen { " + " ".join(
+    f"chain {c} {{ type filter hook {h} priority 0; ct state new,established counter; }};" for c, h in (("in", "input"), ("out", "output"))) + " }"
+
+
+def _spoof_chain_ok(rules: list[dict], hook: str) -> bool:
+    """One rule in a forward policy; behind two exceptions in an input policy (loopback, IPv6 neighbour discovery)."""
+    if len(rules) != {"forward": 1, "input": 3}.get(hook) or rules[-1].get("comment") != "polc:builtin antispoof":
+        return False
+    fibs = {m["left"]["fib"]["result"]: m for e in rules[-1]["expr"] if "fib" in (m := e.get("match") or {"left": {}})["left"]}
+    kind = fibs.get("type")
+    return bool("oif" in fibs and any("drop" in e for e in rules[-1]["expr"]) and kind and kind["right"] == "unicast"
+                and kind["op"] == ("==" if hook == "forward" else "!=") and all("accept" in r["expr"][-1] for r in rules[:-1]))
+
+
 def read_live(table: str, family: str = "inet", hook: str = "forward"):
     """Read a polc table from the kernel (`nft -j list table`), independently of the text reader.
 
@@ -141,6 +170,7 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
     if not objs:
         raise LiveError(f"table {family} {table} is not loaded")
     sets, default, rules, foreign, builtins, limits, seq, logged = {}, "deny", [], [], set(), {}, [], set()
+    each, spoof = None, []
     for o in objs:
         if "set" in o:
             s = o["set"]
@@ -150,7 +180,10 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
         elif "chain" in o and o["chain"].get("hook") == hook and o["chain"]["name"] == hook:
             default = "allow" if o["chain"].get("policy") == "accept" else "deny"
     for o in objs:
-        if "rule" in o and o["rule"].get("chain") == "mss":
+        if "rule" in o and o["rule"].get("chain") == "antispoof":
+            spoof.append(o["rule"])
+            continue
+        if "rule" in o and o["rule"].get("chain") == "clamp":
             cid = o["rule"].get("comment", "")
             if cid == "polc:builtin clamp-mss":
                 builtins.add("clamp-mss")
@@ -183,6 +216,9 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
                 does = does or next(iter(e))
                 continue
             if word and ("limit" in e or "set" in e or "ct count" in e):
+                if "set" in e and "stmt" not in e["set"]:
+                    each = _each_from_text(family, table) if each is None else each
+                    e = {"set": {**e["set"], "stmt": [each[r["handle"]]] if r["handle"] in each else []}}
                 does = _live_limit(e, word, limits)
                 continue
             m = e.get("match")
@@ -245,6 +281,10 @@ def read_live(table: str, family: str = "inet", hook: str = "forward"):
         if word is None:
             rule["log"] = rule["log"] or rid in logged
             rules.append(rule)
+    if _spoof_chain_ok(spoof, hook) and any("chain" in o and o["chain"]["name"] == "antispoof" and o["chain"].get("hook") == "prerouting" for o in objs):
+        builtins.add("antispoof")
+    elif spoof:
+        foreign.append({"handle": spoof[0].get("handle"), "why": "the antispoof chain is not the one polc wrote", "expr": spoof[-1]["expr"]})
     return default, rules, foreign, builtins, seq
 
 
@@ -293,12 +333,15 @@ def _live_nat_rule(r: dict) -> tuple | None:
         m = e.get("match")
         if "counter" in e:
             continue
-        kind = next((k for k in ("dnat", "snat", "masquerade") if k in e), None)
+        kind = next((k for k in ("dnat", "snat", "masquerade", "redirect") if k in e), None)
         if kind:
             act = (kind, e[kind] or {})
             continue
         if not m or m.get("op") not in ("==", "in"):
             return None
+        if m["left"] == {"fib": {"result": "type", "flags": ["daddr"]}} and m["right"] == "local":
+            f["local"] = True
+            continue
         left, vals = m["left"], _elems(m["right"], {})
         key, pl = left.get("meta", {}).get("key"), left.get("payload", {})
         if vals is None:
@@ -317,12 +360,32 @@ def _live_nat_rule(r: dict) -> tuple | None:
             f["dport"] = tuple(sorted((int(a), int(b or a)) for a, _, b in (v.partition("-") for v in vals)))
         else:
             return None
-    if act is None or set(act[1]) - {"addr", "port", "family"}:
+    if act is None or set(act[1]) - {"addr", "port", "family", "flags", "type_flags"} or f.get("local", False) != (act[0] == "redirect"):
         return None
-    if act[0] == "dnat":
-        pub = f["daddr"][0].split("/")[0] if f["daddr"] and len(f["daddr"]) == 1 else f["daddr"]
-        return ("dnat", rid, f["fam"], f["proto"], pub, f["dport"], f["iif"], act[1].get("addr"), act[1].get("port"))
-    return (act[0], rid, f["fam"], f["iif"], f["oif"], f["saddr"], act[1].get("addr"))
+    to, port = _live_nat_target(act[1])
+    if act[0] in ("dnat", "redirect"):
+        pub = re.sub(r"/(32|128)$", "", f["daddr"][0]) if f["daddr"] and len(f["daddr"]) == 1 else f["daddr"]
+        return ("dnat", rid, f["fam"], f["proto"], pub, f["dport"], f["iif"], to, port)
+    return (act[0], rid, f["fam"], f["iif"], f["oif"], f["saddr"], to)
+
+
+def _live_nat_target(act: dict) -> tuple:
+    """(new address, new port) as selfcheck.nat_tuples() writes them; anything unexpected as it is, so that it differs."""
+    to, port = act.get("addr"), act.get("port")
+    if act.get("flags") or act.get("type_flags"):
+        net = to.get("prefix") if isinstance(to, dict) else None
+        good = net and (act.get("flags"), act.get("type_flags")) == ("netmap", "prefix")
+        return (f"{net['addr']}/{net['len']}" if good else str(act)), port
+    if isinstance(to, dict):
+        try:
+            gen, turns = to["map"]["key"]["numgen"], to["map"]["data"]["set"]
+            if gen != {"mode": "inc", "mod": len(turns), "offset": 0} or [k for k, _ in turns] != list(range(len(turns))):
+                return str(to), port
+            pairs = [v["concat"] if isinstance(v, dict) else [v, None] for _, v in turns]
+            return (tuple(a for a, _ in pairs), pairs[0][1]) if len({p for _, p in pairs}) == 1 else (str(to), port)
+        except (KeyError, TypeError, ValueError):
+            return str(to), port
+    return to, port
 
 
 def verify(policy, table: str | None = None) -> list[str]:
@@ -373,7 +436,7 @@ def hits(policy) -> list[dict]:
     seen: dict[str, dict] = {}
     for o in objs:
         r = o.get("rule")
-        if not r or r.get("chain") != policy.direction or not r.get("comment", "").startswith("polc:"):
+        if not r or r.get("chain") not in (policy.direction, "antispoof") or not r.get("comment", "").startswith("polc:"):
             continue
         words = r["comment"].removeprefix("polc:").split()
         rid, kind = (words[1], "decided") if words[0] == "builtin" else (words[0], "over" if words[-1].startswith("over-") else "decided")
@@ -501,7 +564,17 @@ def apply(res, timeout: int, check_cmd: str | None = None, allow_host: bool = Fa
                      start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      env=dict(os.environ, POLC_STATE_DIR=str(STATE_DIR)))
-    nft("-f", "-", stdin=res.nft)  # atomic: one transaction replaces only this table
+    if pol.direction == "output":
+        # Answers leave only on connections the machine knows. If nothing tracked connections until now, the SSH connection
+        # that runs this would freeze, so let it be seen first. The table that sees it accepts everything.
+        nft("-f", "-", stdin=SEEN)
+        print(f"polc: loading table inet {table}", flush=True)
+        time.sleep(1)
+    try:
+        nft("-f", "-", stdin=res.nft)  # atomic: one transaction replaces only this table
+    finally:
+        if pol.direction == "output":
+            nft("delete", "table", "inet", "polc_seen")
     print(f"polc: loaded table inet {table} ({len(pol.rules)} policy rules)")
 
     problems = verify(pol, table)

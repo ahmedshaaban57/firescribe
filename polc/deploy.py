@@ -10,6 +10,7 @@ block you it never arrives, and the timer puts the old rules back.
 """
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -44,6 +45,19 @@ cat <<'POLC_RULES'
 say() { echo "polc: $*"; }
 fail() { say "$*" >&2; exit 1; }
 loaded() { nft list table inet "$TABLE" >/dev/null 2>&1; }
+seen() {               # Rules for outgoing traffic let answers out only on connections the machine knows. If nothing tracked
+                       # connections until now, the SSH connection that runs this would freeze: let it be seen first.
+  [ "@HOOK@" = output ] || return 0
+  nft -f - <<'SEEN'
+@SEEN@
+SEEN
+  say "loading $TABLE"; sleep 1
+}
+load() {
+  seen; rc=0; rules | nft -f - || rc=1
+  if [ "@HOOK@" = output ]; then nft delete table inet polc_seen; fi
+  return $rc
+}
 old_rules() {
   echo "table inet $TABLE"; echo "delete table inet $TABLE"
   if [ -f "$DIR/previous.nft" ]; then cat "$DIR/previous.nft"; fi
@@ -55,7 +69,7 @@ back() {               # rename is atomic, so only one of rollback, confirm and 
 
 case "${1:-help}" in
 check) rules | nft -c -f - && say "the rules are valid here; nothing was changed" ;;
-start) rules | nft -f - && say "loaded $TABLE" ;;
+start) load && say "loaded $TABLE" ;;
 try)
   SEC=${2:-60}
   case $SEC in *[!0-9]*|'') fail "seconds must be a number" ;; esac
@@ -68,7 +82,7 @@ try)
   echo "$$" > "$DIR/pending"
   if command -v setsid >/dev/null 2>&1; then S=setsid; else S=nohup; fi
   $S sh "$DIR/script.sh" _timer "$SEC" "$$" </dev/null >/dev/null 2>&1 &
-  rules | nft -f - || { rm -f "$DIR/pending"; fail "could not load the rules; nothing was changed"; }
+  load || { rm -f "$DIR/pending"; fail "could not load the rules; nothing was changed"; }
   say "loaded $TABLE; the old rules return in $SEC seconds unless you confirm" ;;
 _timer)
   sleep "$2"
@@ -114,13 +128,20 @@ def script(res) -> str:
     """The ruleset of a compiled policy as a shell script."""
     p = res.policy
     text = SCRIPT
-    for k, v in (("@NAME@", p.name), ("@TABLE@", table_name(p)), ("@SHA@", p.source_sha256), ("@RULES@", res.nft)):
+    for k, v in (("@SEEN@", live.SEEN), ("@NAME@", p.name), ("@TABLE@", table_name(p)), ("@HOOK@", p.direction), ("@SHA@", p.source_sha256), ("@RULES@", res.nft)):
         text = text.replace(k, v)
     return text
 
 
 class SshError(live.LiveError):
     pass
+
+
+def _words(command: str) -> list[str]:
+    """Split a command line. On Windows a backslash is part of a path, not an escape."""
+    if os.name != "nt":
+        return shlex.split(command)
+    return [w.strip("\"'") for w in shlex.split(command, posix=False)]
 
 
 class Host:
@@ -131,7 +152,7 @@ class Host:
             raise SshError(f"'{target}' is not a machine; write user@address or a name from ~/.ssh/config")
         self.target = target
         # always a connection of its own: a shared one would pass even when the new rules block new connections
-        self.ssh = [*shlex.split(ssh), "-T", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={wait}",
+        self.ssh = [*_words(ssh), "-T", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={wait}",
                     "-o", "ControlMaster=no", "-o", "ControlPath=none", "--", target]
         self.wait = wait
 

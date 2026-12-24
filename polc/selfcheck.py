@@ -50,13 +50,13 @@ def chain_lines(nft_text: str, chain: str) -> list[str]:
 
 _NAT_IF = r'(?:iifname (?P<iif>\{[^}]*\}|\S+) )?'
 _NAT_RE = {
-    "prerouting": re.compile(r'^\s*' + _NAT_IF + r'(?P<ip>ip6?) daddr (?P<pub>\S+) meta l4proto (?P<proto>tcp|udp) '
-                             r'(?P=proto) dport (?P<ports>\{[^}]*\}|\S+) counter (?P<kind>dnat) (?P=ip) to '
-                             r'(?:\[(?P<to6>[^\]]+)\]:(?P<p6>\d+)|(?P<to4>[\d.]+):(?P<p4>\d+)|(?P<to>\S+)) '
+    "prerouting": re.compile(r'^\s*' + _NAT_IF + r'(?:meta nfproto ipv(?P<fam>[46]) (?P<local>fib daddr type local)|(?P<ip>ip6?) daddr (?P<pub>\S+)) '
+                             r'(?:meta l4proto (?P<proto>tcp|udp) (?P=proto) dport (?P<ports>\{[^}]*\}|\S+) )?counter '
+                             r'(?:redirect to :(?P<redirect>\d+)|dnat (?P=ip) (?P<prefix>prefix )?to (?P<to>numgen inc mod \d+ map \{[^}]*\}|\S+)) '
                              r'comment "polc:(?P<id>\S+) '),
     "postrouting": re.compile(r'^\s*' + _NAT_IF + r'oifname (?P<oif>\{[^}]*\}|\S+) meta nfproto ipv(?P<fam>[46]) '
                               r'(?:(?P<ip>ip6?) saddr (?P<src>\{[^}]*\}|\S+) )?counter '
-                              r'(?:(?P<kind>masquerade)|snat (?P<ip2>ip6?) to (?P<to>\S+)) comment "polc:(?P<id>\S+) '),
+                              r'(?:(?P<kind>masquerade)|snat (?P<ip2>ip6?) (?P<prefix>prefix )?to (?P<to>\S+)) comment "polc:(?P<id>\S+) '),
 }
 
 
@@ -66,6 +66,19 @@ def _names(v):
 
 def _port_pairs(items) -> tuple:
     return tuple(sorted((int(lo), int(hi or lo)) for lo, _, hi in (x.partition("-") for x in items)))
+
+
+def _nat_target(text: str):
+    """(address, port): `a`, `a:port`, `[a]:port`, a network, or a tuple of addresses that take turns."""
+    m = re.fullmatch(r"numgen inc mod (\d+) map \{(.*)\}", text)
+    if m:
+        turns = [[x.strip() for x in item.split(" : ")] for item in m[2].split(",")]
+        if [k for k, _ in turns] != [str(i) for i in range(int(m[1]))]:
+            return "turns out of order", None
+        addrs, _, ports = zip(*(v.partition(" . ") for _, v in turns))
+        return (addrs, int(ports[0]) if ports[0] else None) if len(set(ports)) == 1 else ("different ports", None)
+    m = re.fullmatch(r"\[([^\]]+)\]:(\d+)|([\d.]+):(\d+)", text)
+    return (m[1] or m[3], int(m[2] or m[4])) if m else (text, None)
 
 
 def read_nat(nft_text: str) -> list[tuple]:
@@ -80,14 +93,20 @@ def read_nat(nft_text: str) -> list[tuple]:
             if not m:
                 out.append(("unreadable", line.strip()))
             elif chain == "prerouting":
-                port = m["p6"] or m["p4"]
-                out.append(("dnat", m["id"], 6 if m["ip"] == "ip6" else 4, m["proto"], m["pub"],
-                            _port_pairs(_items(m["ports"])), _names(m["iif"]), m["to6"] or m["to4"] or m["to"],
-                            int(port) if port else None))
+                to, port = (None, int(m["redirect"])) if m["redirect"] else _nat_target(m["to"])
+                if (m["prefix"] is not None) != ("/" in (m["pub"] or "")) or (m["prefix"] and "/" not in to) \
+                        or (m["local"] is not None) != (m["redirect"] is not None):
+                    out.append(("unreadable", line.strip()))
+                    continue
+                out.append(("dnat", m["id"], int(m["fam"]) if m["fam"] else 6 if m["ip"] == "ip6" else 4, m["proto"], m["pub"],
+                            m["ports"] and _port_pairs(_items(m["ports"])), _names(m["iif"]), to, port))
             elif {m["ip"], m["ip2"]} - {None, "ip" if m["fam"] == "4" else "ip6"}:
                 out.append(("unreadable", line.strip()))  # an address of the other IP version
             else:
                 src = None if m["src"] is None else tuple(sorted(str(ipaddress.ip_network(x)) for x in _items(m["src"])))
+                if (m["prefix"] is not None) != ("/" in (m["to"] or "")):
+                    out.append(("unreadable", line.strip()))
+                    continue
                 out.append((m["kind"] or "snat", m["id"], int(m["fam"]), _names(m["iif"]), _names(m["oif"]), src, m["to"]))
     return out
 
@@ -96,11 +115,13 @@ def nat_tuples(policy: IRPolicy) -> list[tuple]:
     """What the NAT chains must contain: port forwards first (prerouting), then the source rules (postrouting)."""
     def names(ifs):
         return None if ifs is None else tuple(sorted(ifs))
-    return [("dnat", n.nat_id, n.fam, n.proto, str(n.pub), tuple((r.lo, r.hi) for r in n.pub_ports.ranges), names(n.iif),
-             str(n.to), n.to_port) for n in policy.nat if n.kind == "dnat"] + \
+    def text(x):  # one address is written without its /32
+        return None if x is None else str(x).removesuffix(f"/{x.max_prefixlen}")
+    return [("dnat", n.nat_id, n.fam, n.proto, text(n.pub), n.pub_ports and tuple((r.lo, r.hi) for r in n.pub_ports.ranges),
+             names(n.iif), tuple(map(text, n.servers)) or text(n.to if n.pub is not None else None), n.to_port) for n in policy.nat if n.kind == "dnat"] + \
            [(n.kind, n.nat_id, n.fam, names(n.iif), names(n.oif),
              None if n.src.is_any else tuple(sorted(str(x) for x in n.src.nets_of(n.fam))),
-             str(n.to) if n.to else None) for n in policy.nat if n.kind != "dnat"]
+             text(n.to)) for n in policy.nat if n.kind != "dnat"]
 
 
 def _field(line: str, key: str):
@@ -502,9 +523,18 @@ def _fixed_lines(policy: IRPolicy) -> list[str]:
         out += [f'{"iif" if policy.direction == "input" else "oif"} "lo" counter accept comment "polc:builtin loopback"',
                 "meta l4proto ipv6-icmp icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, "
                 'nd-neighbor-advert } counter accept comment "polc:builtin ipv6-discovery"']
-    if policy.antispoof:
-        out.append('fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"')
     return out
+
+
+def _antispoof_lines(policy: IRPolicy) -> list[str]:
+    """The chain of `antispoof yes`, also written out here on purpose."""
+    if not policy.antispoof:
+        return []
+    drop = 'fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"'
+    own = ["fib daddr type unicast " + drop] if policy.direction == "forward" else [
+        'iif "lo" accept', "meta l4proto ipv6-icmp icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, "
+        "nd-neighbor-advert } accept", "fib daddr type != unicast " + drop]
+    return ["type filter hook prerouting priority dstnat + 10; policy accept;", *own]
 
 
 def selfcheck(policy: IRPolicy, nft_text: str):
@@ -516,10 +546,13 @@ def selfcheck(policy: IRPolicy, nft_text: str):
     bad = []
     want_fixed = _fixed_lines(policy)
     got_fixed = [ln.strip() for ln in chain_lines(nft_text, policy.direction)
-                 if re.search(r'comment "polc:builtin (loopback|ipv6-discovery|antispoof)"|\btype filter hook\b', ln)]
+                 if re.search(r'comment "polc:builtin (loopback|ipv6-discovery)"|\btype filter hook\b', ln)]
     if got_fixed != want_fixed:
         bad.append((None, want_fixed, got_fixed))
-    mss = [ln.strip() for ln in chain_lines(nft_text, "mss") if ln.strip()]
+    spoof = [ln.strip() for ln in chain_lines(nft_text, "antispoof") if ln.strip()]
+    if spoof != _antispoof_lines(policy):
+        bad.append((None, f"antispoof {policy.antispoof}", spoof))
+    mss = [ln.strip() for ln in chain_lines(nft_text, "clamp") if ln.strip()]
     if mss != (["type filter hook forward priority mangle; policy accept;",
                 'tcp flags syn tcp option maxseg size set rt mtu comment "polc:builtin clamp-mss"'] if policy.clamp_mss else []):
         bad.append((None, f"clamp_mss {policy.clamp_mss}", mss))

@@ -15,8 +15,8 @@
 | NAT: share one address | yes | yes |
 | NAT: fixed source address | yes | yes |
 | NAT: port forward | yes | yes |
-| NAT: redirect to this machine | yes | no |
-| NAT: share between servers | yes | no |
+| NAT: redirect to this machine | yes | yes |
+| NAT: share between servers | yes | yes |
 | TCP flags | yes | no |
 | source ports | yes | no |
 | MAC addresses | yes | no |
@@ -29,4 +29,4 @@
 | undo by timer in the script | yes | yes |
 | rule name and line inside the kernel | no | yes |
 
-28 signatures: FirewallFabrik 27, FireScribe 17.
+28 signatures: FirewallFabrik 27, FireScribe 19.

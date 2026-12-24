@@ -109,15 +109,75 @@ New in the generator (`enriched_policy`): `reject`, `limit`, `connections`, `dur
 | Judge | Size | Result |
 |---|---|---|
 | z3, policies with the new options | 600 policies, 529 compiled | 71,843 / 71,843 agree, 529 / 529 proved equal |
-| Kernel 6.18, real traffic per option (tools/refenv_options.py) | 22 checks | 22 / 22 (IPv4 only) |
+| Kernel 6.18, real traffic per option (tools/refenv_options.py) | 22 checks | 22 / 22 (IPv4) |
+| Kernel 6.8 in a virtual machine, the same with `--ipv6 --slow 5` | 22 checks | 22 / 22 (IPv6) |
 
 z3 proves which connections reach a limited rule. It does not count: that the limit itself holds is what the kernel checks show.
 
 The older judges were repeated at a smaller size on the new code: z3 175,213 / 175,213 over 600 policies with 545 / 545
 compiled ones proved equal; kernel 143 / 143 forward, 127 / 127 input and 548 / 548 zone packets; Aerleon 0 differences over
-8 policies; fuzzing 1514 / 1514; kill `polc apply` 6 / 6 restored. Normal suite: 414 passed, 5 skipped. The new options
-were not run over IPv6 on a real kernel.
+8 policies; fuzzing 1514 / 1514; kill `polc apply` 6 / 6 restored. Normal suite: 414 passed, 5 skipped.
 Raw JSON: docs/evidence/hard/run6/.
+
+## Run 7: rules read from other firewalls, 2026-12-23
+
+| Judge | Size | Result |
+|---|---|---|
+| A second reading of each format, written apart from the importer (tests/test_vendors.py) | about 63,000 random connections over 420 random FortiGate, Palo Alto, Huawei and ASA rule lists | every certain answer matches; the others are reported as "can't be sure" |
+| Aerleon 1.18.0 as the writer | Palo Alto and ASA configurations it generated | read without a wrong decision |
+| Kernel 6.18, the four samples in examples/other-firewalls with their one unsure rule decided | 380 connections, IPv4 | 380 / 380 fates and deciding rules match |
+
+Limits: no real FortiGate, Palo Alto, Huawei or ASA was used. The second reading comes from the same public documents, so a
+misread document would mislead both. 100 IPv6 connections were skipped because this kernel has no IPv6.
+Raw JSON: docs/evidence/hard/run7/.
+
+## Run 8: published configurations, 2026-12-24
+
+206 files from public GitHub repositories (about 30 owners) that hold rules of one of the four firewalls: exports people published,
+saved labs of Huawei's simulator, the makers' cloud templates, and factory settings. Many templates look alike. The files are
+not copied here; [run8/result.json](evidence/hard/run8/result.json) lists them by number, without the owners' names.
+
+| Check | Size | Result |
+|---|---|---|
+| Can it be read? | 206 files | 184 read: 702 rules converted, 340 "not sure", 132 left out. 22 refused with a reason, 11 of them because they hold no rules |
+| A second reading, from the raw text, by code that shares nothing with the importer (run8/second_reading.py) | 172 files, 1,500 random TCP and UDP connections each, IPv4 | 235,789 connections where both are certain: 0 differences. In the rest at least one of the two says "not sure" |
+
+The files found faults that our own samples had not shown. All are fixed, with tests in tests/test_vendors.py:
+
+- **The one difference in the comparison:** in a FortiGate text where a line lacked its `set`, the line was obeyed, so a rule allowed more than the device would.
+- **56 Huawei files with rules were refused** because an encrypted password held a quotation mark.
+- A rule without an action was only thought able to allow. It may also block, so the answer is now "can't be sure" both ways.
+- `delete` lines of a Palo Alto script were ignored, and a command that the terminal had cut in two went unnoticed.
+- An ASA older than 9.0 has separate lists for IPv6; its `any` was read as both. Ports after a group of protocols
+  (`object-group TCPUDP ... eq domain`) were not read, and one unreadable address put the whole line in doubt.
+- A policy of 17 rules took 19 seconds to check. It now takes 1.5; the result is the same.
+
+Limits: a published text is not a device. Nobody saw what the real firewall answered. The 8 Palo Alto files in `set` or Panorama form and 4 ASA
+files were read, but not compared by the second reading. Ping, IPv6 and traffic to the firewall itself were not compared.
+
+## Run 9: the remaining kinds of NAT, 2026-12-23
+
+New: `netmap`, port forwards to several servers, `redirect`, and a public address used from inside (hairpin). The generator
+writes the first three, and z3 reads them from the generated text.
+
+| Judge | Size | Result |
+|---|---|---|
+| z3, policies with rule options and the new NAT | 600 policies, 505 compiled | 77,337 / 77,337 agree, 505 / 505 proved equal |
+| Kernel 6.18, real traffic (tools/refenv_options.py) | 39 checks, 12 of them for the new NAT | 39 / 39 (IPv4) |
+| Kernel 6.8 in a virtual machine, the same with `--ipv6 --slow 8` | 39 checks | 39 / 39 (IPv6) |
+| Kernel 5.15 of Ubuntu 22.04 in a virtual machine, the same | 39 checks | 39 / 39 (IPv6) |
+| nft 1.0.2 of Ubuntu 22.04: load every example and read it back with `verify-live` | 17 policies | 17 / 17 |
+
+The older judges were repeated on the new code at a smaller size: z3 234,923 / 234,923 over 799 policies, with 732 / 732
+compiled ones proved equal; kernel 548 / 548 zone packets over 20 policies. Not repeated: Aerleon, fuzzing, killing
+`polc apply`, and the random kernel run without zones. Normal suite: 510 passed, 6 skipped.
+
+Two disagreements came up while building this, both in the test tools. z3 gave ICMP packets a port of their own and called an
+unchanged one "changed". And the hairpin check first passed without its masquerade, because this kernel's bridge showed
+the machines' direct packets to the gateway's connection tracking; the check now turns that off, as a real switch behaves.
+
+Not tried: `netmap`, server turns and `redirect` on real network cards, and a server that is down (polc does not detect it).
+Raw JSON: docs/evidence/hard/run9/.
 
 ### Found later by CI (GitHub runner, kernel 7.0 with IPv6)
 The first CI run failed two normal kernel tests on GitHub's runner: one IPv6 TCP connection that the

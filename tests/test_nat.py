@@ -9,6 +9,7 @@ import json
 import shutil
 import subprocess
 import sys
+from ipaddress import ip_address
 from pathlib import Path
 
 import pytest
@@ -225,3 +226,105 @@ def test_nat_on_real_traffic(tmp_path):
     assert masq and all(x["peer"][1] == "172.31.1.1" for x in masq)       # gateway address
     assert plain and all(x["peer"][1] == x["src"] for x in plain)          # untouched source
     assert [x for x in rows if "dnat" in x and x["observed"][0] == "deny"]  # P2 from outside lan is denied
+
+
+# ---- netmap, servers that take turns, redirect ---------------------------------------------------------------------
+OFFICE = ROOT / "examples" / "office_nat.pol"
+SERVER = ROOT / "examples" / "server_redirect.pol"
+SELF = "policy p\ndirection input\ndefault deny\nrule R1 allow tcp from any to self port 8080\n"
+
+
+def test_netmap_keeps_the_machine_number_in_both_directions():
+    pol = compile_file(str(OFFICE)).policy
+    p, n = translate(pol, Packet("192.0.2.10", "198.51.100.19", 554, "tcp", "eth0", "eth1"))
+    assert (p.dst, p.dport, n.nat_id) == ("10.20.7.3", 554, "CAMS") and evaluate(pol, p).rule_id == "WATCH"
+    s = source_nat_of(pol, Packet("10.20.7.3", "192.0.2.10", 443, "tcp", "eth1", "eth0"))
+    assert (s.nat_id, str(s.translated(ip_address("10.20.7.3")))) == ("CAMS", "198.51.100.19")
+    p, n = translate(pol, Packet("10.20.0.9", "198.51.100.19", 554, "tcp", "eth1", "eth0"))
+    assert n is None and p.dst == "198.51.100.19"                         # only what arrives through `out`
+
+
+def test_servers_take_turns_and_the_answer_is_the_same():
+    pol = compile_file(str(OFFICE)).policy
+    p = Packet("9.9.9.9", "203.0.113.5", 443, "tcp", "eth0", "eth1")
+    assert [translate(pol, p, turn)[0].dst for turn in range(3)] == ["10.20.0.81", "10.20.0.82", "10.20.0.81"]
+    assert "numgen inc mod 2 map { 0 : 10.20.0.81 . 443, 1 : 10.20.0.82 . 443 }" in compile_file(str(OFFICE)).nft
+
+
+def test_redirect_is_seen_by_the_rules_as_the_new_port():
+    res = _self("redirect D1 tcp to self port 80 -> port 8080\n")
+    assert "fib daddr type local meta l4proto tcp tcp dport 80 counter redirect to :8080" in res.nft
+    p, n = translate(res.policy, Packet("9.9.9.9", "10.0.0.1", 80, "tcp"))
+    assert (p.dst, p.dport, n.nat_id) == ("10.0.0.1", 8080, "D1") and evaluate(res.policy, p).action == "allow"
+
+
+def _self(extra):
+    return compile_text(SELF + extra, "p.pol")
+
+
+@pytest.mark.parametrize("line,code", [
+    ("netmap N1 from 10.20.0.0/24 out wan0 to 203.0.113.0/25\n", "E016"),   # not the same size
+    ("netmap N1 from any out wan0 to 203.0.113.0/24\n", "E016"),
+    ("netmap N1 from 10.20.0.0/24 out wan0 to 10.20.0.0/24\n", "E016"),     # overlap
+    ("netmap N1 from 10.20.0.0/24, 10.21.0.0/24 out wan0 to 203.0.113.0/24\n", "E016"),
+    ("netmap N1 from 10.20.0.0/24 out wan0 to 203.0.113.0/24\nnetmap N2 from 10.21.0.0/24 out wan0 to 203.0.113.0/24\n", "E017"),
+    ("netmap N1 from 10.20.0.0/24 to 203.0.113.0/24\n", "E001"),            # missing out
+    ("dnat P1 tcp to 203.0.113.5 port 443 -> web, web\n", "E016"),          # listed twice
+    ("dnat P1 tcp to 203.0.113.5 port 443 -> web, 10.50.1.11\n", "E025"),   # R1 allows only one of them
+    ("redirect D1 tcp to self port 80 -> port 8080\n", "E018"),             # this machine is not the destination
+])
+def test_newer_nat_errors(line, code):
+    res = _c(line)
+    assert not res.ok and code in codes(res), res.sink.render()
+
+
+@pytest.mark.parametrize("line,code", [
+    ("netmap N1 from 10.20.0.0/24 out wan0 to 203.0.113.0/24\n", "E018"),
+    ("rule R2 allow tcp from any to 10.0.0.1 port 8080\nredirect D1 tcp to self port 80 -> port 8080\n", "E016"),
+    ("redirect D1 tcp to self port 80 -> port 8080\nredirect D2 tcp to self port 80 -> port 8081\n", "E017"),
+    ("redirect D1 tcp to self port 80\n", "E001"),
+])
+def test_redirect_errors(line, code):
+    res = _self(line)
+    assert not res.ok and code in codes(res), res.sink.render()
+
+
+def test_a_redirect_to_a_port_no_rule_allows_is_dead():
+    assert "W401" in codes(_self("redirect D1 tcp to self port 80 -> port 9090\n"))
+
+
+@pytest.mark.parametrize("path,old,new", [
+    (OFFICE, "dnat ip prefix to 10.20.7.0/28", "dnat ip prefix to 10.20.8.0/28"),
+    (OFFICE, "snat ip prefix to 198.51.100.16/28", "snat ip prefix to 198.51.100.32/28"),
+    (OFFICE, "1 : 10.20.0.82 . 443", "1 : 10.20.0.83 . 443"),
+    (OFFICE, "mod 2 map", "mod 3 map"),                                     # every third connection would fail
+    (SERVER, "redirect to :8443", "redirect to :8444"),
+    (SERVER, "fib daddr type local meta l4proto tcp tcp dport 80 ", "meta l4proto tcp tcp dport 80 "),
+])
+def test_selfcheck_catches_changes_in_the_newer_kinds(path, old, new):
+    res = compile_file(str(path))
+    assert selfcheck(res.policy, res.nft) == [] and old in res.nft
+    assert selfcheck(res.policy, res.nft.replace(old, new))
+
+
+def test_diff_sees_a_new_server(tmp_path):
+    new = tmp_path / "office_nat.pol"
+    new.write_text(OFFICE.read_text(encoding="utf-8").replace("net web        = web1, web2", "net web        = web1, web2, 10.20.0.83")
+                   .replace("-> web1, web2 ", "-> web1, web2, 10.20.0.83 "), encoding="utf-8")
+    r = subprocess.run([PY, "-m", "polc", "diff", str(OFFICE), str(new)], capture_output=True, text=True, cwd=ROOT)
+    assert "SITE" in r.stdout and "10.20.0.83" in r.stdout
+
+
+@pytest.mark.kernel
+@pytest.mark.skipif(not _netns_ok(), reason="UNVERIFIED: needs unshare -n and nft")
+@pytest.mark.parametrize("path,old,new", [
+    (OFFICE, "10.20.0.82 . 443", "10.20.0.83 . 443"), (OFFICE, "prefix to 10.20.7.0/28", "prefix to 10.20.8.0/28"),
+    (SERVER, "redirect to :8080", "redirect to :8081")])
+def test_verify_live_reads_the_newer_kinds(path, old, new, tmp_path):
+    text = compile_file(str(path)).nft
+    (tmp_path / "a.nft").write_text(text)
+    (tmp_path / "b.nft").write_text(text.replace(old, new))
+    script = "; ".join(f"nft -f {tmp_path}/{x}.nft && {PY} -m polc verify-live {path} >/dev/null 2>&1; echo $?" for x in "ab")
+    r = subprocess.run(["unshare", "-n", "sh", "-c", script], capture_output=True, text=True, cwd=ROOT)
+    good, bad = r.stdout.split()
+    assert good == "0" and bad != "0", r.stdout + r.stderr

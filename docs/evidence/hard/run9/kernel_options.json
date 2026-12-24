@@ -1,0 +1,548 @@
+{
+ "kernel": "6.18.44-fc-v5705",
+ "ip": 4,
+ "checks": [
+  {
+   "option": "reject",
+   "check": "tcp: reject answers, deny is silent, allow opens",
+   "expected": [
+    "refused",
+    "silent",
+    "open"
+   ],
+   "observed": [
+    "refused",
+    "silent",
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "reject",
+   "check": "udp: reject answers",
+   "expected": "refused",
+   "observed": "refused",
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "each: the 4th try in a row is dropped",
+   "expected": [
+    "open",
+    "open",
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "open",
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "each: another machine has its own count",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "limit",
+   "check": "shared: another machine finds it used up",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "connections",
+   "check": "two at a time; a third waits until one ends",
+   "expected": [
+    "open",
+    "open",
+    "silent",
+    "open",
+    "open"
+   ],
+   "observed": [
+    "open",
+    "open",
+    "silent",
+    "open",
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc+0: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc+2: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "during",
+   "check": "clock at utc-5: this hour opens, next hour and tomorrow do not",
+   "expected": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "silent",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "exclude",
+   "check": "not group: .11 passes",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "exclude",
+   "check": "not group: .12 is in the group",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "protocols",
+   "check": "esp, gre, sctp and the rest each reach their own rule",
+   "expected": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "observed": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "an address from the wrong side is dropped",
+   "expected": [
+    "silent"
+   ],
+   "observed": [
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "... by the antispoof rule",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "a normal address still passes",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "without it the policy rule lets the packet in",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "through a port forward: the false address is dropped, a normal one passes",
+   "expected": [
+    "silent",
+    "open"
+   ],
+   "observed": [
+    "silent",
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "input, antispoof yes: a normal address reaches this machine",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "input, antispoof yes: a false address is stopped before the rules",
+   "expected": false,
+   "observed": false,
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "input, antispoof no: a normal address reaches this machine",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "antispoof",
+   "check": "input, antispoof no: a false address reaches the rules",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "clamp_mss",
+   "check": "clamp_mss no: the server learns the smaller size",
+   "expected": false,
+   "observed": false,
+   "agree": true
+  },
+  {
+   "option": "clamp_mss",
+   "check": "clamp_mss yes: the server learns the smaller size",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "output",
+   "check": "the machine itself may only open what the policy lists",
+   "expected": [
+    "open",
+    "refused",
+    "silent"
+   ],
+   "observed": [
+    "open",
+    "refused",
+    "silent"
+   ],
+   "agree": true
+  },
+  {
+   "option": "output",
+   "check": "its own programs still talk to each other",
+   "expected": "open",
+   "observed": "open",
+   "agree": true
+  },
+  {
+   "option": "log_limit",
+   "check": "no log_limit: 20 dropped tries, log lines",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "log_limit",
+   "check": "log_limit 2: 20 dropped tries, log lines",
+   "expected": true,
+   "observed": true,
+   "agree": true
+  },
+  {
+   "option": "netmap",
+   "check": "arriving: public .11 is inside .11, and .12 is .12",
+   "expected": [
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ]
+   ],
+   "observed": [
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "netmap",
+   "check": "leaving: inside .12 is seen as public .12",
+   "expected": [
+    [
+     "10.1.0.11",
+     "203.0.113.12"
+    ]
+   ],
+   "observed": [
+    [
+     "10.1.0.11",
+     "203.0.113.12"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "netmap",
+   "check": "a port the rules do not allow stays closed",
+   "expected": [
+    [
+     "silent"
+    ]
+   ],
+   "observed": [
+    [
+     "silent"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "turns",
+   "check": "six connections go around the three servers twice",
+   "expected": [
+    [
+     "10.2.0.10",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.10",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ]
+   ],
+   "observed": [
+    [
+     "10.2.0.10",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.10",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.11",
+     "10.1.0.11"
+    ],
+    [
+     "10.2.0.12",
+     "10.1.0.11"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "redirect",
+   "check": "port 80 is answered by the program on 8080, at both addresses of the machine",
+   "expected": [
+    [
+     "10.1.0.11"
+    ],
+    [
+     "10.1.0.11"
+    ]
+   ],
+   "observed": [
+    [
+     "10.1.0.11"
+    ],
+    [
+     "10.1.0.11"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "redirect",
+   "check": "another port stays closed",
+   "expected": [
+    [
+     "silent"
+    ]
+   ],
+   "observed": [
+    [
+     "silent"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "redirect",
+   "check": "connections that only pass through are left alone",
+   "expected": [
+    "open"
+   ],
+   "observed": [
+    "open"
+   ],
+   "agree": true
+  },
+  {
+   "option": "redirect",
+   "check": "... and never met the redirect",
+   "expected": 2,
+   "observed": 2,
+   "agree": true
+  },
+  {
+   "option": "redirect",
+   "check": "for one address of the machine",
+   "expected": [
+    [
+     "10.2.0.1",
+     "10.1.0.11"
+    ],
+    [
+     "silent"
+    ]
+   ],
+   "observed": [
+    [
+     "10.2.0.1",
+     "10.1.0.11"
+    ],
+    [
+     "silent"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "hairpin",
+   "check": "without a masquerade the answer goes past the gateway and is lost",
+   "expected": [
+    [
+     "silent"
+    ]
+   ],
+   "observed": [
+    [
+     "silent"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "hairpin",
+   "check": "with it, the machine inside gets through",
+   "expected": [
+    [
+     "10.3.0.10",
+     "10.3.0.1"
+    ]
+   ],
+   "observed": [
+    [
+     "10.3.0.10",
+     "10.3.0.1"
+    ]
+   ],
+   "agree": true
+  },
+  {
+   "option": "hairpin",
+   "check": "from outside, the server still sees the real sender",
+   "expected": [
+    [
+     "10.3.0.10",
+     "10.1.0.11"
+    ]
+   ],
+   "observed": [
+    [
+     "10.3.0.10",
+     "10.1.0.11"
+    ]
+   ],
+   "agree": true
+  }
+ ],
+ "mismatches": 0
+}

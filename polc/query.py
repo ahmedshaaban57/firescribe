@@ -85,21 +85,27 @@ def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, port
     for n in policy.nat:
         if n.kind != "dnat":
             continue
-        moved, caught, one = [], [], (int(n.pub), int(n.pub))
-        for r in n.pub_ports.ranges:
+        moved, caught = [], []
+        first = n.pub_range()[0]
+        for p in [(0, 65535)] if n.is_map else n.pub_ports.intervals():
             for i in ifaces.intervals(n.iif):
-                pn = PROTOCOLS[n.proto]
-                b = ((0, FAMILY_MAX[n.fam]), one, (r.lo, r.hi), (pn, pn), (n.fam, n.fam), i, ifaces.all, ifaces.week)
+                pn = (0, 255) if n.is_map else (PROTOCOLS[n.proto],) * 2
+                b = ((0, FAMILY_MAX[n.fam]), n.pub_range(), p, pn, (n.fam, n.fam), i, ifaces.all, ifaces.week)
                 caught.append(b)
                 for q in rest:
                     if _intersects(q, b):
-                        s, _, p, *tail = _intersect(q, b)
-                        moved.append((s, (int(n.to), int(n.to)), p if n.to_port is None else (n.to_port, n.to_port), *tail))
+                        s, d, p2, *tail = _intersect(q, b)
+                        if n.is_map:  # the same machine numbers, in the inside network
+                            d = tuple(int(n.to.network_address) + x - first for x in d)
+                        elif n.to is not None:
+                            d = (int(n.to), int(n.to))
+                        moved.append((s, d, p2 if n.to_port is None else (n.to_port, n.to_port), *tail))
         rest = subtract_all(rest, caught)
         found = []
         for act, rid, regs, ex in search_boxes(policy, action, moved) if moved else ():
             port = ex.dport if n.to_port is None else n.pub_ports.ranges[0].lo
-            client = replace(ex, dst=str(n.pub), dport=port)
+            dst = n.pub if not n.is_map else n.pub.network_address + (int(ipaddress.ip_address(ex.dst)) - int(n.to.network_address))
+            client = replace(ex, dst=str(dst or ex.dst), dport=port)
             assert translate(policy, client) == (ex, n), "query/port forward disagree"
             found.append((act, rid, regs, client))
         if found:
@@ -114,7 +120,7 @@ def render(policy: IRPolicy, found) -> str:
         return "no matching connections\n"
     out = ""
     for n, results in found:
-        out += f"through port forward {n.nat_id} ({n}):\n" if n else ""
+        out += f"through {n.word or 'port forward'} {n.nat_id} ({n}):\n" if n else ""
         out += _render(policy, results)
     return out
 
@@ -131,22 +137,28 @@ def analyze_nat(policy: IRPolicy, sink) -> None:
     """NAT rules checked against the forward policy and each other (exact).
 
     W401: every source is denied, so the port forward can never carry a connection.
+    E025: servers that take turns are not treated alike, so a connection would work or fail by chance.
     N401: only some sources get through; names the rules that allow and deny.
     W403: earlier masquerade/snat rules already take everything this one could translate.
     """
     ifaces, forwards = policy.interfaces, {}
     for n in policy.nat:
-        if n.kind == "dnat":
+        if n.kind == "dnat" and not n.is_map:  # a netmap that lets nobody in still serves the way out
             forwards.setdefault(n.nat_id, []).append(n)
     for ns in forwards.values():
         n, allow, deny = ns[0], [], []
-        where, target = " and ".join(map(str, ns)), " and ".join(dict.fromkeys(str(x.to) for x in ns))
+        where, target = " and ".join(map(str, ns)), " and ".join(dict.fromkeys(str(y or "this machine") for x in ns for y in x.servers or (x.to,)))
         ports = n.pub_ports.label if n.to_port is None else n.to_port
         for x in ns:
-            pn = PROTOCOLS[x.proto]
-            q = [((0, FAMILY_MAX[x.fam]), (int(x.to), int(x.to)), p, (pn, pn), (x.fam, x.fam), i, ifaces.all, ifaces.week)
-                 for p in (x.pub_ports.intervals() if x.to_port is None else [(x.to_port, x.to_port)])
-                 for i in ifaces.intervals(x.iif)]
+            q = _arrivals(x, x.to, ifaces)
+            mine = _open_to(policy, q) if x.servers else []
+            unlike = next((y for y in x.servers[1:] for his in [_open_to(policy, _arrivals(x, y, ifaces))]
+                           if subtract_all(mine, his) or subtract_all(his, mine)), None)
+            if unlike:
+                sink.error("E025", f"dnat {n.nat_id}: the rules do not treat {x.to} and {unlike} alike", n.loc,
+                           help="connections take turns between the servers, so some would fail; allow the same sources to every "
+                                "one of them, for example with one name that holds all servers")
+                return
             res = search_boxes(policy, None, q)
             allow += [(rid, regs) for act, rid, regs, _ in res if act == "allow"]
             # The internal address is reached through one interface. Rules that allow it name that interface, so
@@ -156,7 +168,7 @@ def analyze_nat(policy: IRPolicy, sink) -> None:
                 not outs or any(b[6][0] <= hi and lo <= b[6][1] for b in regs for lo, hi in outs))]
         names = [", ".join(dict.fromkeys(rid for rid, _ in x)) for x in (allow, deny)]
         if not allow:
-            sink.warning("W401", f"port forward {n.nat_id} ({where}) is dead: the forward policy denies every "
+            sink.warning("W401", f"port forward {n.nat_id} ({where}) is dead: the policy denies every "
                                  f"source to {target} port {ports} ({names[1]})",
                          n.loc, help=f"add an allow rule for {n.proto} to {target} port {ports}, "
                                      f"or remove {n.nat_id}")
@@ -173,8 +185,22 @@ def analyze_nat(policy: IRPolicy, sink) -> None:
             earlier += mine
     for n, rest in left.values():
         if not rest:
-            sink.warning("W403", f"{n.kind} {n.nat_id} never runs: earlier NAT rules already translate everything it covers",
+            sink.warning("W403", f"{n.name} {n.nat_id} never runs: earlier NAT rules already translate everything it covers",
                          n.loc, help=f"the first NAT rule that fits decides; move {n.nat_id} up, or delete it")
+
+
+def _arrivals(n, to, ifaces) -> list[Box]:
+    """What the rules see of the connections that port forward `n` sends to `to`."""
+    pn = PROTOCOLS[n.proto]
+    dst = n.pub_range() if to is None else (int(to), int(to))
+    return [((0, FAMILY_MAX[n.fam]), dst, p, (pn, pn), (n.fam, n.fam), i, ifaces.all, ifaces.week)
+            for p in (n.pub_ports.intervals() if n.to_port is None else [(n.to_port, n.to_port)])
+            for i in ifaces.intervals(n.iif)]
+
+
+def _open_to(policy: IRPolicy, q: list[Box]) -> list[Box]:
+    """Who gets through, whatever the server's address and the interface towards it."""
+    return [(b[0], b[2], *b[3:6], b[7]) for _, _, regs, _ in search_boxes(policy, "allow", q) for b in regs]
 
 
 def analyze_input(policy: IRPolicy, sink) -> None:

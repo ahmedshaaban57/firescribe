@@ -1,0 +1,1513 @@
+{
+ "policy": "huawei.pol",
+ "kernel": "6.18.44-fc-v5705",
+ "hook": "forward",
+ "probes": [
+  {
+   "packet": "tcp 10.20.0.66 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 0.0.0.1:80 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Web"
+   ],
+   "observed": [
+    "allow",
+    "Web"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 192.0.2.1 -> 198.51.100.1:80 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Web"
+   ],
+   "observed": [
+    "allow",
+    "Web"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "192.0.2.1",
+   "source_expected": "192.0.2.1",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.66 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.66 -> 198.51.100.1:65535 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:8443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "udp 10.20.0.66 -> 198.51.100.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9100 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.0",
+   "source_expected": "10.20.0.0",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "sctp 10.20.0.66 -> 198.51.100.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.67 -> 10.50.1.10:9100 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.67",
+   "source_expected": "10.20.0.67",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "esp 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.10:443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.201",
+   "source_expected": "10.20.0.201",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ah 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.10:8443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.201",
+   "source_expected": "10.20.0.201",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 0.0.0.1:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "gre 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.10:9100 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.201",
+   "source_expected": "10.20.0.201",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "igmp 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.12:443 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "ospf 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.255 -> 10.50.1.12:9100 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "allow",
+    "Payments"
+   ],
+   "observed": [
+    "allow",
+    "Payments"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": "10.20.0.255",
+   "source_expected": "10.20.0.255",
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "vrrp 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "other 10.20.0.66 -> 198.51.100.1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "observed": [
+    "deny",
+    "Block-broken-till"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.13:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:444 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:444 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:444 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8445 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8445 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8445 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9101 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9101 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9101 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9100 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:9100 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8443 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:8443 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.0 -> 10.50.1.10:443 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.200 -> 0.0.0.1:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.1.0 -> 0.0.0.1:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:81 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:80 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 0.0.0.1:80 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.13:1 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.13:1 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.13:1 in GE0.0.1 out GE0.0.2",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.13:81 in GE0.0.2 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  },
+  {
+   "packet": "tcp 10.20.0.201 -> 10.50.1.13:81 in GE0.0.1 out other0",
+   "predicted": [
+    "deny",
+    "default"
+   ],
+   "observed": [
+    "deny",
+    "default"
+   ],
+   "nat": [],
+   "nat_observed": [],
+   "source_seen": null,
+   "source_expected": null,
+   "agree": true
+  }
+ ],
+ "mismatches": 0,
+ "ipv6_skipped": 26
+}

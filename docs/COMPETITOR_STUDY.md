@@ -71,6 +71,7 @@ that writes and proves nftables policies. Its code is GPL, so none was copied.
 | Negated addresses | `not X` |
 | Address ranges, groups, tables from a file | `net` with ranges, other names and `file:` |
 | Shared object library | `include` |
+| NAT: whole-network mapping, sharing between servers, redirect to another port of the machine | `netmap`, `dnat ... -> web1, web2`, `redirect`. Servers take turns instead of being picked at random, and E025 refuses rules that treat them differently, so one answer holds for every turn |
 | Other IP protocols | `sctp esp ah gre igmp ospf vrrp all` |
 | Rules for outgoing traffic | `direction output` |
 | Anti-spoofing, MSS clamping, limit on log lines | `antispoof`, `clamp_mss`, `log_limit` |
@@ -80,6 +81,9 @@ that writes and proves nftables policies. Its code is GPL, so none was copied.
 | Find an object, replace it everywhere | `polc where`, `polc rename` |
 | Import iptables-save | `polc import-iptables` |
 | DNS names | `polc resolve`, which writes a list you can read before you load it |
+
+Reading the rules of FortiGate, Palo Alto, Huawei USG and Cisco ASA (`polc import-rules`) came later the same day, from the makers' public
+documentation and without a real device.
 
 `polc hits` (rules that never decided anything) and `verify-live --on` (is that machine still running this policy?) are ours.
 
@@ -96,7 +100,7 @@ that writes and proves nftables policies. Its code is GPL, so none was copied.
 | TCP flags, IP options, fragments | `stateful yes` already drops packets that belong to no connection; the rest is not covered |
 | Bridge filtering, connection helpers (FTP, SIP), rules by local user | Special cases for few networks |
 | DNS names looked up by the firewall itself | The rules would change without anyone reading them |
-| NAT: redirect to the gateway itself, whole-network mapping, load balancing | Possible later. The first moves traffic to another hook; the last picks a server at random, so no single answer can be predicted |
+| NAT: sending traffic that passes through to a program on the gateway | It moves the traffic to another set of rules, so one policy could not say what happens to it |
 
 **Found while comparing the two scripts (REA, F30 and F31)**
 
@@ -106,7 +110,7 @@ that writes and proves nftables policies. Its code is GPL, so none was copied.
 | The test load fails | exit code 0, as if it had worked | exit code 1 |
 
 **What YARA added.** 28 text signatures were run over FirewallFabrik's generator and over FireScribe's output
-([table](evidence/firewallfabrik/features.md)). FirewallFabrik matches 27. FireScribe matched 5 before this work and 17 now. One is
+([table](evidence/firewallfabrik/features.md)). FirewallFabrik matches 27. FireScribe matched 5 before this work, 17 after it, and 19 with the later kinds of NAT. One is
 ours alone: the rule's name and line inside the kernel. YARA only says that the words exist, not that a feature works;
 the kernel and z3 checks say that.
 

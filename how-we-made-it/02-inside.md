@@ -192,7 +192,7 @@ chain postrouting {
 <div dir="rtl">
 
 - <code dir="ltr">iifname</code> يعني input interface name: الكارت اللي الظرف **دخل** منه. و<code dir="ltr">oifname</code> الكارت اللي هيخرج منه.
-- الـ NAT بيتكتب في chains لوحده: <code dir="ltr">prerouting</code> **قبل** قواعد السماح (فيه الـ dnat)، و<code dir="ltr">postrouting</code> **بعدها** (فيه masquerade و snat).
+- الـ NAT بيتكتب في chains لوحده: <code dir="ltr">prerouting</code> **قبل** قواعد السماح (فيه الـ dnat والـ redirect)، و<code dir="ltr">postrouting</code> **بعدها** (فيه masquerade و snat). الـ netmap بيتكتب سطرين، واحد في كل chain، عشان بيشتغل في الاتجاهين.
 
 عشان كده القواعد دايمًا شايفة العناوين الداخلية: الـ dnat خلص قبلها، والـ masquerade لسه ما اشتغلش.
 
@@ -297,6 +297,7 @@ reachability changes: 1
 | <code dir="ltr">files.py</code> | يقرا الملفات اللي السياسة بتشاور عليها (include و file) من فولدرها بس |
 | <code dir="ltr">names.py</code> | where و rename و resolve |
 | <code dir="ltr">iptables.py</code> | يحول قواعد iptables قديمة لسياسة |
+| <code dir="ltr">vendors/</code> | يقرا رولز FortiGate و Palo Alto و Huawei و Cisco ASA |
 | <code dir="ltr">foreign.py</code> | يفهم الـ tables التانية على الجهاز (audit) |
 | <code dir="ltr">doctor.py</code> | يقولك إيه اللي هيشتغل على جهازك |
 | <code dir="ltr">cli.py</code> | الأوامر |

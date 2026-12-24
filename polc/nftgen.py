@@ -34,7 +34,11 @@ _DISCOVERY = (
 )
 LOCAL_BUILTINS = {"input": ('iif "lo" counter accept comment "polc:builtin loopback"', _DISCOVERY),
                   "output": ('oif "lo" counter accept comment "polc:builtin loopback"', _DISCOVERY)}
-ANTISPOOF = 'fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"'
+# In prerouting, because kernels such as 5.15 (Ubuntu 22.04) refuse `fib ... oif` in forward and input chains. After dnat, so it
+# sees the address the main chain sees, and only for the traffic of that chain: routed, or for this machine.
+_SPOOFED = 'fib saddr . iif oif missing counter drop comment "polc:builtin antispoof"'
+ANTISPOOF = {"forward": ("fib daddr type unicast " + _SPOOFED,),
+             "input": ('iif "lo" accept', _DISCOVERY.split(" counter")[0] + " accept", "fib daddr type != unicast " + _SPOOFED)}
 CLAMP_MSS = 'tcp flags syn tcp option maxseg size set rt mtu comment "polc:builtin clamp-mss"'
 DIRECTION_TEXT = {"forward": "traffic routed through this host", "input": "traffic to this host itself",
                   "output": "traffic this host itself sends"}
@@ -303,7 +307,7 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
     if not policy.rules:
         L.append("#   (no rules)")
     for n in policy.nat:
-        L.append(f"#   {n.nat_id:<{w}}  {n.kind:<6} {n}  [{src_name}:{n.loc.line}]")
+        L.append(f"#   {n.nat_id:<{w}}  {n.name:<6} {n}  [{src_name}:{n.loc.line}]")
     for r in policy.expired:
         L.append(f"#   {r.rule_id:<{w}}  EXPIRED {r.expires} (as of {policy.as_of}): NOT emitted  [{src_name}:{r.loc.line}]")
     L += [
@@ -329,8 +333,6 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
     ]
     if policy.direction in LOCAL_BUILTINS:
         L += ["\t\t" + x for x in LOCAL_BUILTINS[policy.direction]] + [""]
-    if policy.antispoof:
-        L += ["\t\t" + ANTISPOOF, ""]
     if policy.stateful:
         L += [
             # One vmap rule instead of two `ct state ... counter <verdict>` rules: nft 1.0.9's
@@ -346,8 +348,11 @@ def generate(policy: IRPolicy, facts: dict[str, dict] | None = None,
         L += ["", f'\t\t{few}counter {log_stmt("default", policy.default_action, policy.log_group)} '
                   f'comment "polc:builtin log-default"']
     L += ["\t}"]
+    if policy.antispoof:
+        L += ["", "\tchain antispoof {", "\t\ttype filter hook prerouting priority dstnat + 10; policy accept;", "",
+              *("\t\t" + x for x in ANTISPOOF[policy.direction]), "\t}"]
     if policy.clamp_mss:
-        L += ["", "\tchain mss {", "\t\ttype filter hook forward priority mangle; policy accept;", "", "\t\t" + CLAMP_MSS, "\t}"]
+        L += ["", "\tchain clamp {", "\t\ttype filter hook forward priority mangle; policy accept;", "", "\t\t" + CLAMP_MSS, "\t}"]
     L += nat_chains(policy)
     L += ["}", ""]
     return "\n".join(L)
@@ -367,15 +372,32 @@ def _scope(policy: IRPolicy) -> str:
 def nat_line(n, src_name: str) -> str:
     c = f'comment "polc:{n.nat_id} {src_name}:{n.loc.line}"'
     kw = ADDR_KW[n.fam]
+    if n.is_map and n.kind == "dnat":
+        return " ".join(_ifs("iifname", n.iif) + [f"{kw} daddr {_net(n.pub)}", "counter", f"dnat {kw} {_map_to(n.to)}", c])
+    if n.kind == "dnat" and n.pub is None:  # redirect: `type local` keeps it away from traffic that only passes through
+        return " ".join(_ifs("iifname", n.iif) + [f"meta nfproto {FAMILY_NAME[n.fam]} fib daddr type local meta l4proto {n.proto}",
+                                                  f"{n.proto} dport {_ports(n.pub_ports)}", "counter", f"redirect to :{n.to_port}", c])
     if n.kind == "dnat":
         to = str(n.to) if n.to_port is None else f"[{n.to}]:{n.to_port}" if n.fam == 6 else f"{n.to}:{n.to_port}"
+        if n.servers:
+            port = "" if n.to_port is None else f" . {n.to_port}"
+            to = f"numgen inc mod {len(n.servers)} map {{ " + ", ".join(f"{i} : {a}{port}" for i, a in enumerate(n.servers)) + " }"
         parts = _ifs("iifname", n.iif) + [f"{kw} daddr {n.pub}", f"meta l4proto {n.proto}",
                                           f"{n.proto} dport {_ports(n.pub_ports)}", "counter", f"dnat {kw} to {to}", c]
         return " ".join(parts)
     parts = _ifs("iifname", n.iif) + _ifs("oifname", n.oif) + [f"meta nfproto {FAMILY_NAME[n.fam]}"]
     if not n.src.is_any:
         parts.append(f"{kw} saddr {_addr(n.src, n.fam)}")
-    return " ".join(parts + ["counter", "masquerade" if n.kind == "masquerade" else f"snat {kw} to {n.to}", c])
+    return " ".join(parts + ["counter", "masquerade" if n.kind == "masquerade" else f"snat {kw} {_map_to(n.to)}" if n.is_map else f"snat {kw} to {n.to}", c])
+
+
+def _net(n) -> str:
+    return str(n.network_address) if n.prefixlen == n.max_prefixlen else str(n)
+
+
+def _map_to(n) -> str:
+    """`prefix` swaps only the network part: machine .7 stays .7."""
+    return ("to " if n.prefixlen == n.max_prefixlen else "prefix to ") + _net(n)
 
 
 def nat_chains(policy: IRPolicy) -> list[str]:
@@ -390,6 +412,6 @@ def nat_chains(policy: IRPolicy) -> list[str]:
         out += ["", f"\tchain {chain} {{",
                 f"\t\ttype nat hook {chain} priority {prio}; policy accept;", ""]
         for n in ns:
-            out += [f"\t\t# {n.nat_id} [{src_name}:{n.loc.line}] {n.kind} {n}", "\t\t" + nat_line(n, src_name)]
+            out += [f"\t\t# {n.nat_id} [{src_name}:{n.loc.line}] {n.name} {n}", "\t\t" + nat_line(n, src_name)]
         out.append("\t}")
     return out

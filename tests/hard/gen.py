@@ -141,4 +141,21 @@ def enriched_policy(seed: int, **kw) -> str:
             opts += [f"connections {r.choice([1, 50])}{r.choice(['', ' each'])}"] if r.random() < 0.15 else []
         r.shuffle(opts)
         out.append(" ".join([f"rule {rid} {action} {proto} from {negate(src)} to {negate(dst)}{match}", *opts]))
+    names, dual = [z for z in sorted(zones)], "family dual" in text
+    if names and direction == "forward" and r.random() < 0.6:
+        v6 = ", fd00:1:0:7::/64" if dual else ""
+        out += [f"net office = 10.1.7.0/24{v6}", f"net office_out = 203.0.113.0/24{v6.replace('fd00:1:0:7', '2001:db8:7')}",
+                f"netmap NM from office out {r.choice(names)} to office_out"]
+    if direction == "forward" and r.random() < 0.6:
+        v6 = ["", ""] if not dual else [", fd00:1::21", ", fd00:1::22"]
+        out += [f"net srv1 = 10.1.0.21{v6[0]}", f"net srv2 = 10.1.0.22{v6[1]}", "net farm = srv1, srv2",
+                f"rule FARM allow tcp from any to farm port {r.choice(['80, 443', 'any'])}",
+                f"dnat LB tcp to 203.0.113.77{', 2001:db8:5::77' if dual else ''} port {r.choice(['443', '80, 443'])} -> srv1, srv2"] if not dual else \
+               [f"net srv1 = 10.1.0.21{v6[0]}", f"net srv2 = 10.1.0.22{v6[1]}", "net farm = srv1, srv2", "net front = 203.0.113.77, 2001:db8:5::77",
+                "rule FARM allow tcp from any to farm port any", "dnat LB tcp to front port 443 -> srv1, srv2 port 8443"]
+    if direction == "input":
+        for k, port in enumerate(r.sample(["80", "443"], r.randint(0, 2))):
+            where = f" in {r.choice(names)}" if names and r.random() < 0.5 else ""
+            to = r.choice(["self", "10.1.0.1"])
+            out.append(f"redirect RD{k} {r.choice(['tcp', 'udp'])} to {to} port {port}{where} -> port {r.choice([8080, 22])}")
     return "\n".join(out[:5] + head + out[5:]) + "\n"

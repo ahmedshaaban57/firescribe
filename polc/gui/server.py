@@ -32,7 +32,7 @@ from pathlib import Path
 from .. import PRODUCT, __version__
 from ..compiler import compile_text
 from ..files import Files
-from ..evaluator import Packet, at_time, evaluate, explain, source_nat_of, trace, translate
+from ..evaluator import Packet, at_time, evaluate, explain, source_nat_of, trace, translate, undecided
 from ..ir import ICMP_TYPES, PORT_PROTOCOLS, PROTOCOLS
 from ..services import SERVICES, definition
 from ..deploy import script
@@ -40,6 +40,7 @@ from .model import access_table, fixes, model
 from .templates import TEMPLATES
 
 MAX_BODY = 2 * 1024 * 1024
+MAX_IMPORT = 32 * 1024 * 1024    # a whole firewall configuration, with all its other settings
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
           "/app.css": ("app.css", "text/css; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/ar.json": ("ar.json", "application/json; charset=utf-8"),
@@ -144,7 +145,7 @@ def api_compile(body: dict) -> dict:
     res = compile_text(text, policy_file(text), today=today, files=files)
     fix = fixes(text, res, today, files)
     diags = [(d.severity, _diag(d, fix.get(i, ()))) for i, d in enumerate(res.sink.items)]
-    out = {"ok": res.ok, "summary": summary(res), "errors": [x for s, x in diags if s == "error"],
+    out = {"ok": res.ok, "draft": res.draft is not None, "summary": summary(res), "errors": [x for s, x in diags if s == "error"],
            "warnings": [x for s, x in diags if s == "warning"],
            "notes": [x for s, x in diags if s not in ("error", "warning")],
            "model": model(text, res.facts, res.policy.expired if res.policy else (), files)}
@@ -157,7 +158,8 @@ def api_compile(body: dict) -> dict:
 def api_explain(body: dict) -> dict:
     text = body.get("text", "")
     res = compile_text(text, policy_file(text), today=_today(body), files=_files())
-    if res.policy is None:
+    pol = res.policy or res.draft
+    if pol is None:
         return {"ok": False, "summary": summary(res)}
     proto = body.get("proto", "tcp")
     if proto not in PROTOCOLS:
@@ -181,30 +183,36 @@ def api_explain(body: dict) -> dict:
         except ValueError:
             return {"ok": False, "summary": f"'{body.get(k, '')}' is not the address of one machine. Write one such as "
                                             "10.20.0.15, not a name or a whole network."}
-    pol, ways = res.policy, [str(body.get(k) or "").strip() for k in ("in", "out")]
+    ways = [str(body.get(k) or "").strip() for k in ("in", "out")]
     needs = [any(r.iif for r in pol.rules), any(r.oif for r in pol.rules)]
     if any(n and not w for n, w in zip(needs, ways)):
         return {"ok": False, "summary": "This policy uses zones: choose where the connection comes in and where it goes out."}
     try:
-        pkt, dn = translate(res.policy, Packet(str(body.get("src", "")).strip(), str(body.get("dst", "")).strip(),
+        pkt, dn = translate(pol, Packet(str(body.get("src", "")).strip(), str(body.get("dst", "")).strip(),
                                                 port, proto, *(pol.interfaces.resolve(w) if w else None for w in ways),
                                                 *at_time(pol, str(body.get("at") or "").strip() or None)))
-        d = evaluate(res.policy, pkt)
-        lines = explain(res.policy, pkt)
+        d = evaluate(pol, pkt)
+        lines = explain(pol, pkt)
+        doubt = undecided(pol, pkt)
     except ValueError as e:
         return {"ok": False, "summary": f"not a valid connection: {e}"}
     sn = source_nat_of(pol, pkt) if d.action == "allow" else None
     verdict = "Yes, allowed" if d.action == "allow" else "No, blocked"
     by = "the default action" if d.rule_id == "default" else f"rule {d.rule_id}"
     r = next((r for r in pol.rules if r.rule_id == d.rule_id), None)
-    return {"ok": True, "allowed": d.action == "allow", "rule": d.rule_id, "told": bool(r and r.reject), "at": pkt.clock,
+    if doubt:
+        first = " or ".join(f"rule {x.rule_id}" for x in doubt)
+        said = f"Can't be sure: {first} could decide it first. Without that: {verdict} by {by}."
+    else:
+        said = f"{verdict} by {by}."
+    return {"ok": True, "sure": not doubt, "maybe": [x.rule_id for x in doubt], "allowed": d.action == "allow", "rule": d.rule_id, "told": bool(r and r.reject), "at": pkt.clock,
             "limits": [{"kind": "limit" if x.per else "connections", "value": str(x).split(" ")[0], "each": x.each_source}
                        for x in (r.limits if r else ())],
-            "summary": f"{verdict} by {by}.", "explanation": lines, "steps": trace(res.policy, pkt),
-            "default": res.policy.default_action,
+            "summary": said, "explanation": lines, "steps": trace(pol, pkt),
+            "default": pol.default_action,
             "packet": {"src": pkt.src, "dst": pkt.dst, "proto": pkt.proto, "port": pkt.dport},
-            "forwarded_by": dn.nat_id if dn else None,
-            "source_nat": {"id": sn.nat_id, "to": str(sn.to) if sn.to else None} if sn else None}
+            "forwarded_by": dn.nat_id if dn else None, "servers": [str(x) for x in dn.servers] if dn else [],
+            "source_nat": {"id": sn.nat_id, "to": str(sn.translated(ipaddress.ip_address(pkt.src))) if sn.to else None} if sn else None}
 
 
 def _n(n: int, word: str) -> str:
@@ -276,19 +284,37 @@ def build() -> str:
 
 
 def api_import(body: dict) -> dict:
-    """The output of iptables-save as one policy for each built-in chain that does something."""
+    """Rules of another firewall as policies: iptables-save (one for each chain), or a vendor's configuration (one for each
+    rule list). `rules` says for each old rule what became of it."""
+    from ..importer import ImportError_
+    from ..vendors import convert, detect
+    text = body.get("text", "")
+    if re.search(r"^\*filter\s*$", text, re.M):
+        return _import_iptables(text)
+    try:
+        made = convert(text, detect(text))
+    except ImportError_ as e:
+        return {"ok": False, "policies": [], "refused": [str(e)], "summary": str(e)}
+    from ..vendors import VENDORS
+    vendor = VENDORS[detect(text)].NAME
+    return {"ok": True, "vendor": vendor, "refused": [], "summary": "",
+            "policies": [{"chain": x.title, "text": x.text, "notes": x.notes, "rules": [r.to_dict() for r in x.rules],
+                          "counts": {s: x.count(s) for s in ("converted", "unsure", "left out")}} for x in made]}
+
+
+def _import_iptables(text: str) -> dict:
     from ..importer import ImportError_
     from ..iptables import DIRECTION, convert
     found, why = [], []
     for chain, direction in DIRECTION.items():
-        if not re.search(rf"^(\[\S+\] )?-A {chain} |^:{chain} DROP", body.get("text", ""), re.M):
+        if not re.search(rf"^(\[\S+\] )?-A {chain} |^:{chain} DROP", text, re.M):
             continue
         try:
-            text, notes = convert(body["text"], chain, f"imported_{direction}")
-            found.append({"chain": chain, "text": text, "notes": notes})
+            policy, notes = convert(text, chain, f"imported_{direction}")
+            found.append({"chain": chain, "text": policy, "notes": notes})
         except (ImportError_, ValueError) as e:
             why.append(f"{chain}: {e}")
-    return {"ok": bool(found), "policies": found, "refused": why,
+    return {"ok": bool(found), "vendor": "iptables", "policies": found, "refused": why,
             "summary": "" if found else "This firewall cannot be turned into a policy. " + " ".join(why or ["No chain of it filters anything."])}
 
 
@@ -348,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             n = -1
-        if n < 0 or n > MAX_BODY:
+        if n < 0 or n > (MAX_IMPORT if self.path == "/api/import" else MAX_BODY):
             return self._json(413, {"error": "request too large (2 MB limit)"})
         try:
             body = json.loads(self.rfile.read(n) or b"{}")

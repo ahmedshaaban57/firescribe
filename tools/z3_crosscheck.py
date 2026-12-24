@@ -98,7 +98,8 @@ class NftRule:
     verdict: str | None          # accept / drop / None (no verdict: evaluation continues)
     vmap: dict | None = None     # ct state -> verdict (ct state vmap rule)
     over: bool = False           # drops only what is above a limit: whether it applies depends on earlier traffic
-    nat: tuple | None = None     # (dnat / snat / masquerade, new address or None, new port or None)
+    nat: tuple | None = None     # (dnat / snat / masquerade / redirect, new address, new port or None); the address is None,
+                                 # one address, a network (the machine number stays) or a list (they take turns)
     text: str = ""
 
 
@@ -262,6 +263,26 @@ def _parse_rule(line: str) -> NftRule:
             i += 2
         elif t == "masquerade":
             nat, i = (t, None, None), i + 1
+        elif t == "redirect":
+            need(2)
+            if toks[i + 1] != "to" or not re.match(r"^:\d+$", toks[i + 2]):
+                raise NftParseError(f"unsupported redirect: {line}")
+            nat, i = (t, None, int(toks[i + 2][1:])), i + 3
+        elif t in ("dnat", "snat") and toks[i + 2:i + 4] == ["prefix", "to"]:
+            need(4)
+            net = ipaddress.ip_network(toks[i + 4])
+            if net.version != {"ip": 4, "ip6": 6}[toks[i + 1]]:
+                raise NftParseError(f"{t} {toks[i + 1]} to a network of the other family: {line}")
+            nat, i = (t, net, None), i + 5
+        elif t == "dnat" and toks[i + 2:i + 6] == ["to", "numgen", "inc", "mod"]:
+            need(8)
+            turns = [re.split(r" : | \. ", x) for x in _elements(toks[i + 8])]
+            if toks[i + 7] != "map" or [int(x[0]) for x in turns] != list(range(int(toks[i + 6]))) or len({x[2] if x[2:] else "" for x in turns}) != 1:
+                raise NftParseError(f"unsupported turns: {line}")
+            servers = [ipaddress.ip_address(x[1]) for x in turns]
+            if {a.version for a in servers} != {{"ip": 4, "ip6": 6}[toks[i + 1]]}:
+                raise NftParseError(f"dnat {toks[i + 1]} to an address of the other family: {line}")
+            nat, i = (t, servers, int(turns[0][2]) if turns[0][2:] else None), i + 9
         elif t in ("dnat", "snat"):
             need(3)
             if toks[i + 1] not in ("ip", "ip6") or toks[i + 2] != "to":
@@ -271,6 +292,9 @@ def _parse_rule(line: str) -> NftRule:
             if addr.version != (4 if toks[i + 1] == "ip" else 6):
                 raise NftParseError(f"{t} {toks[i + 1]} to an address of the other family: {line}")
             nat = (t, addr, int(m[2] or m[4]) if m[2] or m[4] else None)
+            i += 4
+        elif toks[i:i + 4] == ["fib", "daddr", "type", "local"]:
+            matches.append(("here", None))
             i += 4
         elif t == "fib":
             if toks[i:i + 6] != ["fib", "saddr", ".", "iif", "oif", "missing"]:
@@ -367,6 +391,8 @@ class Model:
         self.iif, self.oif = z3.Int("iifname"), z3.Int("oifname")
         self.lo = z3.Bool("iif_lo")
         self.spoofed = z3.Bool("source_belongs_elsewhere")  # what `antispoof` drops; policies describe the rest
+        self.here = z3.Bool("destination_is_this_machine")
+        self.turn = z3.Int("turn")  # how many connections an earlier `numgen` rule has seen
         self.fam = z3.Int("nfproto")
         self.s4, self.d4 = z3.BitVec("saddr4", 32), z3.BitVec("daddr4", 32)
         self.s6, self.d6 = z3.BitVec("saddr6", 128), z3.BitVec("daddr6", 128)
@@ -452,6 +478,8 @@ class Model:
         for fld, val in r.matches:
             if fld == "lo":
                 cs.append(self.lo)
+            elif fld == "here":
+                cs.append(self.here)
             elif fld == "spoofed":
                 cs.append(self.spoofed)
             elif fld in ("iif", "oif"):
@@ -640,16 +668,31 @@ def ir_decision(model: Model, policy, index: dict):
     return dec
 
 
-NAT_KIND = {"dnat": 1, "snat": 2, "masquerade": 3}
+NAT_KIND = {"dnat": 1, "redirect": 1, "snat": 2, "masquerade": 3}
 
 
 def _nat_outcome(model: Model, cases):
     """z3 terms (kind, new address, new port) of the first case that matches; kind 0 and unchanged otherwise.
-    cases: [(condition, kind, address or None, port or None)]"""
+    cases: [(condition, kind, address, port or None)], with addresses as in NftRule.nat"""
+    def wide(v4, v6):
+        return z3.If(model.fam == 4, z3.ZeroExt(96, v4), v6)
+
+    def new(k, a):
+        if k == "redirect":  # the kernel picks one of the machine's own addresses; policies cannot tell them apart
+            return wide(model.d4, model.d6)
+        if isinstance(a, (list, tuple)):
+            out = z3.BitVecVal(int(a[-1]), 128)
+            for i, x in enumerate(a[:-1]):
+                out = z3.If(model.turn % len(a) == i, z3.BitVecVal(int(x), 128), out)
+            return out
+        if hasattr(a, "hostmask"):
+            old = wide(model.d4, model.d6) if k == "dnat" else wide(model.s4, model.s6)
+            return z3.BitVecVal(int(a.network_address), 128) | (old & z3.BitVecVal(int(a.hostmask), 128))
+        return z3.BitVecVal(int(a) if a is not None else 0, 128)
     kind, addr, port = z3.IntVal(0), z3.BitVecVal(0, 128), model.dport
     for cond, k, a, p in reversed(cases):
         kind = z3.If(cond, z3.IntVal(NAT_KIND[k]), kind)
-        addr = z3.If(cond, z3.BitVecVal(int(a) if a is not None else 0, 128), addr)
+        addr = z3.If(cond, new(k, a), addr)
         port = z3.If(cond, z3.BitVecVal(p, 16) if p is not None else model.dport, port)
     return kind, addr, port
 
@@ -670,13 +713,18 @@ def check_nat(text: str, pol, sink, rep, names: dict, rng: random.Random, sample
             s, d = (model.s4, model.d4) if n.fam == 4 else (model.s6, model.d6)
             cs = [model.fam == n.fam] + [model._if_in(v, ifs) for v, ifs in ((model.iif, n.iif), (model.oif, n.oif)) if ifs]
             if n.kind == "dnat":
-                cs += [model.proto == PROTO_OF[n.proto], d == int(n.pub),
+                cs.append(model.here if n.pub is None else model._addr_in(d, n.fam, str(n.pub)))
+            if n.kind == "dnat" and n.word != "netmap":
+                cs += [model.proto == PROTO_OF[n.proto],
                        z3.Or([z3.And(z3.UGE(model.dport, r.lo), z3.ULE(model.dport, r.hi)) for r in n.pub_ports.ranges])]
-            elif n.src.nets is not None:
+            elif n.kind != "dnat" and n.src.nets is not None:
                 cs.append(model._addr_in(s, n.fam, "{" + ", ".join(str(x) for x in n.src.nets if x.version == n.fam) + "}"))
-            cases.append((z3.And(cs), n.kind, n.to, n.to_port))
+            to = n.servers or n.to
+            if hasattr(to, "hostmask") and to.prefixlen == to.max_prefixlen:
+                to = to.network_address
+            cases.append((z3.And(cs), "redirect" if n.kind == "dnat" and n.pub is None else n.kind, to, n.to_port))
         want = _nat_outcome(model, cases)
-        cex = model.solve(model.ct == CT["new"], z3.Or([a != b for a, b in zip(nft, want)]))
+        cex = model.solve(model.ct == CT["new"], model.turn >= 0, z3.Or([a != b for a, b in zip(nft, want)]))
         rep.check(cex is None, f"nat: {chain} differs from the policy for {cex and to_polc_packet(model.packet_of(cex))}")
         if chain == "postrouting":
             dead = {rid for rid in model.ids if model.solve(model.first_is_id(rid)) is None}
@@ -686,17 +734,19 @@ def check_nat(text: str, pol, sink, rep, names: dict, rng: random.Random, sample
                 for p in [model.packet_of(m)]]
         for p in hits + boundary_packets(model, rng, samples):
             pk = to_polc_packet(p)
-            m = model.solve(*model.fix(p))
+            turn = rng.randrange(4)
+            m = model.solve(*model.fix(p), model.turn == turn, model.here == (pol.direction == "input"))
             kind, addr, port = (m.eval(x, model_completion=True).as_long() for x in nft)
             # polc treats an interface the packet leaves out as "wherever the rule applies"; name it here
             pk = type(pk)(pk.src, pk.dst, pk.dport, pk.proto, p.get("iif") or "(other)",
                           p.get("oif") or "(other)")
             if chain == "prerouting":
-                new, n = translate(pol, pk)
-                got = (1, int(ipaddress.ip_address(new.dst)), new.dport) if n else (0, 0, port)
+                new, n = translate(pol, pk, turn)
+                # polc keeps an ICMP type where z3 has a port of its own; both must say "unchanged"
+                got = (1, int(ipaddress.ip_address(new.dst)), p["dport"] if new.dport == pk.dport else new.dport) if n else (0, 0, port)
             else:
                 n = source_nat_of(pol, pk)
-                got = (NAT_KIND[n.kind], int(n.to) if n.to else 0, port) if n else (0, 0, port)
+                got = (NAT_KIND[n.kind], int(n.translated(ipaddress.ip_address(pk.src)) or 0), port) if n else (0, 0, port)
             rep.check(got == (kind, addr, port), f"nat sample {chain} {pk}: polc {got}, z3 {(kind, addr, port)}")
 
 

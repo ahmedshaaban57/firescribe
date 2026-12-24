@@ -38,7 +38,7 @@ def uses(ast: PolicyAst, name: str) -> list[Use]:
             look(f"rule {r.rule_id} port", *r.ports)
         look(f"rule {r.rule_id} time", r.during)
     for n in ast.nat:
-        look(f"{n.kind} {n.nat_id}", *n.src, *n.src_in, n.oif, n.pub, *n.pub_ports, n.iif, n.to, n.to_port)
+        look(f"{n.kind} {n.nat_id}", *n.src, *n.src_in, n.oif, n.pub, *n.pub_ports, n.iif, *(n.servers or [n.to]), n.to_port)
     return out
 
 

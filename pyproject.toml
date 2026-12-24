@@ -20,7 +20,7 @@ z3 = ["z3-solver"]      # tools/z3_crosscheck.py: independent SMT cross-check, n
 polc = "polc.cli:main"
 
 [tool.setuptools]
-packages = ["polc", "polc.gui"]
+packages = ["polc", "polc.gui", "polc.vendors"]
 
 [tool.setuptools.package-data]
 "polc.gui" = ["index.html", "app.css", "app.js", "ar.json", "logo.svg"]

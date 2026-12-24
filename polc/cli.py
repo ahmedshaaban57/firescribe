@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import ipaddress
 import os
 import sys
 import tempfile
@@ -14,7 +15,7 @@ from .nftgen import SET_THRESHOLD
 import json
 
 from .diff import diff, nat_diff, option_diff, render
-from .evaluator import Packet, at_time, evaluate, explain
+from .evaluator import Packet, at_time, evaluate, explain, undecided
 from .ir import PORT_PROTOCOLS, PROTOCOLS
 
 
@@ -165,6 +166,13 @@ def _main(argv=None) -> int:
     ii.add_argument("--chain", default="INPUT", choices=["INPUT", "FORWARD", "OUTPUT"], help="default INPUT")
     ii.add_argument("-o", "--output", help="write the policy here (default stdout)")
     ii.add_argument("--name", default="imported", help="policy name")
+    ir = sub.add_parser("import-rules", help="convert the configuration of another firewall (Fortinet FortiGate, Palo Alto Networks, "
+                                             "Huawei USG, Cisco ASA) to a policy; what cannot be said exactly becomes a `maybe-` rule")
+    ir.add_argument("file", help="the saved configuration, or - for standard input")
+    ir.add_argument("--vendor", choices=["fortigate", "paloalto", "huawei", "asa"], help="default: found from the text")
+    ir.add_argument("--part", type=int, metavar="N", help="which rule list, when the file has several (virtual firewalls)")
+    ir.add_argument("-o", "--output", help="write the policy here (default stdout)")
+    ir.add_argument("--name", help="policy name")
     g = sub.add_parser("gui", help="open the local web page (127.0.0.1) to write, check and explain policies")
     g.add_argument("--port", type=int, default=8765)
     g.add_argument("--folder", metavar="DIR", help="let policies on the page read `include` and `file:` lists from this "
@@ -212,6 +220,8 @@ def _main(argv=None) -> int:
         return _import(a)
     if a.cmd == "import-iptables":
         return _import_iptables(a)
+    if a.cmd == "import-rules":
+        return _import_rules(a)
     if a.cmd in ("where", "rename", "resolve"):
         return _names(a)
     if a.cmd in ("confirm", "rollback", "_watchdog", "apply", "verify-live", "audit", "script", "install", "hits"):
@@ -222,6 +232,8 @@ def _main(argv=None) -> int:
     if getattr(a, "diagnostics_json", None):
         _write_atomic(a.diagnostics_json, res.sink.to_json() + "\n")
 
+    if res.draft is not None and a.cmd in ("eval", "explain"):  # imported rules can be tested before every one is decided
+        res.policy = res.draft
     if res.policy is None or (getattr(a, "strict", False) and res.sink.warnings):
         sys.stderr.write("polc: no ruleset produced\n")
         return 1
@@ -240,15 +252,18 @@ def _main(argv=None) -> int:
         sent = Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a), *at_time(res.policy, a.at))
         pkt, dn = translate(res.policy, sent)
         d = evaluate(res.policy, pkt)
-        via = f" (port forward {dn.nat_id}: forward hook sees {pkt})" if dn else ""
+        via = f" ({_forward_name(dn)} {dn.nat_id}: {res.policy.direction} hook sees {pkt}{_turns(dn)})" if dn else ""
         m = source_nat_of(res.policy, pkt) if d.action == "allow" else None
         tail = "" if not m else f"; source masqueraded by {m.nat_id} when it leaves {m.oif_label}" \
-            if m.kind == "masquerade" else f"; source changed to {m.to} by {m.nat_id} when it leaves {m.oif_label}"
+            if m.kind == "masquerade" else f"; source changed to {m.translated(ipaddress.ip_address(pkt.src))} by {m.nat_id} when it leaves {m.oif_label}"
         r = next((r for r in res.policy.rules if r.rule_id == d.rule_id), None)
         if r and r.reject:
             tail += "; the sender is told at once (reject)"
         if r and r.limits:
             tail += "; only up to " + " and ".join(f"{x}" if x.per else f"{x} open connections" for x in r.limits)
+        doubt = undecided(res.policy, pkt)
+        if doubt:
+            print(f"{sent} => can't be sure: {' or '.join(x.rule_id for x in doubt)} could decide it first; without that:")
         print(f"{sent} => {d}{via}{tail}")
     elif a.cmd == "query":
         from .query import render as qrender, search_nat
@@ -259,10 +274,20 @@ def _main(argv=None) -> int:
         pkt, dn = translate(res.policy, Packet(a.src, a.dst, a.dport, a.proto, *_ways(res.policy, a),
                                                *at_time(res.policy, a.at)))
         if dn:
-            print(f"port forward {dn.nat_id} [{dn.loc.file}:{dn.loc.line}]: {a.dst}:{a.dport} -> {pkt.dst}:{pkt.dport} "
-                  f"(prerouting, before the forward rules)")
+            print(f"{_forward_name(dn)} {dn.nat_id} [{dn.loc.file}:{dn.loc.line}]: {a.dst}:{a.dport} -> {pkt.dst}:{pkt.dport} "
+                  f"(prerouting, before the {res.policy.direction} rules{_turns(dn)})")
+        for r in undecided(res.policy, pkt):
+            print(f"can't be sure: {r.rule_id} could {r.action} it first  [{r.loc.file}:{r.loc.line}]")
         print("\n".join(explain(res.policy, pkt)))
     return 0
+
+
+def _forward_name(n) -> str:
+    return n.word or "port forward"
+
+
+def _turns(n) -> str:
+    return f"; {', '.join(map(str, n.servers))} take turns, the decision is the same" if n.servers else ""
 
 
 def _ways(policy, a) -> tuple:
@@ -369,6 +394,8 @@ def _deploy(a, res) -> int:
         os.chmod(a.output, 0o700)
         sys.stderr.write(f"polc: wrote {a.output}; on the machine to protect, run `sudo sh {os.path.basename(a.output)} try`\n")
     else:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(newline="\n")       # `polc script x.pol > fw.sh` on Windows: sh cannot read \r
         sys.stdout.write(deploy.script(res))
     return 0
 
@@ -433,6 +460,36 @@ def _import_iptables(a) -> int:
         sys.stderr.write(f"polc import-iptables: {e}\nNothing was written.\n")
         return 1
     return _imported(a, text, notes)
+
+
+def _import_rules(a) -> int:
+    from .importer import ImportError_
+    from .vendors import CONVERTED, LEFT_OUT, UNSURE, convert
+    say = sys.stderr.write
+    try:
+        made = convert(sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8", errors="replace"), a.vendor, a.name)
+        if a.part is not None and not 1 <= a.part <= len(made):
+            raise ImportError_(f"--part must be from 1 to {len(made)}")
+        if len(made) > 1 and a.part is None:
+            raise ImportError_("this file has several rule lists; choose one with --part:\n" +
+                               "\n".join(f"  {i}  {x.title} ({len(x.rules)} rules)" for i, x in enumerate(made, 1)))
+    except (ImportError_, OSError) as e:
+        say(f"polc import-rules: {e}\nNothing was written.\n")
+        return 1
+    x = made[(a.part or 1) - 1]
+    for r in x.rules:
+        if r.status != CONVERTED or r.why:
+            say(f"line {r.line}: {r.name}: {r.status}" + (f": {'; '.join(r.why)}" if r.why else "") + "\n")
+    for n in x.notes:
+        say(f"note: {n}\n")
+    say(f"{len(x.rules)} rules read: {x.count(CONVERTED)} converted, {x.count(UNSURE)} not sure, {x.count(LEFT_OUT)} left out. "
+        "Read from the vendor's public documentation, never compared with the real device.\n")
+    if a.output:
+        _write_atomic(a.output, x.text)
+        say(f"polc: wrote {a.output}\n")
+    else:
+        sys.stdout.write(x.text)
+    return 0
 
 
 def _import(a) -> int:

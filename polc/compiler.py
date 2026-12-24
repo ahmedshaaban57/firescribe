@@ -21,6 +21,7 @@ class Result:
     policy: Optional[IRPolicy] = None
     facts: dict = field(default_factory=dict)
     nft: Optional[str] = None
+    draft: Optional[IRPolicy] = None  # the policy when only `maybe-` rules stand in the way: to draw and to test, never to load
     file: str = "<policy>"  # what locations call the text itself; other names are included files
 
     @property
@@ -40,9 +41,15 @@ def compile_text(text: str, file: str = "<policy>", strict: bool = False, today=
     if policy is None:
         return res  # errors: no ruleset is produced
     res.facts = analyze(policy, sink)
+    if policy.maybe:
+        res.policy, res.draft = None, policy
+        return res
     if policy.nat:
         from .query import analyze_nat
         analyze_nat(policy, sink)
+        if sink.errors:
+            res.policy = None
+            return res
     if policy.direction == "input":
         from .query import analyze_input
         analyze_input(policy, sink)

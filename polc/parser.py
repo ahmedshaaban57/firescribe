@@ -36,13 +36,18 @@ Grammar (one statement per line, '#' starts a comment):
 
     masquerade <ID> from <src> out <zone or interface>
     snat <ID> from <src> out <zone or interface> to <addr>
-    dnat <ID> tcp|udp to <addr> port <port-list> [in <zone or interface>] -> <addr> [port <port>]
+    dnat <ID> tcp|udp to <addr> port <port-list> [in <zone or interface>] -> <addr> [, <addr> ...] [port <port>]
+    netmap <ID> from <network> out <zone or interface> to <network of the same size>
+    redirect <ID> tcp|udp to self|<addr> port <port-list> [in <zone or interface>] -> port <port>
 
     NAT: `masquerade` rewrites the source of matching traffic to the address of the interface it leaves
     by (postrouting); `snat` rewrites it to the address you name. `dnat` is a port forward: connections
     to <addr>:<port> (arriving on that interface, if given) are sent to the internal address
     (prerouting). The forward rules always see the internal (translated) destination and the original
     source. An <addr> is one address, or a name that holds one IPv4 and/or one IPv6 address.
+    Several addresses after the arrow take turns, one connection each. `netmap` gives every machine of a
+    network its own public address, in both directions. `redirect` is for `direction input`: connections to
+    one port of this machine are answered by a program on another port of it.
 
     `log` adds an nftables `log` statement (prefix "polc:<ID> <verdict> ") to that rule's nft rule(s).
 
@@ -138,7 +143,7 @@ class RuleAst:
 
 @dataclass
 class NatAst:
-    kind: str            # "masquerade" | "snat" | "dnat"
+    kind: str            # "masquerade" | "snat" | "dnat" | "netmap" | "redirect"
     nat_id: str
     id_loc: Loc
     loc: Loc
@@ -151,6 +156,7 @@ class NatAst:
     iif: Optional[Ref] = None
     to: Optional[Ref] = None                      # dnat: internal address; snat: the new source address
     to_port: Optional[Ref] = None
+    servers: list = field(default_factory=list)   # dnat: every internal address (`to` is the first)
 
 
 @dataclass
@@ -200,7 +206,9 @@ SHAPES = {
             "[log] [during <time>] [limit N/minute] [connections N] [expires YYYY-MM-DD]",
     "masquerade": "masquerade <ID> from <src> out <zone or interface>",
     "snat": "snat <ID> from <src> out <zone or interface> to <addr>",
-    "dnat": "dnat <ID> tcp|udp to <addr> port <ports> [in <zone or interface>] -> <addr> [port <port>]",
+    "dnat": "dnat <ID> tcp|udp to <addr> port <ports> [in <zone or interface>] -> <addr>[, <addr>...] [port <port>]",
+    "netmap": "netmap <ID> from <network> out <zone or interface> to <network of the same size>",
+    "redirect": "redirect <ID> tcp|udp to self port <ports> [in <zone or interface>] -> port <port>",
 }
 
 
@@ -452,7 +460,7 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
             RuleAst(rid.text, rid.loc, Ref(action.text, action.loc), Ref(proto.text, proto.loc), src, dst, ports,
                     head.loc, ports_kw=ports_kw, src_in=src_in, dst_in=dst_in, src_not=src_not, dst_not=dst_not, **opts)
         )
-    elif kw in ("masquerade", "snat"):
+    elif kw in ("masquerade", "snat", "netmap"):
         nid = p.word("a NAT rule ID")
         p.keyword("from")
         src = p.list_("a source", stop={"out", "in"})
@@ -460,13 +468,13 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
         p.keyword("out")
         oif = p.word("a zone or interface name")
         to = None
-        if kw == "snat":
+        if kw != "masquerade":
             p.keyword("to")
-            t = p.word("the new source address")
+            t = p.word("the new source address" if kw == "snat" else "the public network")
             to = Ref(t.text, t.loc)
         p.end()
         ast.nat.append(NatAst(kw, nid.text, nid.loc, head.loc, src=src, src_in=src_in, oif=Ref(oif.text, oif.loc), to=to))
-    elif kw == "dnat":
+    elif kw in ("dnat", "redirect"):
         nid = p.word("a NAT rule ID")
         proto = p.word("a protocol ('tcp' or 'udp')")
         p.keyword("to")
@@ -478,22 +486,25 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
             p.keyword("in")
             t = p.word("a zone or interface name")
             iif = Ref(t.text, t.loc)
-        p.keyword("->", help="a port forward reads: dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]")
-        to = p.word("the internal address")
+        p.keyword("->", help="a port forward reads: dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]"
+                  if kw == "dnat" else None)
+        servers = p.list_("the internal address", stop={"port"}) if kw == "dnat" else []
         tport = None
+        if kw == "redirect" and p.peek() is None:
+            p.keyword("port")
         if p.peek() is not None:
             p.keyword("port")
             t = p.word("the internal port")
             tport = Ref(t.text, t.loc)
         p.end()
-        ast.nat.append(NatAst("dnat", nid.text, nid.loc, head.loc, proto=Ref(proto.text, proto.loc),
+        ast.nat.append(NatAst(kw, nid.text, nid.loc, head.loc, proto=Ref(proto.text, proto.loc),
                               pub=Ref(pub.text, pub.loc), pub_ports=pports, iif=iif,
-                              to=Ref(to.text, to.loc), to_port=tport))
+                              to=servers[0] if servers else None, to_port=tport, servers=servers))
     elif kw in UNSUPPORTED_DIRECTIVES:
         sink.error("E008", f"'{kw}' is not supported", head.loc, help=UNSUPPORTED_DIRECTIVES[kw])
     else:
         sink.error(
             "E002", f"unknown directive '{kw}'", head.loc,
             help="valid directives: policy, direction, default, stateful, family, log_default, log_group, "
-                 "log_limit, timezone, antispoof, clamp_mss, include, net, port, zone, time, rule, masquerade, snat, dnat",
+                 "log_limit, timezone, antispoof, clamp_mss, include, net, port, zone, time, rule, masquerade, snat, dnat, netmap, redirect",
         )

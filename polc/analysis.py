@@ -51,11 +51,23 @@ def _subtract(a: Box, b: Box) -> list[Box]:
 
 
 def subtract_all(region: list[Box], cut: list[Box]) -> list[Box]:
+    """The part of `region` in no box of `cut`. A box only ever shrinks, so a cut that misses it at the start is never
+    needed for its pieces; most miss because the protocol or the IP version differs, so the cuts are sorted by those."""
+    by_kind: dict = {}
     for c in cut:
-        region = [p for r in region for p in _subtract(r, c)]
-        if not region:
-            break
-    return region
+        by_kind.setdefault(c[3:5], []).append(c)
+    if any(lo != hi for box in (*by_kind, *(r[3:5] for r in region)) for lo, hi in box):    # a box over several: compare all
+        by_kind = {}
+    out = []
+    for r in region:
+        left = [r]
+        for c in by_kind.get(r[3:5], ()) if by_kind else cut:
+            if _intersects(r, c):
+                left = [p for x in left for p in _subtract(x, c)]
+                if not left:
+                    break
+        out += left
+    return out
 
 
 def ip_of(v: int, fam: int):

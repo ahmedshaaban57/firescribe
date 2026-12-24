@@ -179,7 +179,8 @@ kernel = [pytest.mark.kernel, pytest.mark.skipif(not _netns_ok(), reason="UNVERI
 
 
 @pytest.mark.parametrize("path", [
-    pytest.param(p, marks=kernel, id=p.stem) for p in (ROUTER, INPUT, ROOT / "tests/fixtures/zones_nat.pol")])
+    pytest.param(p, marks=kernel, id=p.stem) for p in
+    (ROUTER, INPUT, ROOT / "tests/fixtures/zones_nat.pol", ROOT / "examples/office_nat.pol", ROOT / "examples/server_redirect.pol")])
 def test_zones_on_real_traffic(path, tmp_path):
     """One network namespace per interface; decision, rule counter, NAT counter and sender address of each probe."""
     js = tmp_path / "z.json"

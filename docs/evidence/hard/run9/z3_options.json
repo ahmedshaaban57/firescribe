@@ -1,0 +1,8 @@
+{
+ "policies": 600,
+ "compiled": 505,
+ "checks": 77337,
+ "agree": 77337,
+ "equivalence_proved": 505,
+ "failures": []
+}

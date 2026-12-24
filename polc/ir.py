@@ -178,6 +178,8 @@ class IRNat:
     """One NAT rule for one IP version (a rule written for both becomes two, with the same ID).
 
     masquerade: src [iif], oif. snat: src [iif], oif -> to. dnat: proto, pub, pub_ports [iif] -> to [to_port].
+    netmap becomes a dnat (arriving) and a snat (leaving) whose pub and to are networks. redirect becomes a dnat that
+    keeps the address: pub and to are the same, or None for "any address of this machine".
     """
     nat_id: str
     kind: str                 # "masquerade" | "snat" | "dnat"
@@ -193,15 +195,49 @@ class IRNat:
     iif_label: Optional[str] = None
     to: Optional[object] = None       # ipaddress address
     to_port: Optional[int] = None     # None: every port keeps its number
+    word: Optional[str] = None        # "netmap" | "redirect" when the policy says that
+    servers: tuple = ()               # dnat to several addresses that take turns; `to` is the first
+
+    @property
+    def name(self) -> str:
+        return self.word or self.kind
+
+    @property
+    def is_map(self) -> bool:
+        return self.word == "netmap"
+
+    def pub_range(self) -> tuple[int, int]:
+        """dnat: the destination addresses it takes."""
+        return (0, FAMILY_MAX[self.fam]) if self.pub is None else _span(self.pub)
+
+    def translated(self, addr, turn: int = 0):
+        """The address that replaces `addr`; None when it is the address of the interface (masquerade)."""
+        if self.is_map:
+            here = self.pub if self.kind == "dnat" else next(n for n in self.src.nets_of(self.fam))
+            return self.to.network_address + (int(addr) - int(here.network_address))
+        if self.servers:
+            return self.servers[turn % len(self.servers)]
+        return addr if self.to is None and self.kind == "dnat" else self.to
 
     def __str__(self):
         def ap(a, p):
             return (f"[{a}]" if self.fam == 6 else str(a)) + (f":{p}" if p is not None else "")
+        if self.is_map:
+            return f"from {self.src.label} out {self.oif_label or self.iif_label} to {self.pub or self.to}"
+        if self.word == "redirect":
+            ports = ",".join(str(r) for r in self.pub_ports.ranges)
+            return (f"{self.proto} {'self:' + ports if self.pub is None else ap(self.pub, ports)}"
+                    f"{' in ' + self.iif_label if self.iif else ''} -> port {self.to_port}")
         if self.kind == "dnat":
             ports = ",".join(str(r) for r in self.pub_ports.ranges)
             return (f"{self.proto} {ap(self.pub, ports)}{' in ' + self.iif_label if self.iif else ''}"
-                    f" -> {ap(self.to, self.to_port)}")
+                    f" -> {', '.join(ap(x, self.to_port) for x in self.servers or (self.to,))}")
         return f"from {self.src.label} out {self.oif_label}" + (f" to {self.to}" if self.kind == "snat" else "")
+
+
+def _span(x) -> tuple[int, int]:
+    """First and last address of an address or a network, as numbers."""
+    return (int(x.network_address), int(x.broadcast_address)) if hasattr(x, "network_address") else (int(x), int(x))
 
 
 OTHER_IF = "(other)"  # any interface the policy does not name
@@ -294,6 +330,7 @@ class IRPolicy:
     antispoof: bool = False
     clamp_mss: bool = False
     log_limit: Optional[int] = None  # at most this many log lines a second
+    maybe: tuple = ()  # (how many rules stand above it, IRRule): what an import could not say exactly; never in a ruleset
 
     @cached_property
     def interfaces(self) -> Interfaces:

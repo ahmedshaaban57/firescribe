@@ -65,6 +65,7 @@ python3 -m polc diff old.pol new.pol                # what does this change open
 sudo python3 -m polc apply shop.pol --allow-host    # Linux: load, verify, roll back unless confirmed
 python3 -m polc install shop.pol --to root@gateway  # the same on another machine, over SSH
 python3 -m polc import-iptables old-rules.txt       # turn the output of iptables-save into a policy
+python3 -m polc import-rules fortigate.conf         # read the rules of a FortiGate, Palo Alto, Huawei USG or Cisco ASA
 ```
 
 Limits, hours and exceptions are words at the end of a rule:
@@ -105,7 +106,9 @@ The hard tests use judges that share no code with FireScribe.
 | 2000 random policies with zones, 874 of them with NAT | z3 solver | 672,557 of 672,557 checks agree; all 1899 that compiled proved equal, NAT included |
 | 828 real packets between zones | Linux kernel, one virtual network per card; 106 packets are IPv6, in a virtual machine | 828 match, including the NAT rule used and the sender address the server saw |
 | 600 random policies with refusals, limits, hours, `not`, more protocols and `direction output` | z3 solver | 71,843 of 71,843 checks agree; all 529 that compiled proved equal |
-| 22 checks of the same options with real traffic, IPv4 | Linux kernel | 22 match |
+| 22 checks of the same options with real traffic, once over IPv4 and once over IPv6 | Linux kernel; IPv6 in a virtual machine | 44 of 44 match |
+| 63,000 random connections against random FortiGate, Palo Alto, Huawei and ASA rules | a second reading of each format, written apart from the importer (no real device) | every certain answer matches; the rest are marked "can't be sure" |
+| 184 published FortiGate, Palo Alto, Huawei and ASA configurations | a second reading of the raw text, in separate code (no real device) | 235,789 connections where both are certain: 0 differences, after fixing the faults the files revealed |
 | 20 random policies, 400 packets each way | Aerleon 1.18.0, another policy compiler | 0 differences |
 | 1514 broken or hostile files | exit code, output, `nft -c` | all handled correctly |
 | 11 kinds of traffic between two separate machines, before and after loading the rules | a gateway VM between a client VM and a server VM ([lab](lab/gateway/README.md)) | 11 of 11 got through without rules, 11 of 11 follow the policy with them |
@@ -123,8 +126,10 @@ Linux kernel need root and are skipped, with a reason, where they cannot run.
 - One policy covers one direction: traffic **through** a gateway (`forward`), **to** the machine itself (`input`) or
   **from** it (`output`). A machine that needs two directions gets two policies.
 - The output is nftables only, not iptables or other firewalls.
+- Rules of Fortinet, Palo Alto, Huawei and Cisco ASA are read from the makers' public documentation and were never compared
+  with a real device. Their address translation, applications, users and web filters are marked, not converted.
 - Source ports, MAC addresses and packet marking are left out on purpose; the comparison says why.
-- NAT covers `masquerade`, `snat` and `dnat`. There is no 1:1 mapping of whole networks and no load balancing.
+- Servers behind one port forward take turns, but nobody checks whether a server is alive.
 - It has not been used in a real company network, and Batfish has not been used as a judge.
 - [FirewallFabrik](https://linuxfabrik.github.io/firewallfabrik/) still does some things FireScribe does not, such as
   clusters and iptables output. The [comparison](docs/COMPETITOR_STUDY.md) lists every one.

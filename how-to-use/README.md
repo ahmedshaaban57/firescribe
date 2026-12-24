@@ -28,7 +28,7 @@ Starting it a second time opens the page that is already running. After an updat
 takes the place of the old one, and your policy is still on the page. If you move the project folder, run
 `ADD_DESKTOP_ICON.bat` again.
 
-The page keeps your work in this browser only. Press **Save policy** for a copy you can keep.
+The page keeps your work in this browser only. Press **Save rules** for a copy you can keep.
 
 **Linux or macOS**
 
@@ -42,19 +42,48 @@ Everything runs on your computer. Nothing is sent anywhere.
 
 1. Press **New** and choose **Small shop**. It contains one deliberate mistake.
 2. Look at the drawing. R1 allows the card terminals. R2, below it, should block one broken terminal, and it has a warning.
-3. Open **Test a connection** and try `10.20.0.66` to `10.50.1.10` on port `443`. It is allowed, although R2 says no.
+3. Test it in the drawing: click **broken** on the left, then **payment** on the right. It is allowed, although R2 says no.
 4. The gate reads from the top. R1 already matched, so R2 was never read.
 5. Go back to **Rules** and drag R2 above R1. The warning disappears.
-6. Test the same connection again. Now it is blocked.
-7. Open **Firewall file** and press **Download nft**.
+6. Look under the drawing. The same test ran again by itself, and now it is blocked.
+7. Press **Download firewall file**. A short window says what the file is and where it works.
 
-![Rules page](../docs/img/gui-rules.png)
+![Rules page: a test in the drawing, with the answer under it](../docs/img/gui-rules.png)
+
+## Write rules as text
+
+Press **Write as text** above the drawing. It is an ordinary text box: type, or paste rules you saved before. One rule
+reads like a sentence:
+
+```
+rule R1 allow tcp from terminals to payment port https
+```
+
+The drawing and the text are the same rules. A change in one shows in the other.
+
+![The same rules as text, with the Check box beside them](../docs/img/gui-text.png)
+
+## What Check means
+
+FireScribe checks by itself when you stop typing and after every change. **Check now** does it at once. It looks for:
+
+- mistakes in names, addresses and ports,
+- rules that never run, because a rule above them decides first,
+- a difference between your rules and the finished firewall file. The file is read back and compared with what you wrote.
+
+"No mistakes found" doesn't mean the rules are what you wanted. Only you know that, so test a few connections.
+
+## The file you download
+
+- **Download firewall file** gives a `.nft` file: your rules for nftables, the firewall inside Linux. It does nothing on
+  Windows. Your rules start working when a Linux machine loads it (see "Load the rules" below).
+- **Save rules** gives a `.pol` file: your rules as you wrote them, to open here again.
 
 ## The pages
 
 | Page | Use it to |
 |---|---|
-| Rules | Add, edit and order rules, as a drawing or as text. Name networks and services. |
+| Rules | Add, edit, order and test rules, as a drawing or as text. Name networks and services. |
 | Who reaches what | See the whole policy as one table |
 | Test a connection | Follow one connection until a rule decides |
 | Compare versions | See what a change opens or closes |
@@ -97,15 +126,20 @@ rule OUT allow tcp from lan, guest to wan port 443
 
 ## Address translation (NAT)
 
-**Add address translation** offers three choices:
+**Add address translation** offers these choices:
 
 | You want | It writes |
 |---|---|
 | Many machines share the router's address | `masquerade SHARE from lan out wan` |
 | Machines leave with one fixed address | `snat FIXED from pos out wan to 203.0.113.6` |
 | A public port reaches a machine inside | `dnat SITE tcp to public_ip port 443 in wan -> web_server` |
+| The same, shared by several servers in turns | `dnat SITE tcp to public_ip port 443 in wan -> web1, web2` |
+| Every machine of a network has a public address of its own | `netmap CAMS from cameras out wan to 198.51.100.16/28` |
+| This machine answers a port on another port (only in a policy that protects the machine itself) | `redirect WEB tcp to self port 80 -> port 8080` |
 
-The third also needs a rule that allows the connection to the inside machine. FireScribe warns you if it is missing.
+The port forwards and `redirect` also need a rule that allows the connection, written with the inside address and port. FireScribe warns you if it is missing.
+
+To use a public address from inside the same network too, leave "Arriving through" empty and add `masquerade HAIR from lan_net out lan`.
 
 ## Limits, opening hours and exceptions
 
@@ -125,10 +159,37 @@ Hours need your time zone, for example `timezone utc+2`. When clocks change for 
 
 ![A policy with opening hours, limits and a refusal](../docs/img/gui-options.png)
 
-## Start from an old firewall
+## Bring rules from another firewall
 
-On the old machine run `iptables-save > old.txt`. Open that file in the page, or run
-`python3 -m polc import-iptables old.txt -o shop.pol`. A rule that cannot be converted exactly is refused with its line number.
+FireScribe reads the saved rules of **Fortinet FortiGate**, **Palo Alto**, **Huawei USG**, **Cisco ASA** and **Linux iptables**.
+
+1. On the old firewall, print its rules. The commands only show settings; they change nothing.
+
+   | Firewall | Command |
+   |---|---|
+   | FortiGate | `show` |
+   | Palo Alto | `set cli config-output-format set`, then `configure`, then `show` (or save the XML file) |
+   | Huawei USG | `display current-configuration` |
+   | Cisco ASA | `show running-config` |
+   | Linux iptables | `iptables-save` |
+
+2. Press **Import**, paste the text and press **Read the rules**. **Open a file** does the same with a file.
+3. Read the list. Every old rule is there, as converted, left out (for example, switched off) or not sure.
+4. Press **Use these rules**. Now test connections and look for dead rules, as with your own rules.
+
+No old firewall at hand? Try the four small samples in [examples/other-firewalls](../examples/other-firewalls).
+
+**Not sure** means the old rule depends on something FireScribe can't say exactly, such as an application, a user, a website
+name or a schedule. It never guesses. A connection such a rule could decide gets the answer **Can't be sure**, and there is no
+firewall file until you decide each of these rules yourself.
+
+![Rules read from a FortiGate: what became of each one](../docs/img/gui-import.png)
+
+What the result can't tell you: antivirus and web filtering, VPN traffic, routing, address translation, and traffic to the old
+firewall itself. The reading follows the makers' public documents and was **never compared with a real device**, so check
+important answers on yours. FireScribe doesn't write rules back in these formats.
+
+With iptables, a rule that can't be converted exactly stops the import and names its line.
 
 ## Command line
 

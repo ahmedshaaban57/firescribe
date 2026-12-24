@@ -7,8 +7,8 @@
   "Redo": "إعادة",
   "New": "جديد",
   "Open": "فتح",
-  "Save policy": "حفظ السياسة",
-  "Download nft": "تنزيل nft",
+  "Save rules": "حفظ القواعد",
+  "Download firewall file": "تنزيل ملف الجدار الناري",
   "Light or dark": "فاتح أو داكن",
   "Switch between light and dark": "التبديل بين الفاتح والداكن",
   "Sections": "الأقسام",
@@ -20,16 +20,16 @@
   "Learn the words": "تعلّم الكلمات",
   "Runs only on this computer. It never changes your firewall.": "يعمل على هذا الجهاز فقط، ولا يغيّر الجدار الناري أبدًا.",
   "Read from top to bottom. The first rule that fits a connection decides, and the rest are ignored.": "تُقرأ من أعلى إلى أسفل. أول قاعدة تنطبق على الاتصال هي التي تقرر، والباقي لا يُنظر إليه.",
-  "This policy protects the machine it is loaded on. Its own programs can always talk to each other.": "هذه السياسة تحمي الجهاز الذي تُحمَّل عليه، وبرامجه تستطيع دائمًا التحدث فيما بينها.",
-  "This policy filters traffic that passes through a gateway, from one network to another.": "هذه السياسة تفحص ما يمر عبر البوابة من شبكة إلى أخرى.",
+  "These rules protect the machine they are loaded on. Its own programs can always talk to each other.": "هذه القواعد تحمي الجهاز الذي تُحمَّل عليه، وبرامجه تستطيع دائمًا التحدث فيما بينها.",
+  "These rules filter traffic that passes through a gateway, from one network to another.": "هذه القواعد تفحص ما يمر عبر البوابة من شبكة إلى أخرى.",
   "How to edit": "طريقة التعديل",
-  "Visual": "رسم",
-  "Text": "نص",
+  "Drawing": "رسم",
+  "Write as text": "اكتبها كنص",
   "Add rule": "أضف قاعدة",
   "Add network": "أضف شبكة",
   "Add service": "أضف خدمة",
   "Policy text": "نص السياسة",
-  "Checked as you type. The Visual tab always shows the same policy.": "يُفحص أثناء الكتابة. تبويب الرسم يعرض السياسة نفسها دائمًا.",
+  "Checked by itself when you stop typing. The result is in the Check box, or press Ctrl+Enter.": "يُفحص وحده حين تتوقف عن الكتابة، والنتيجة في مربع الفحص. أو اضغط Ctrl+Enter.",
   "Check": "الفحص",
   "Networks": "الشبكات",
   "Services": "الخدمات",
@@ -45,11 +45,11 @@
   "See what a change really does before you load it: what becomes allowed, and what becomes blocked.": "اعرف أثر التعديل قبل تحميله: ما الذي سيُسمح به، وما الذي سيُمنع.",
   "Compare with where I started": "قارن بما بدأت به",
   "Open an old .pol file": "افتح ملف .pol قديمًا",
-  "Use the current policy as the new starting point": "اجعل السياسة الحالية نقطة البداية الجديدة",
+  "Use my current rules as the new starting point": "اجعل قواعدي الحالية نقطة البداية الجديدة",
   "Or paste the old version": "أو الصق النسخة القديمة",
   "Old policy text": "نص السياسة القديمة",
   "Compare": "قارن",
-  "The nftables file that Linux loads. Every rule carries the name and line of the policy rule it came from.": "ملف nftables الذي يحمّله Linux. كل قاعدة مكتوب بجانبها اسم ورقم سطر القاعدة التي جاءت منها.",
+  "Your rules, translated for nftables, the firewall inside Linux. Nothing is blocked for real until a Linux machine loads this file. The table shows which of your rules each line came from.": "قواعدك مترجمة إلى nftables، وهو الجدار الناري الموجود داخل Linux. لا يُمنع شيء فعلًا حتى يُحمَّل هذا الملف على جهاز Linux. الجدول يبيّن من أي قاعدة جاء كل سطر.",
   "Copy": "نسخ",
   "The complete file": "الملف كاملًا",
   "Load it on the Linux machine": "حمّله على جهاز Linux",
@@ -65,7 +65,7 @@
   "filters traffic that passes through the machine to somewhere else.": "يفحص ما يمر عبر الجهاز إلى مكان آخر.",
   "filters traffic to the machine itself, which is then called": "يفحص ما يصل إلى الجهاز نفسه، واسمه عندها",
   "Policy": "السياسة (policy)",
-  "Your written answer to one question: who may reach what? You write names such as": "إجابتك المكتوبة عن سؤال واحد: من يحق له الوصول إلى ماذا؟ تكتب أسماء مثل",
+  "All your rules together, with the names they use. It is your written answer to one question: who may reach what? You write names such as": "كل قواعدك معًا، ومعها الأسماء التي تستخدمها. هي إجابتك المكتوبة عن سؤال واحد: من يحق له الوصول إلى ماذا؟ تكتب أسماء مثل",
   "and": "و",
   ", not firewall commands.": "، لا أوامر جدار ناري.",
   "First match wins": "أول قاعدة تنطبق هي التي تقرر",
@@ -101,8 +101,8 @@
   "Name": "الاسم",
   "Addresses": "العناوين",
   "Save": "حفظ",
-  "Start a new policy": "ابدأ سياسة جديدة",
-  "This replaces the policy on the screen. Undo brings it back.": "ستحل محل السياسة الظاهرة. زر التراجع يعيدها.",
+  "Start new rules": "ابدأ قواعد جديدة",
+  "This replaces the rules on the screen. Undo brings it back.": "ستحل محل القواعد الظاهرة. زر التراجع يعيدها.",
   "The program behind this page has stopped. Start it again, then reload the page.": "البرنامج الذي يشغّل هذه الصفحة توقف. شغّله مرة أخرى ثم أعد تحميل الصفحة.",
   "Still checking your last change. Try again.": "ما زال الفحص جاريًا لآخر تعديل. حاول مرة أخرى.",
   "Stopped": "توقف",
@@ -137,7 +137,7 @@
   "everything else: allow": "كل ما عدا ذلك: سماح",
   "everything else: block": "كل ما عدا ذلك: منع",
   "Fix the errors on the Rules page first.": "أصلح الأخطاء في صفحة القواعد أولًا.",
-  "This policy is too large for the table. Use Test a connection instead.": "هذه السياسة أكبر من أن تُعرض في جدول. استخدم صفحة جرّب اتصالًا.",
+  "There are too many rules for the table. Use Test a connection instead.": "عدد القواعد أكبر من أن يُعرض في جدول. استخدم صفحة جرّب اتصالًا.",
   "Add a rule first. Until then the default action decides everything.": "أضف قاعدة أولًا. حتى ذلك الحين يحكم القرار الافتراضي كل شيء.",
   "From \\ To": "من \\ إلى",
   "Allowed for every address in this row and column": "مسموح لكل عناوين هذا الصف والعمود",
@@ -149,7 +149,7 @@
   "dashed": "متقطع",
   "only some of the addresses may, for example because another rule blocks part of the network.": "بعض العناوين فقط، مثلًا لأن قاعدة أخرى تمنع جزءًا من الشبكة.",
   "Large policy: only the first rows and columns are shown.": "سياسة كبيرة: تظهر أول الصفوف والأعمدة فقط.",
-  "There is no file yet: the policy has errors. Fix them on the Rules page.": "لا يوجد ملف بعد: في السياسة أخطاء. أصلحها في صفحة القواعد.",
+  "There is no file yet: your rules have errors. Fix them on the Rules page.": "لا يوجد ملف بعد: في قواعدك أخطاء. أصلحها في صفحة القواعد.",
   "Rule": "القاعدة",
   "What you wrote": "ما كتبته",
   "What Linux gets": "ما يصل إلى Linux",
@@ -179,7 +179,7 @@
   "A port looks like 443 or 8000-8100.": "المنفذ يُكتب هكذا: 443 أو 8000-8100.",
   "Updated from the other tab": "تم التحديث من التبويب الآخر",
   "Copied": "تم النسخ",
-  "The browser did not allow copying. Use Download nft.": "المتصفح لم يسمح بالنسخ. استخدم زر التنزيل.",
+  "The browser did not allow copying. Use the download button.": "المتصفح لم يسمح بالنسخ. استخدم زر التنزيل.",
   "Starting point updated": "تم تحديث نقطة البداية",
   "Small shop": "محل صغير",
   "Card terminals reach the payment server. One broken terminal is blocked. Contains one deliberate mistake for you to fix.": "ماكينات الدفع تصل إلى سيرفر الدفع، وماكينة معطلة ممنوعة. فيه خطأ مقصود لتصلحه.",
@@ -231,7 +231,6 @@
   "New address": "العنوان الجديد",
   "Public address": "العنوان العام",
   "Public port": "المنفذ العام",
-  "Machine inside": "الجهاز الداخلي",
   "Port inside (empty: the same)": "المنفذ الداخلي (فارغ: نفس الرقم)",
   "Arriving through (empty: anywhere)": "داخل من خلال (فارغ: أي مكان)",
   "a network, a zone, or any": "شبكة أو منطقة أو any",
@@ -243,7 +242,6 @@
   "Use a fixed address": "الخروج بعنوان ثابت (snat)",
   "Like sharing, but with an address you choose. For a partner who only accepts one known address.": "مثل المشاركة، لكن بعنوان تختاره أنت. مفيد مع جهة لا تقبل إلا عنوانًا واحدًا معروفًا.",
   "Open a public port": "فتح منفذ عام (dnat)",
-  "Connections to a public address and port are sent to one machine inside. A rule must also allow them, written with the inside address.": "الاتصالات القادمة إلى عنوان عام ومنفذ تُرسل إلى جهاز داخلي. ويجب أن تسمح بها قاعدة مكتوبة بالعنوان الداخلي.",
   "Translation": "ترجمة عناوين",
   "This policy uses zones: choose where the connection comes in and where it goes out.": "هذه السياسة فيها مناطق: اختر من أين يدخل الاتصال وإلى أين يخرج.",
   "Zone": "المنطقة (zone)",
@@ -252,7 +250,6 @@
   "The gateway rewrites addresses on the way through.": "البوابة تغيّر العناوين أثناء المرور.",
   "lets many machines share the gateway's own address,": "يجعل أجهزة كثيرة تخرج بعنوان البوابة نفسها، و",
   "gives them a fixed address that you choose, and": "يعطيها عنوانًا ثابتًا تختاره، و",
-  "sends a public port to a machine inside. Rules always use the inside address.": "يرسل منفذًا عامًا إلى جهاز داخلي. القواعد تستخدم العنوان الداخلي دائمًا.",
   "Router with zones": "راوتر فيه مناطق",
   "Home or shop router: the inside and the guests share one internet address, and a public port leads to a web server.": "راوتر لبيت أو محل: الشبكة الداخلية والضيوف يخرجون بعنوان إنترنت واحد، ومنفذ عام يوصل إلى خادم ويب.",
   "Day and time (empty: now)": "اليوم والساعة (فارغ: الآن)",
@@ -307,7 +304,7 @@
   "This machine itself": "هذا الجهاز نفسه",
   "What this machine opens": "ما يفتحه هذا الجهاز",
   "Rules of an included file stay where they are. Edit that file instead.": "قواعد الملف المضمَّن تبقى مكانها. عدّل ذلك الملف نفسه.",
-  "This policy decides what the machine it is loaded on may open by itself.": "هذه السياسة تقرر ما يحق للجهاز الذي تُحمَّل عليه أن يفتحه بنفسه.",
+  "These rules decide what the machine they are loaded on may open by itself.": "هذه القواعد تقرر ما يحق للجهاز الذي تُحمَّل عليه أن يفتحه بنفسه.",
   "everything": "كل شيء",
   "Optional. Name your opening hours to use them in rules.": "اختياري. سمِّ مواعيد عملك لتستخدمها في القواعد.",
   "Allowed only for some of the addresses, or only at some hours": "مسموح لبعض العناوين فقط، أو في بعض الساعات فقط",
@@ -332,9 +329,190 @@
   "always there: IPv6 needs these messages to work": "موجودة دائمًا: ‏IPv6 يحتاج هذه الرسائل ليعمل",
   "These two have different directions, so they protect different things. Compare two versions of the same policy.": "للسياستين اتجاهان مختلفان، فهما تحميان شيئين مختلفين. قارن نسختين من السياسة نفسها.",
   "Opening hours and limits": "مواعيد عمل وحدود",
-  "Staff browse only while the shop is open, SSH is slowed down against password guessing, and staff get a quick refusal instead of a wait.": "الموظفون يتصفحون في مواعيد العمل فقط، ودخول SSH محدود ضد تخمين كلمات السر، والموظف يصله رفض سريع بدل الانتظار."
+  "Staff browse only while the shop is open, SSH is slowed down against password guessing, and staff get a quick refusal instead of a wait.": "الموظفون يتصفحون في مواعيد العمل فقط، ودخول SSH محدود ضد تخمين كلمات السر، والموظف يصله رفض سريع بدل الانتظار.",
+  "Public network (the same size)": "الشبكة العامة (بنفس الحجم)",
+  "Machine inside (or several, with commas)": "الجهاز الداخلي (أو أكثر من جهاز بينهم فاصلة)",
+  "Port the program listens on": "المنفذ الذي يستمع عليه البرنامج",
+  "Connections to a public address and port are sent to one machine inside. A rule must also allow them, written with the inside address. Several machines take turns.": "الاتصالات القادمة إلى عنوان عام ومنفذ تُرسل إلى جهاز داخلي. ويجب أن تسمح بها قاعدة مكتوبة بالعنوان الداخلي. لو كتبت أكثر من جهاز فالاتصالات توزَّع عليهم بالدور.",
+  "Give every machine a public address": "عنوان عام لكل جهاز (netmap)",
+  "Two networks of the same size: machine .7 inside is machine .7 outside, in both directions. Rules use the inside addresses.": "شبكتان بنفس الحجم: الجهاز رقم 7 في الداخل هو رقم 7 في الخارج، في الاتجاهين. القواعد تستخدم العناوين الداخلية.",
+  "Answer a port on another port": "تحويل منفذ إلى منفذ آخر (redirect)",
+  "Visitors use one port, for example 80, and the program on this machine listens on another, for example 8080. The rule that allows them names the port the program listens on.": "الزوار يستخدمون منفذًا مثل 80، والبرنامج على هذا الجهاز يستمع على منفذ آخر مثل 8080. والقاعدة التي تسمح لهم تذكر المنفذ الذي يستمع عليه البرنامج.",
+  "sends a public port to a machine inside, or to several that take turns.": "يرسل منفذًا عامًا إلى جهاز داخلي، أو إلى أكثر من جهاز بالدور.",
+  "gives every machine of a network a public address of its own, and": "يعطي كل جهاز في الشبكة عنوانًا عامًا خاصًا به، و",
+  "moves a port on this machine itself. Rules always use the inside address and port.": "يحوّل منفذًا على هذا الجهاز نفسه إلى منفذ آخر. القواعد تستخدم العنوان والمنفذ الداخليين دائمًا.",
+  "Saves your rules as a file you can open here again": "يحفظ قواعدك في ملف يمكنك فتحه هنا مرة أخرى",
+  "Your rules as a file for a Linux firewall": "قواعدك في ملف لجدار Linux الناري",
+  "Two ways to work on the same rules. A change in one shows in the other.": "طريقتان للعمل على القواعد نفسها. أي تعديل في واحدة يظهر في الأخرى.",
+  "A rule reads like a sentence: its name,": "القاعدة تُقرأ كجملة: اسمها، ثم",
+  "or": "أو",
+  ", the type, from whom, to whom, and which service.": "، ثم النوع، ومن مَن، وإلى مَن، وأي خدمة. سطور",
+  "lines give names to addresses and port numbers. Text after": "تعطي أسماء للعناوين وأرقام المنافذ. وما بعد",
+  "is a note for you.": "ملاحظة لك.",
+  "Check now": "افحص الآن",
+  "What does it check?": "ماذا يفحص؟",
+  "Mistakes in names, addresses and ports.": "الأخطاء في الأسماء والعناوين والمنافذ.",
+  "Rules that never run, because a rule above them decides first.": "القواعد التي لا تعمل أبدًا، لأن قاعدة فوقها تقرر قبلها.",
+  "The finished firewall file. It is read back and compared with your rules, to be sure it does what you wrote.": "ملف الجدار الناري بعد كتابته: يُقرأ من جديد ويُقارن بقواعدك، للتأكد أنه يفعل ما كتبته.",
+  "It can't know whether you wrote what you meant. For that, test a connection.": "لا يستطيع أن يعرف إن كان ما كتبته هو ما تقصده. لهذا جرّب اتصالًا.",
+  "Download the firewall file": "تنزيل ملف الجدار الناري",
+  "This file is your rules, translated for nftables, the firewall inside Linux.": "هذا الملف هو قواعدك مترجمة إلى nftables، وهو الجدار الناري الموجود داخل Linux.",
+  "It works on a Linux machine that the traffic passes through, or on a Linux server you want to protect.": "يعمل على جهاز Linux يمر الاتصال من خلاله، أو على سيرفر Linux تريد حمايته.",
+  "It does nothing on Windows, and nothing changes on this computer.": "لا يفعل شيئًا على Windows، ولا يتغير شيء على هذا الجهاز.",
+  "Until a Linux machine loads it, your rules are only written, not working.": "حتى يُحمَّل على جهاز Linux، قواعدك مكتوبة فقط ولا تعمل.",
+  "To keep your rules and change them later, use Save rules instead.": "لتحتفظ بقواعدك وتعدّلها لاحقًا، استخدم زر حفظ القواعد.",
+  "How to load it": "كيف أحمّله؟",
+  "Download": "تنزيل",
+  "Test your rules here:": "جرّب قواعدك هنا:",
+  "click a box on the left, then a box on the right.": "اضغط على مربع في اليسار، ثم مربع في اليمين.",
+  "Now click where it wants to go, on the right.": "والآن اضغط على المكان الذي يريد الوصول إليه، في اليمين.",
+  "Now click where it comes from, on the left.": "والآن اضغط على المكان الذي يأتي منه، في اليسار.",
+  "Fix the errors first, then test.": "أصلح الأخطاء أولًا، ثم جرّب.",
+  "This box means everyone except some addresses. Write the address you want on the Test a connection page.": "هذا المربع يعني الجميع ما عدا بعض العناوين. اكتب العنوان الذي تريده في صفحة جرّب اتصالًا.",
+  "Show every step": "اعرض كل الخطوات",
+  "Clear": "مسح",
+  "port": "منفذ",
+  "Test from": "جرّب من",
+  "Test to": "جرّب إلى",
+  "Import": "استيراد",
+  "Bring rules from Fortinet, Palo Alto, Huawei, Cisco or iptables": "هات قواعد من Fortinet أو Palo Alto أو Huawei أو Cisco أو iptables",
+  "Bring rules from another firewall": "هات قواعد من جدار حماية آخر",
+  "Paste the rules here, or open the file. Fortinet FortiGate, Palo Alto, Huawei USG, Cisco ASA and Linux iptables are recognised by themselves.": "الصق القواعد هنا، أو افتح الملف. يتعرف البرنامج وحده على Fortinet FortiGate و Palo Alto و Huawei USG و Cisco ASA و Linux iptables.",
+  "Rules of the other firewall": "قواعد جدار الحماية الآخر",
+  "The text stays on this computer. It is read by the program you started here and sent nowhere.": "النص يبقى على هذا الكمبيوتر. يقرؤه البرنامج الذي شغلته هنا، ولا يُرسل إلى أي مكان.",
+  "Where do I find the rules?": "من أين آتي بالقواعد؟",
+  "In its command line, run this and copy everything it prints:": "في سطر أوامره، نفّذ هذا وانسخ كل ما يظهر:",
+  "Open a saved configuration file (XML), or run these three and copy the answer:": "افتح ملف إعدادات محفوظًا (XML)، أو نفّذ هذه الثلاثة وانسخ الناتج:",
+  "These commands only show the settings. They change nothing. Passwords in the text are not needed, so you can delete those lines.": "هذه الأوامر تعرض الإعدادات فقط ولا تغير شيئًا. كلمات السر الموجودة في النص غير مطلوبة، فيمكنك حذف سطورها.",
+  "Open a file": "افتح ملفًا",
+  "Read the rules": "اقرأ القواعد",
+  "Reading": "جارٍ القراءة",
+  "Paste the rules first.": "الصق القواعد أولًا.",
+  "Back": "رجوع",
+  "This text holds more than one list of rules. Which one?": "في هذا النص أكثر من قائمة قواعد. أيها تريد؟",
+  "Not sure": "غير مؤكد",
+  "Left out": "متروك",
+  "Converted": "محوّل",
+  "Use these rules": "استخدم هذه القواعد",
+  "Good to know": "معلومات تهمك",
+  "The rules are here now": "القواعد أصبحت هنا",
+  "\"Not sure\" means the old rule depends on something that can't be said here exactly. It is kept and marked, so no test hides it.": "«غير مؤكد» معناها أن القاعدة القديمة تعتمد على شيء لا يمكن كتابته هنا بدقة. القاعدة باقية وعليها علامة، فلا يخفيها أي اختبار.",
+  "Decide this rule": "احسم هذه القاعدة",
+  "Can't be sure": "لا يمكن التأكد",
+  "Why:": "السبب:",
+  "Without it, the connection is allowed.": "من غيرها، الاتصال مسموح.",
+  "Without it, the connection is blocked.": "من غيرها، الاتصال ممنوع.",
+  "Choose what this rule should do, and check every box.": "اختر ماذا تفعل هذه القاعدة، وراجع كل خانة.",
+  "This table needs certain rules. Decide the rules marked \"Not sure\" on the Rules page first. Test a connection already works.": "هذا الجدول يحتاج قواعد مؤكدة. احسم أولًا القواعد التي عليها «غير مؤكد» في صفحة القواعد. تجربة الاتصال تعمل من الآن.",
+  "There is no file yet: some imported rules are not decided. Decide the rules marked \"Not sure\" on the Rules page first.": "لا يوجد ملف بعد، لأن بعض القواعد المستوردة لم تُحسم. احسم أولًا القواعد التي عليها «غير مؤكد» في صفحة القواعد.",
+  "What this shows about the real firewall, and what it can't": "ما الذي يثبته هذا عن الجهاز الحقيقي، وما الذي لا يثبته",
+  "It shows: which rule decides, which rules never run, and whether an address and port may pass, by the rules in the text you gave.": "يثبت: أي قاعدة تقرر، وأي قواعد لا تعمل أبدًا، وهل يمر عنوان ومنفذ معينان، حسب القواعد الموجودة في النص الذي أعطيته.",
+  "It can't show: antivirus and web filtering, VPN traffic, routing, address translation, or traffic to the firewall itself.": "لا يثبت: فحص الفيروسات وتصفية المواقع، واتصالات VPN، والتوجيه، وترجمة العناوين، والاتصالات الداخلة إلى جهاز الحماية نفسه.",
+  "The reading follows the maker's public documents. It was never compared with a real device, so check important answers on yours.": "القراءة مبنية على المستندات المنشورة من الشركة، ولم تُقارن بجهاز حقيقي أبدًا. فراجع الإجابات المهمة على جهازك.",
+  "Nothing here changes the old firewall.": "لا شيء هنا يغير جدار الحماية القديم.",
+  "These rules are not of a kind that can be read. Known: Fortinet FortiGate, Palo Alto Networks, Huawei USG, Cisco ASA and Linux iptables-save.": "هذه القواعد ليست من نوع يمكن قراءته. الأنواع المعروفة: Fortinet FortiGate و Palo Alto Networks و Huawei USG و Cisco ASA و Linux iptables-save.",
+  "it is for some user groups only": "هي لمجموعات مستخدمين معينة فقط",
+  "it is for some users only": "هي لمستخدمين معينين فقط",
+  "it is for some users or security groups only": "هي لمستخدمين أو مجموعات أمنية معينة فقط",
+  "it uses Fortinet's own list of internet services": "تستخدم قائمة خدمات الإنترنت الخاصة بـ Fortinet",
+  "it has an end date": "لها تاريخ انتهاء",
+  "it looks at the type-of-service bits": "تنظر إلى نوع الخدمة المكتوب في الحزمة",
+  "it looks at the VLAN number": "تنظر إلى رقم VLAN",
+  "it is only for traffic changed by a virtual IP": "هي فقط لاتصالات غيّرها عنوان افتراضي (virtual IP)",
+  "it uses zero-trust checks": "تستخدم فحوص zero-trust",
+  "it uses Fortinet's reputation scores": "تستخدم تقييم السمعة الخاص بـ Fortinet",
+  "it names no service": "لا تذكر أي خدمة",
+  "it names no application": "لا تذكر أي تطبيق",
+  "it is about every service except the named ones": "هي عن كل الخدمات ما عدا المذكورة",
+  "it has no action": "ليس فيها قرار",
+  "it does not name both zones": "لا تذكر المنطقتين",
+  "it recognises the application itself, not only the port": "تتعرف على التطبيق نفسه، لا على المنفذ فقط",
+  "it only works at some hours": "تعمل في ساعات معينة فقط",
+  "it looks at the kind of web site": "تنظر إلى نوع الموقع",
+  "it looks at the kind of device": "تنظر إلى نوع الجهاز",
+  "it looks at how the user is connected": "تنظر إلى طريقة اتصال المستخدم",
+  "it checks the state of the user's device": "تفحص حالة جهاز المستخدم",
+  "Panorama sends it to some firewalls only": "ترسلها Panorama إلى بعض الأجهزة فقط",
+  "it looks at mobile network identities": "تنظر إلى هويات شبكة المحمول",
+  "each application may only use its own usual ports (`application-default`)": "كل تطبيق مسموح له بمنافذه المعتادة فقط (`application-default`)",
+  "it is about every zone, and the text does not list the zones": "هي عن كل المناطق، والنص لا يذكر المناطق",
+  "no traffic can match it: it is only for traffic between zones, and names one zone": "لا ينطبق عليها أي اتصال: هي للاتصالات بين المناطق فقط، وتذكر منطقة واحدة",
+  "it can never match: no address is left on one side, or one side is only IPv4 and the other only IPv6": "لا يمكن أن تنطبق أبدًا: لا عنوان باقٍ في أحد الطرفين، أو أحدهما IPv4 فقط والآخر IPv6 فقط",
+  "port 0 is left out of its port range, because a policy counts ports from 1": "المنفذ 0 متروك من نطاق منافذها، لأن المنافذ هنا تبدأ من 1",
+  "it is switched off on the ASA (`inactive`)": "هي متوقفة على جهاز ASA (`inactive`)",
+  "the line is cut off": "السطر مقطوع",
+  "it is about traffic to or from the Huawei itself (zone local), and this policy is about traffic that passes through": "هي عن اتصالات جهاز Huawei نفسه (المنطقة local)، والقواعد هنا عن الاتصالات التي تمر من خلاله",
+  "the zone local (the Huawei itself) is left out of it": "المنطقة local (جهاز Huawei نفسه) متروكة منها",
+  "the service 'dns' is not defined in this text, and it may include TCP": "الخدمة dns غير معرّفة في هذا النص، وقد تشمل TCP",
+  "an ASA needs its own rule, or ICMP inspection, for ping answers. Here the answer to an allowed ping always comes back": "جهاز ASA يحتاج قاعدة خاصة أو فحص ICMP لكي يعود رد ping. هنا رد ping المسموح يعود دائمًا",
+  "traffic that comes out of a VPN normally skips the access lists on an ASA": "الاتصالات الخارجة من VPN تتخطى عادةً قوائم الوصول على جهاز ASA",
+  "there is no `access-group` line, so nobody can tell which card this list is on. It is read as a list for all traffic": "لا يوجد سطر `access-group`، فلا يمكن معرفة كارت الشبكة الذي عليه هذه القائمة. قُرئت كأنها لكل الاتصالات",
+  "a Huawei normally lets traffic inside one zone through, so a last rule was added for each zone. Check this on yours: `default packet-filter intrazone enable` turns it off": "جهاز Huawei يسمح عادةً بالاتصالات داخل المنطقة الواحدة، فأضيفت قاعدة أخيرة لكل منطقة. تأكد من ذلك على جهازك: الأمر `default packet-filter intrazone enable` يوقفه",
+  "only IPv4 is covered: the rules name no IPv6 addresses": "المقروء هو IPv4 فقط، لأن القواعد لا تذكر عناوين IPv6",
+  "not read: this FortiGate also has `config firewall security-policy` (policy-based mode), which can block more": "لم يُقرأ: على هذا الجهاز أيضًا `config firewall security-policy`، وقد يمنع أكثر",
+  "for port forwarding, a Palo Alto rule names the public address and the inside zone. Test such a connection the same way": "في تحويل المنافذ، تذكر قاعدة Palo Alto العنوان العام والمنطقة الداخلية. جرّب هذا الاتصال بالطريقة نفسها",
+  "this is a Panorama: rules written on the firewall itself, or in a parent device group, are not in this text": "هذه إعدادات Panorama: القواعد المكتوبة على الجهاز نفسه أو في مجموعة أعلى ليست في هذا النص",
+  "the text does not list the zones, so only zones named in a rule are known": "النص لا يذكر المناطق، فالمعروف هو المناطق المذكورة في القواعد فقط",
+  "the only access lists in use filter what leaves the ASA, and those are not converted yet": "قوائم الوصول المستخدمة كلها على الاتصالات الخارجة من ASA، وهذا النوع لا يُحوَّل بعد",
+  "there are no `access-list` lines here. On the ASA, run `show running-config` and copy all of it": "لا توجد سطور `access-list` هنا. على جهاز ASA نفّذ `show running-config` وانسخ الناتج كله",
+  "there are no rules here: `config firewall policy` is missing or empty. On the FortiGate, run `show` and copy all of it": "لا توجد قواعد هنا: `config firewall policy` ناقص أو فارغ. على جهاز FortiGate نفّذ `show` وانسخ الناتج كله",
+  "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it": "لا توجد قواعد هنا: `security-policy` مع `rule name` ناقص. على جهاز Huawei نفّذ `display current-configuration` وانسخ الناتج كله",
+  "there are no security rules here. In configure mode, run `show` and copy all of it, or open a saved configuration (XML)": "لا توجد قواعد هنا. في وضع configure نفّذ `show` وانسخ الناتج كله، أو افتح ملف إعدادات محفوظًا (XML)",
+  "this XML defines its own entities, which a saved configuration never does": "ملف XML هذا فيه تعريفات لا توجد أبدًا في ملف إعدادات محفوظ",
+  "the text stops in the middle of a block: a closing brace is missing. Copy all of it again": "النص مقطوع في منتصفه: ينقصه قوس إغلاق. انسخه كله من جديد",
+  "its own addresses": "عناوين خاصة بها",
+  "a domain name": "اسم موقع",
+  "applications": "تطبيقات",
+  "a country": "دولة",
+  "a list of hardware (MAC) addresses": "قائمة عناوين كروت (MAC)",
+  "arrives": "يصل",
+  "leaves": "يخرج",
+  "source": "المصدر",
+  "destination": "الوجهة",
+  "it": "القاعدة",
+  "rules for traffic to the FortiGate itself": "قواعد الاتصال بجهاز FortiGate نفسه",
+  "multicast rules": "قواعد multicast",
+  "flood protection rules": "قواعد الحماية من الإغراق",
+  "proxy rules": "قواعد proxy",
+  "interface rules": "قواعد على كروت الشبكة",
+  "address translation rules": "قواعد ترجمة عناوين",
+  "routing rules": "قواعد توجيه",
+  "fills itself by tags": "تملأ نفسها حسب العلامات (tags)",
+  "is empty": "فارغة",
+  "not defined in this text": "غير معرّفة في هذا النص",
+  "of another kind": "من نوع آخر",
+  "it gives ports to a group of services that has more than protocols with ports": "تحدد منافذ لمجموعة خدمات، وفي المجموعة ما ليس له منافذ",
+  "only IPv4 is covered: before version 9.0 an ASA has separate lists for IPv6": "المقروء هو IPv4 فقط: قبل الإصدار 9.0 كانت لأجهزة ASA قوائم منفصلة لـ IPv6",
+  "the policy also drops packets that belong to no known connection (`invalid`)": "السياسة تمنع أيضًا الحزم التي لا تتبع أي اتصال معروف (`invalid`)",
+  "a rejected TCP connection is answered with a reset; iptables may use an ICMP message instead": "اتصال TCP المرفوض يُرد عليه بـ reset، وقد يرد iptables برسالة ICMP بدلًا من ذلك",
+  "the original does not accept return traffic by itself; the policy says `stateful no` to stay the same": "القواعد الأصلية لا تسمح بالردود من تلقاء نفسها، لذلك كُتب في السياسة `stateful no` لتبقى مثلها",
+  "only the filter table was read; NAT rules, if any, are not in the policy": "قُرئ جدول filter فقط، وقواعد ترجمة العناوين (NAT) إن وُجدت ليست في السياسة"
  },
  "patterns": [
+  [
+   "^only IPv4 is covered: before version 9\\.0 an ASA has separate lists for IPv6, and these are not converted: (.*)$",
+   "المقروء هو IPv4 فقط: قبل الإصدار 9.0 كانت لأجهزة ASA قوائم منفصلة لـ IPv6، وهذه لم تُحوَّل: $1"
+  ],
+  [
+   "^line (\\d+): this rule stands under nothing\\. Copy the text again, from the line `security-policy`$",
+   "السطر $1: هذه القاعدة ليست تحت أي عنوان. انسخ النص من جديد، بدايةً من سطر `security-policy`"
+  ],
+  [
+   "^line (\\d+): the terminal cut a long command in two\\. Run `(.*)` on the Palo Alto and copy the answer again$",
+   "السطر $1: نافذة الأوامر قسمت أمرًا طويلًا إلى سطرين. اكتب `$2` على جهاز Palo Alto وانسخ الناتج من جديد"
+  ],
+  [
+   "^line (\\d+): `(\\w+)` changes a configuration that is not in this text\\. Run `show` on the Palo Alto afterwards, and copy its answer$",
+   "السطر $1: الأمر `$2` يغيّر إعدادات ليست في هذا النص. اكتب بعده `show` على جهاز Palo Alto وانسخ الناتج"
+  ],
+  [
+   "^line (\\d+): left out, because a `direction (\\w+)` policy always allows this machine to talk to itself$",
+   "السطر $1: متروك، لأن سياسة `direction $2` تسمح دائمًا لهذا الجهاز بأن يخاطب نفسه"
+  ],
+  [
+   "^line (\\d+): above the limit, iptables goes on to the rules below; the policy blocks there$",
+   "السطر $1: بعد تجاوز الحد ينتقل iptables إلى القواعد التالية، أما السياسة فتمنع عنده"
+  ],
   [
    "^at most (\\d+)/second for each sender$",
    "$1 في الثانية لكل مرسل"
@@ -406,6 +584,10 @@
   [
    "^'(.*)' is not a day and time.*$",
    "$1 ليس يومًا وساعة. اكتب مثل mon 09:00"
+  ],
+  [
+   "^Left out: (INPUT|FORWARD|OUTPUT): (.*)$",
+   "لم يُنقل الجزء $1، ولن تجده في السياسة: $2"
   ],
   [
    "^This firewall cannot be turned into a policy\\. (.*)$",
@@ -518,18 +700,6 @@
   [
    "^(\\d+) errors to fix\\. No firewall file is made until then\\.$",
    "عدد الأخطاء: $1. لن يُنشأ الملف قبل إصلاحها."
-  ],
-  [
-   "^It works, with 1 warning to look at\\.$",
-   "السياسة تعمل، وفيها تحذير واحد يستحق النظر."
-  ],
-  [
-   "^It works, with (\\d+) warnings to look at\\.$",
-   "السياسة تعمل، وعدد التحذيرات: $1."
-  ],
-  [
-   "^(\\d+) rules? checked\\. The firewall file matches this policy\\.$",
-   "عدد القواعد المفحوصة: $1. ملف الجدار الناري مطابق للسياسة."
   ],
   [
    "^(\\d+) errors?$",
@@ -734,6 +904,414 @@
   [
    "^Drawing of .*$",
    "رسم القواعد. القائمة تحته تقول الشيء نفسه بالكلمات."
+  ],
+  [
+   "^every machine of (.*) has its own address in (\\S+), through (\\S+)$",
+   "كل جهاز في $1 له عنوان خاص به في $2، من خلال $3"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of this machine is answered on port (\\S+)$",
+   "منفذ $1 رقم $2 على هذا الجهاز يرد عليه المنفذ $3"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of (\\S+) is answered on port (\\S+)$",
+   "منفذ $1 رقم $2 على $3 يرد عليه المنفذ $4"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of (\\S+) goes to (.*) in turns, port (\\S+)$",
+   "منفذ $1 رقم $2 على $3 يوزَّع بالدور على $4، منفذ $5"
+  ],
+  [
+   "^(TCP|UDP) port (.*) of (\\S+) goes to (.*) in turns, same port$",
+   "منفذ $1 رقم $2 على $3 يوزَّع بالدور على $4، نفس المنفذ"
+  ],
+  [
+   "^(.*) take turns, and the answer is the same for each of them\\.$",
+   "$1 يعملون بالدور، والنتيجة واحدة لكل منهم."
+  ],
+  [
+   "^The firewall file does what you wrote, but there is 1 warning to look at\\.$",
+   "ملف الجدار الناري يفعل ما كتبته، لكن هناك تحذيرًا واحدًا يستحق النظر."
+  ],
+  [
+   "^The firewall file does what you wrote, but there are (\\d+) warnings to look at\\.$",
+   "ملف الجدار الناري يفعل ما كتبته، لكن هناك تحذيرات تستحق النظر، عددها: $1."
+  ],
+  [
+   "^No mistakes found\\. The firewall file does exactly what your rule says\\.$",
+   "لا أخطاء. ملف الجدار الناري يفعل بالضبط ما تقوله قاعدتك."
+  ],
+  [
+   "^No mistakes found\\. The firewall file does exactly what your (\\d+) rules say\\.$",
+   "لا أخطاء. ملف الجدار الناري يفعل بالضبط ما تقوله قواعدك، وعددها $1."
+  ],
+  [
+   "^Checks itself after every change\\. Last check: (.*)\\.$",
+   "يفحص وحده بعد كل تعديل. آخر فحص: $1."
+  ],
+  [
+   "^(\\d+) to decide$",
+   "$1 للحسم"
+  ],
+  [
+   "^(\\d+) imported rules? to decide\\. You can already test connections\\. No firewall file is made until every rule is decided\\.$",
+   "قواعد مستوردة تنتظر قرارك: $1. يمكنك تجربة الاتصالات من الآن. لا يُنشأ ملف جدار الحماية قبل حسم كل القواعد."
+  ],
+  [
+   "^Rule (\\S+) is not decided yet\\.$",
+   "القاعدة $1 لم تُحسم بعد."
+  ],
+  [
+   "^This could be decided first by a rule that is not certain: (.*)\\.$",
+   "قد تقرر هذا الاتصال أولًا قاعدة غير مؤكدة: $1."
+  ],
+  [
+   "^These rules came from (.*)$",
+   "هذه القواعد جاءت من $1"
+  ],
+  [
+   "^(\\d+) rules? marked \"Not sure\" could not be converted exactly\\. Any test that such a rule could decide says so\\.$",
+   "عدد القواعد التي عليها «غير مؤكد» لأنها لم تتحول بدقة: $1. وأي اختبار قد تقرره واحدة منها يقول لك ذلك."
+  ],
+  [
+   "^(\\d+) rules? read:$",
+   "القواعد المقروءة: $1"
+  ],
+  [
+   "^(\\d+) converted$",
+   "$1 محوّلة"
+  ],
+  [
+   "^(\\d+) not sure$",
+   "$1 غير مؤكدة"
+  ],
+  [
+   "^(\\d+) left out$",
+   "$1 متروكة"
+  ],
+  [
+   "^This looks like (.*), which cannot be read yet\\. Known: .*$",
+   "هذا يبدو من $1، ولا يمكن قراءته بعد. الأنواع المعروفة: Fortinet FortiGate و Palo Alto Networks و Huawei USG و Cisco ASA و Linux iptables-save."
+  ],
+  [
+   "^it is switched off on the (.*)$",
+   "هي متوقفة على جهاز $1"
+  ],
+  [
+   "^it uses the option '(.*)', which is not known here$",
+   "تستخدم الخيار $1، وهو غير معروف هنا"
+  ],
+  [
+   "^its (action|type) is '(.*)'$",
+   "قرارها أو نوعها هو $2"
+  ],
+  [
+   "^it only works at some hours \\(schedule '(.*)'\\)$",
+   "تعمل في ساعات معينة فقط (الجدول $1)"
+  ],
+  [
+   "^it does not say where the traffic (arrives|leaves)$",
+   "لا تذكر من أين {1} الاتصال"
+  ],
+  [
+   "^it does not say the (source|destination) address$",
+   "لا تذكر عنوان {1}"
+  ],
+  [
+   "^it recognises the application itself \\((.*)\\), not only the port$",
+   "تتعرف على التطبيق نفسه ($1)، لا على المنفذ فقط"
+  ],
+  [
+   "^the (.*) also inspects the content \\(antivirus, web filter and so on\\) and may stop the connection later$",
+   "جهاز $1 يفحص المحتوى أيضًا (فيروسات ومواقع وغيرها)، وقد يوقف الاتصال بعد ذلك"
+  ],
+  [
+   "^it leaves out addresses that are not known: (.*)$",
+   "تستثني عناوين غير معروفة: {1}"
+  ],
+  [
+   "^the group '(.*?)' leaves out addresses that are not known: (.*)$",
+   "المجموعة $1 تستثني عناوين غير معروفة: {2}"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') also looks at the sender's port$",
+   "{1}: تنظر إلى منفذ المرسل أيضًا"
+  ],
+  [
+   "^the service '(.*)' also looks at (its own addresses|a domain name|applications)$",
+   "الخدمة $1 تنظر أيضًا إلى: {2}"
+  ],
+  [
+   "^the service '(.*)' is for the proxy$",
+   "الخدمة $1 خاصة بالـ proxy"
+  ],
+  [
+   "^the service '(.*)' is of the type (.*)$",
+   "الخدمة $1 من النوع $2"
+  ],
+  [
+   "^the service '(.*)' is IP protocol (.*), which a policy has no name for$",
+   "الخدمة $1 هي بروتوكول IP رقم $2، ولا اسم له هنا"
+  ],
+  [
+   "^the service '(.*)' could not be read: (.*)$",
+   "لم تُقرأ الخدمة $1: {2}"
+  ],
+  [
+   "^the service '(.*)' has no ports that could be read$",
+   "الخدمة $1 ليس فيها منافذ أمكن قراءتها"
+  ],
+  [
+   "^the ports '(.*)' of the service '(.*)' could not be read$",
+   "لم تُقرأ المنافذ $1 في الخدمة $2"
+  ],
+  [
+   "^the ports of the service '(.*)' could not be read$",
+   "لم تُقرأ منافذ الخدمة $1"
+  ],
+  [
+   "^the ports '(.*)' could not be read$",
+   "لم تُقرأ المنافذ $1"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is one ICMP message \\((.*)\\) that a policy has no name for$",
+   "{1}: رسالة ICMP واحدة ($2) لا اسم لها هنا"
+  ],
+  [
+   "^it is about the protocol '(.*)', which a policy has no name for$",
+   "هي عن البروتوكول $1، ولا اسم له هنا"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is about IP protocol (.*), which a policy has no name for$",
+   "{1}: عن بروتوكول IP رقم $2، ولا اسم له هنا"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') has a service that could not be read: (.*)$",
+   "{1}: فيها خدمة لم تُقرأ: $2"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') has a line that is not known here: (.*)$",
+   "{1}: فيها سطر غير معروف هنا: $2"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') contains itself$",
+   "{1}: تحتوي على نفسها"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is empty or not defined in this text$",
+   "{1}: فارغة أو غير معرّفة في هذا النص"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is empty$",
+   "{1}: فارغة"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is not defined in this text$",
+   "{1}: لا تعريف لها في هذا النص"
+  ],
+  [
+   "^'(.*)' is not defined in this text \\(a country, a list from the internet or a missing object\\)$",
+   "$1 لا تعريف له في هذا النص (دولة، أو قائمة من الإنترنت، أو عنصر ناقص)"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is of another kind$",
+   "{1}: من نوع آخر"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') is a list of another kind \\((.*)\\)$",
+   "{1}: قائمة من نوع آخر ($2)"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') fills itself by tags$",
+   "{1}: تملأ نفسها حسب العلامات (tags)"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') has no address$",
+   "{1}: بلا عنوان"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') could not be read$",
+   "{1}: لم يمكن قراءتها"
+  ],
+  [
+   "^the address '(.*)' is of a kind that a policy cannot say$",
+   "العنوان $1 من نوع لا يمكن كتابته هنا"
+  ],
+  [
+   "^the address at '(.*)' could not be read$",
+   "لم يُقرأ العنوان عند $1"
+  ],
+  [
+   "^the port name '(.*)' is not known here$",
+   "اسم المنفذ $1 غير معروف هنا"
+  ],
+  [
+   "^'(.*)' is a virtual IP \\(port forwarding\\)$",
+   "$1 عنوان افتراضي (تحويل منافذ)"
+  ],
+  [
+   "^'(.*)' is a list from the internet$",
+   "$1 قائمة من الإنترنت"
+  ],
+  [
+   "^'(.*)' is (a domain name|a country|a list of hardware \\(MAC\\) addresses)$",
+   "$1 ليس عنوانًا، بل {2}"
+  ],
+  [
+   "^'(.*)' is not a list of addresses(?: \\(its type is (.*)\\))?$",
+   "$1 ليس قائمة عناوين"
+  ],
+  [
+   "^'(.*)' is cut off$",
+   "$1 مقطوع"
+  ],
+  [
+   "^in the group '(.*?)', (.*)$",
+   "في المجموعة $1: {2}"
+  ],
+  [
+   "^it uses the address of the ASA's own interface '(.*)'$",
+   "تستخدم عنوان كارت جهاز ASA نفسه ($1)"
+  ],
+  [
+   "^it uses the list of ICMP messages '(.*)'$",
+   "تستخدم قائمة رسائل ICMP اسمها $1"
+  ],
+  [
+   "^it says '(.*)', which is not known here$",
+   "فيها $1، وهذا غير معروف هنا"
+  ],
+  [
+   "^(the (?:service|service set|service group|group|address|address set|object|port name) '.*?'|it|in the group '.*?') says '(.*)'$",
+   "{1}: مكتوب فيها $2"
+  ],
+  [
+   "^it is a kind of access list line that is not known here \\('(.*)'\\)$",
+   "هي سطر من نوع غير معروف هنا ($1)"
+  ],
+  [
+   "^the access list (.*) also filters what leaves by (.*), after the lists below$",
+   "قائمة الوصول $1 تفحص أيضًا ما يخرج من $2، بعد القوائم التالية"
+  ],
+  [
+   "^the zone (.*) lets its own networks reach each other \\(`set intrazone allow`\\)$",
+   "المنطقة $1 تسمح لشبكاتها أن يصل بعضها إلى بعض (`set intrazone allow`)"
+  ],
+  [
+   "^not converted: `set nat enable` on (\\d+) rules?\\. It hides the sender's address and does not change what is allowed$",
+   "لم يُحوَّل: `set nat enable` في قواعد عددها $1. هذا يخفي عنوان المرسل ولا يغير ما هو مسموح"
+  ],
+  [
+   "^(\\d+) virtual IPs? \\(port forwarding\\) not converted\\. On some FortiOS versions a blocking rule does not stop traffic that came through one$",
+   "عناوين افتراضية (تحويل منافذ) لم تُحوَّل: $1. في بعض إصدارات FortiOS قاعدة المنع لا توقف اتصالًا جاء من خلالها"
+  ],
+  [
+   "^not read: (\\d+) (.*)$",
+   "لم يُقرأ: $1 {2}"
+  ],
+  [
+   "^the text does not define these services, so the (?:factory|usual) values were used: (.*)$",
+   "النص لا يعرّف هذه الخدمات، فاستُخدمت قيمها المعتادة: $1"
+  ],
+  [
+   "^(\\d+) address translation rules? not converted$",
+   "قواعد ترجمة عناوين لم تُحوَّل: $1"
+  ],
+  [
+   "^(\\d+) address translation rules? not converted\\. Since version 8\\.3 an access list names the inside address; on an older ASA it names the public one$",
+   "قواعد ترجمة عناوين لم تُحوَّل: $1. من الإصدار 8.3 تذكر قائمة الوصول العنوان الداخلي، وفي الأجهزة الأقدم تذكر العنوان العام"
+  ],
+  [
+   "^Palo Alto's own last rules were added: inside one zone everything is (allowed|blocked), and between zones everything else is (allowed|blocked)$",
+   "أضيفت القواعد الأخيرة الخاصة بـ Palo Alto: داخل المنطقة الواحدة كل شيء {1}، وبين المناطق كل ما بقي {2}"
+  ],
+  [
+   "^access list (.*) is not converted: it filters what leaves by (.*)\\. The first rule here marks everything it could stop$",
+   "قائمة الوصول $1 لم تُحوَّل، لأنها تفحص ما يخرج من $2. أول قاعدة هنا تعلّم كل ما قد توقفه"
+  ],
+  [
+   "^access list (.*) is not read: it is about traffic to the ASA itself$",
+   "قائمة الوصول $1 لم تُقرأ، لأنها عن الاتصالات الداخلة إلى جهاز ASA نفسه"
+  ],
+  [
+   "^access lists that are not on any interface, so not read: (.*)$",
+   "قوائم وصول ليست على أي كارت، فلم تُقرأ: $1"
+  ],
+  [
+   "^the interface (.*) is not described in this text$",
+   "الكارت $1 غير موصوف في هذا النص"
+  ],
+  [
+   "^(.*) has no access list, so the ASA lets it reach less trusted cards by itself\\. A rule was added for that$",
+   "الكارت $1 ليست عليه قائمة وصول، فيسمح له جهاز ASA وحده بالوصول إلى الكروت الأقل ثقة. أضيفت قاعدة لذلك"
+  ],
+  [
+   "^on (.*), signing in to the VPN can replace the access list \\((.*)\\)$",
+   "على $1، تسجيل الدخول إلى VPN قد يستبدل قائمة الوصول ($2)"
+  ],
+  [
+   "^line (\\d+): a quotation mark is never closed.*$",
+   "السطر $1: علامة اقتباس لم تُغلق، فلا يمكن قراءة الباقي. انسخ النص من جديد"
+  ],
+  [
+   "^line (\\d+): '(.*)' is not inside a `config` block\\. Copy the text again, from the `config` line$",
+   "السطر $1: $2 ليس داخل كتلة `config`. انسخ النص من جديد بداية من سطر `config`"
+  ],
+  [
+   "^the text stops in the middle of `config (.*)`: its `end` is missing\\. Copy it again, to the last `end`$",
+   "النص مقطوع في منتصف `config $1`، وينقصه `end`. انسخه من جديد حتى آخر `end`"
+  ],
+  [
+   "^line (\\d+): the XML is not complete \\((.*)\\)\\. Save the configuration again and open the whole file$",
+   "السطر $1: ملف XML غير مكتمل ($2). احفظ الإعدادات من جديد وافتح الملف كله"
+  ],
+  [
+   "^line (\\d+): (a brace in a `set` command|the list is cut off.*|'.*' is out of place\\. Copy the text again|'\\]' without '\\[')$",
+   "السطر $1: القائمة أو الأقواس غير سليمة هنا. انسخ النص من جديد"
+  ],
+  [
+   "^line (\\d+): the access list '(.*)' is used here, but its lines are not in this text\\. Copy all of it again$",
+   "السطر $1: قائمة الوصول $2 مستخدمة هنا، لكن سطورها ليست في النص. انسخه كله من جديد"
+  ],
+  [
+   "^line (\\d+): '(.*)' is not a way to use an access list that is known here$",
+   "السطر $1: $2 طريقة غير معروفة هنا لاستخدام قائمة وصول"
+  ],
+  [
+   "^line (\\d+): this text has virtual systems\\. Copy the rules of one of them at a time$",
+   "السطر $1: في هذا النص أكثر من نظام افتراضي. انسخ قواعد واحد منها في كل مرة"
+  ],
+  [
+   "^(.*): there are no rules in it$",
+   "$1: لا قواعد فيها"
+  ],
+  [
+   "^the port name '(.*)'$",
+   "اسم المنفذ $1"
+  ],
+  [
+   "^the (?:service|service set) '(.*)'$",
+   "الخدمة $1"
+  ],
+  [
+   "^the service group '(.*)'$",
+   "مجموعة الخدمات $1"
+  ],
+  [
+   "^the group '(.*)'$",
+   "المجموعة $1"
+  ],
+  [
+   "^the (?:address|object) '(.*)'$",
+   "العنوان $1"
+  ],
+  [
+   "^the address set '(.*)'$",
+   "مجموعة العناوين $1"
+  ],
+  [
+   "^in the group '(.*)'$",
+   "في المجموعة $1"
   ]
  ],
  "codes": {
@@ -768,6 +1346,8 @@
   "E020": "حد لا يمكن أن يعمل",
   "E021": "مشكلة في ملف تستخدمه السياسة",
   "E022": "موعد أو توقيت غير صحيح",
-  "E023": "كلمة not في غير مكانها"
+  "E023": "كلمة not في غير مكانها",
+  "E024": "قاعدة مستوردة لم تُحسم بعد",
+  "E025": "الخوادم التي تعمل بالدور لا تعاملها القواعد بنفس الطريقة"
  }
 }

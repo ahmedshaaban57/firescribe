@@ -1,0 +1,1436 @@
+{
+ "date": "2026-12-24",
+ "note": "Published configurations from public GitHub repositories. The files themselves are not stored here.",
+ "read": [
+  {
+   "file": "file 1",
+   "vendor": "asa",
+   "converted": 5,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 2",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 3",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 4",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 5",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 6",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 7",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 8",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 9",
+   "vendor": "fortigate",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 10",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 11",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 12",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 13",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 14",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 15",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 16",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 17",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 18",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 19",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 20",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 21",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 22",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 23",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 24",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 25",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 26",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 27",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 28",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 29",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 30",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 31",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 32",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 33",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 34",
+   "vendor": "huawei",
+   "converted": 4,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 35",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 36",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 37",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 38",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 39",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 40",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 41",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 42",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 43",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 44",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 45",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 46",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 47",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 48",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 49",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 50",
+   "vendor": "huawei",
+   "converted": 5,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 51",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 52",
+   "vendor": "huawei",
+   "converted": 4,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 53",
+   "vendor": "asa",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 54",
+   "vendor": "asa",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 55",
+   "vendor": "paloalto",
+   "refused": "line 28: the terminal cut a long command in two. Run `set cli terminal width 500` on the Palo Alto and copy the answer again"
+  },
+  {
+   "file": "file 56",
+   "vendor": "paloalto",
+   "converted": 4,
+   "unsure": 17,
+   "left out": 3
+  },
+  {
+   "file": "file 57",
+   "vendor": "asa",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 58",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 5,
+   "left out": 1
+  },
+  {
+   "file": "file 59",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 60",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 61",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 62",
+   "vendor": "paloalto",
+   "refused": "there are no security rules here. In configure mode, run `show` and copy all of it, or open a saved configuration (XML)"
+  },
+  {
+   "file": "file 63",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 64",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 5,
+   "left out": 0
+  },
+  {
+   "file": "file 65",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 5,
+   "left out": 0
+  },
+  {
+   "file": "file 66",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 67",
+   "vendor": "paloalto",
+   "refused": "line 7: a brace in a `set` command"
+  },
+  {
+   "file": "file 68",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 69",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 70",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 71",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 72",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 73",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 74",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 75",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 76",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 77",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 78",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 79",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 80",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 81",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 82",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 83",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 84",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 85",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 3
+  },
+  {
+   "file": "file 86",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 4
+  },
+  {
+   "file": "file 87",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 4
+  },
+  {
+   "file": "file 88",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 6
+  },
+  {
+   "file": "file 89",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 6
+  },
+  {
+   "file": "file 90",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 6
+  },
+  {
+   "file": "file 91",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 92",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 93",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 94",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 95",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 96",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 97",
+   "vendor": "huawei",
+   "converted": 0,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 98",
+   "vendor": "huawei",
+   "converted": 0,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 99",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 100",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 101",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 102",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 1
+  },
+  {
+   "file": "file 103",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 104",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 105",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 106",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 107",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 108",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 109",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 110",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 111",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 112",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 113",
+   "vendor": "huawei",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 114",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 115",
+   "vendor": "huawei",
+   "converted": 7,
+   "unsure": 0,
+   "left out": 7
+  },
+  {
+   "file": "file 116",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 117",
+   "vendor": "huawei",
+   "converted": 7,
+   "unsure": 0,
+   "left out": 7
+  },
+  {
+   "file": "file 118",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 2
+  },
+  {
+   "file": "file 119",
+   "vendor": "asa",
+   "converted": 52,
+   "unsure": 2,
+   "left out": 6
+  },
+  {
+   "file": "file 120",
+   "vendor": "asa",
+   "converted": 2,
+   "unsure": 16,
+   "left out": 0
+  },
+  {
+   "file": "file 121",
+   "vendor": "asa",
+   "converted": 6,
+   "unsure": 12,
+   "left out": 1
+  },
+  {
+   "file": "file 122",
+   "vendor": "asa",
+   "converted": 23,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 123",
+   "vendor": "asa",
+   "converted": 23,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 124",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 125",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 126",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 127",
+   "vendor": "paloalto",
+   "refused": "line 2: the XML is not complete (not well-formed (invalid token)). Save the configuration again and open the whole file"
+  },
+  {
+   "file": "file 128",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 129",
+   "vendor": "paloalto",
+   "converted": 5,
+   "unsure": 9,
+   "left out": 4
+  },
+  {
+   "file": "file 130",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 10,
+   "left out": 6
+  },
+  {
+   "file": "file 131",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 9,
+   "left out": 5
+  },
+  {
+   "file": "file 132",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 11,
+   "left out": 5
+  },
+  {
+   "file": "file 133",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 0,
+   "left out": 11
+  },
+  {
+   "file": "file 134",
+   "vendor": null,
+   "refused": "These rules are not of a kind that can be read. Known: Fortinet FortiGate, Palo Alto Networks, Huawei USG, Cisco ASA and Linux iptables-save."
+  },
+  {
+   "file": "file 135",
+   "vendor": null,
+   "refused": "These rules are not of a kind that can be read. Known: Fortinet FortiGate, Palo Alto Networks, Huawei USG, Cisco ASA and Linux iptables-save."
+  },
+  {
+   "file": "file 136",
+   "vendor": null,
+   "refused": "These rules are not of a kind that can be read. Known: Fortinet FortiGate, Palo Alto Networks, Huawei USG, Cisco ASA and Linux iptables-save."
+  },
+  {
+   "file": "file 137",
+   "vendor": "fortigate",
+   "refused": "there are no rules here: `config firewall policy` is missing or empty. On the FortiGate, run `show` and copy all of it"
+  },
+  {
+   "file": "file 138",
+   "vendor": null,
+   "refused": "These rules are not of a kind that can be read. Known: Fortinet FortiGate, Palo Alto Networks, Huawei USG, Cisco ASA and Linux iptables-save."
+  },
+  {
+   "file": "file 139",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 140",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 141",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 142",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 143",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 144",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 145",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 146",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 147",
+   "vendor": "fortigate",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 148",
+   "vendor": "fortigate",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 149",
+   "vendor": "fortigate",
+   "refused": "line 223: '...' is not inside a `config` block. Copy the text again, from the `config` line"
+  },
+  {
+   "file": "file 150",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 151",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 152",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 153",
+   "vendor": "fortigate",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 154",
+   "vendor": "fortigate",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 155",
+   "vendor": "asa",
+   "converted": 156,
+   "unsure": 3,
+   "left out": 3
+  },
+  {
+   "file": "file 156",
+   "vendor": "asa",
+   "converted": 12,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 157",
+   "vendor": "fortigate",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 158",
+   "vendor": "fortigate",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 159",
+   "vendor": "fortigate",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 160",
+   "vendor": "fortigate",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 161",
+   "vendor": "fortigate",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 162",
+   "vendor": "fortigate",
+   "converted": 16,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 163",
+   "vendor": "fortigate",
+   "converted": 3,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 164",
+   "vendor": "fortigate",
+   "refused": "line 18: '...' is not inside a `config` block. Copy the text again, from the `config` line"
+  },
+  {
+   "file": "file 165",
+   "vendor": "fortigate",
+   "converted": 4,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 166",
+   "vendor": "asa",
+   "converted": 9,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 167",
+   "vendor": "asa",
+   "converted": 13,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 168",
+   "vendor": "asa",
+   "converted": 92,
+   "unsure": 150,
+   "left out": 7
+  },
+  {
+   "file": "file 169",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 170",
+   "vendor": "huawei",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 171",
+   "vendor": "huawei",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 172",
+   "vendor": "huawei",
+   "refused": "there are no rules here: `security-policy` with `rule name ...` is missing. On the Huawei, run `display current-configuration` and copy all of it"
+  },
+  {
+   "file": "file 173",
+   "vendor": "asa",
+   "converted": 8,
+   "unsure": 4,
+   "left out": 0
+  },
+  {
+   "file": "file 174",
+   "vendor": "huawei",
+   "converted": 7,
+   "unsure": 0,
+   "left out": 8
+  },
+  {
+   "file": "file 175",
+   "vendor": "huawei",
+   "converted": 7,
+   "unsure": 0,
+   "left out": 8
+  },
+  {
+   "file": "file 176",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 177",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 178",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 179",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 180",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 181",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 182",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 183",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 184",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 185",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 186",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 187",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 6,
+   "left out": 0
+  },
+  {
+   "file": "file 188",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 5,
+   "left out": 0
+  },
+  {
+   "file": "file 189",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 4,
+   "left out": 0
+  },
+  {
+   "file": "file 190",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 191",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 192",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 6,
+   "left out": 0
+  },
+  {
+   "file": "file 193",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 194",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 195",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 196",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 5,
+   "left out": 0
+  },
+  {
+   "file": "file 197",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 3,
+   "left out": 0
+  },
+  {
+   "file": "file 198",
+   "vendor": "paloalto",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 199",
+   "vendor": "paloalto",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 200",
+   "vendor": "paloalto",
+   "converted": 0,
+   "unsure": 2,
+   "left out": 0
+  },
+  {
+   "file": "file 201",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 202",
+   "vendor": "paloalto",
+   "converted": 1,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 203",
+   "vendor": "huawei",
+   "converted": 2,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 204",
+   "vendor": "huawei",
+   "converted": 3,
+   "unsure": 0,
+   "left out": 0
+  },
+  {
+   "file": "file 205",
+   "vendor": "huawei",
+   "converted": 0,
+   "unsure": 1,
+   "left out": 0
+  },
+  {
+   "file": "file 206",
+   "vendor": "asa",
+   "converted": 5,
+   "unsure": 0,
+   "left out": 0
+  }
+ ],
+ "compared": {
+  "paloalto": {
+   "file ok": 45,
+   "agree allow": 34062,
+   "both unsure": 17585,
+   "agree deny": 15853,
+   "file judge skips": 8
+  },
+  "fortigate": {
+   "file ok": 38,
+   "agree allow": 22025,
+   "agree deny": 34930,
+   "both unsure": 11,
+   "judge unsure": 34
+  },
+  "asa": {
+   "file ok": 12,
+   "agree allow": 6472,
+   "agree deny": 10231,
+   "file judge skips": 4,
+   "both unsure": 625,
+   "judge unsure": 634
+  },
+  "huawei": {
+   "file ok": 77,
+   "agree deny": 52325,
+   "agree allow": 59891,
+   "judge unsure": 1051,
+   "both unsure": 847,
+   "polc unsure": 995
+  }
+ }
+}

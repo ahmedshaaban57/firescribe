@@ -1,5 +1,6 @@
 """The shell script and its installation over SSH, hit counts, names across files, and importing iptables."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from polc import live
 from polc.cli import main
 from polc.compiler import compile_file, compile_text
 from polc.deploy import Host, SshError, script
@@ -63,6 +65,25 @@ def test_ssh_targets_cannot_be_options():
         with pytest.raises(SshError):
             Host(bad)
     assert Host("root@gw").ssh[-2:] == ["--", "root@gw"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="backslashes are escapes everywhere else")
+def test_ssh_command_may_hold_windows_paths():
+    assert Host("gw", r'ssh -i C:\keys\id -F "C:\my files\config"').ssh[:5] == ["ssh", "-i", r"C:\keys\id", "-F", r"C:\my files\config"]
+
+
+@pytest.mark.parametrize("old, new", [("", ""), ("saddr ct count over 50", "saddr ct count over 51"), ("rate over 3/minute", "rate over 4/minute")])
+def test_verify_reads_limits_of_each_source_from_an_older_nft(monkeypatch, old, new):
+    """tests/fixtures/nft-1.0.2.*: what nft 1.0.2 of Ubuntu 22.04 printed for this policy. Its JSON leaves the limits out."""
+    fixtures = ROOT / "tests/fixtures"
+    text = (fixtures / "nft-1.0.2.txt").read_text(encoding="utf-8").replace(old, new)
+
+    def nft(*args, **_):
+        out = (fixtures / "nft-1.0.2.json").read_text(encoding="utf-8") if "-j" in args else text
+        return subprocess.CompletedProcess(args, 0, out, "")
+    monkeypatch.setattr(live, "nft", nft)
+    found = live.verify(compile_file(fixtures / "nft-1.0.2.pol").policy)
+    assert bool(found) == bool(old), found          # a different number in the kernel is still caught
 
 
 def test_where_and_rename_across_files(tmp_path):
@@ -129,7 +150,20 @@ def test_iptables_import_refuses_instead_of_guessing(line, why):
 def test_cli_writes_the_script(tmp_path, capsys):
     out = tmp_path / "fw.sh"
     assert main(["script", str(ROOT / "examples/store_hours.pol"), "-o", str(out)]) == 0
-    assert out.stat().st_mode & 0o777 == 0o700 and compile_file(ROOT / "examples/store_hours.pol").nft in out.read_text()
+    assert os.name == "nt" or out.stat().st_mode & 0o777 == 0o700      # Windows has no such permission bits
+    text = out.read_bytes()
+    assert compile_file(ROOT / "examples/store_hours.pol").nft.encode() in text and b"\r" not in text   # sh cannot read \r
+
+
+def test_chain_names_are_not_words_of_the_nft_language():
+    """nft 1.0.2 (Ubuntu 22.04) refused `chain mss`: mss is a keyword there."""
+    nft = compile_file(ROOT / "examples/store_hours.pol").nft
+    assert "maxseg size set rt mtu" in nft and "chain mss" not in nft
+
+
+def test_script_on_standard_output_keeps_unix_line_ends():
+    p = subprocess.run([sys.executable, "-m", "polc", "script", str(ROOT / "examples/store_hours.pol")], capture_output=True, cwd=ROOT)
+    assert p.stdout.startswith(b"#!/bin/sh\n") and b"\r" not in p.stdout
 
 
 def test_script_keeps_unix_line_ends_when_sent_from_windows(monkeypatch):
@@ -142,3 +176,14 @@ def test_script_keeps_unix_line_ends_when_sent_from_windows(monkeypatch):
     monkeypatch.setattr("polc.deploy.subprocess.run", run)
     assert Host("root@gw").run("cat", "a\nb\n").stdout == "ok\n"
     assert sent["input"] == b"a\nb\n" and not sent.get("text")
+
+
+@pytest.mark.kernel
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("nft") or subprocess.run(["unshare", "-m", "-n", "true"], capture_output=True).returncode != 0,
+                    reason="UNVERIFIED: needs unshare -n and nft")
+@pytest.mark.parametrize("how", ["script", "apply"])
+def test_rules_for_outgoing_traffic_do_not_freeze_the_connection_that_loads_them(how, tmp_path):
+    p = subprocess.run(["unshare", "-m", "-n", sys.executable, str(ROOT / "tests/lab_freeze.py"), str(tmp_path), how],
+                       capture_output=True, text=True, timeout=90)
+    assert p.returncode == 0, p.stderr
+    assert json.loads(p.stdout) == {"rc": 0, "tables": ["table inet polc_out"], "alive": True}

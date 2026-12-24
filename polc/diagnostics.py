@@ -28,6 +28,8 @@ CODES = {
     "E021": "file problem",
     "E022": "invalid time or time zone",
     "E023": "`not` used where it cannot work",
+    "E024": "imported rule that is not decided yet",
+    "E025": "servers behind one port forward are not treated alike",
     "N501": "time window whose day depends on the kernel's time zone",
     "N502": "IPv4 and IPv6 connections are counted separately",
     "W105": "rule has expired and is not emitted",

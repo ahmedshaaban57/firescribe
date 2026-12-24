@@ -1,0 +1,32 @@
+table inet polc_oldnft { # handle 41
+	limit RATE_SSH { # handle 2
+		rate over 100/second
+	}
+
+	set OPEN_SSH_v4 { # handle 3
+		type ipv4_addr
+		size 65535
+		flags dynamic
+		elements = { 10.0.2.2 ct count over 50 }
+	}
+
+	set RATE_SLOW_v4 { # handle 4
+		type ipv4_addr
+		size 65535
+		flags dynamic,timeout
+		timeout 10m
+	}
+
+	chain input { # handle 1
+		type filter hook input priority filter; policy drop;
+		iif "lo" counter packets 0 bytes 0 accept comment "polc:builtin loopback" # handle 7
+		icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } counter packets 0 bytes 0 accept comment "polc:builtin ipv6-discovery" # handle 8
+		counter packets 31 bytes 5102 ct state vmap { invalid : drop, established : accept, related : accept } comment "polc:builtin ct-state" # handle 9
+		ip saddr 10.0.2.2 tcp dport 22 limit name "RATE_SSH" counter packets 0 bytes 0 drop comment "polc:SSH nft-1.0.2.pol:7 over-limit" # handle 10
+		ip saddr 10.0.2.2 tcp dport 22 add @OPEN_SSH_v4 { ip saddr ct count over 50 } counter packets 0 bytes 0 drop comment "polc:SSH nft-1.0.2.pol:7 over-connections" # handle 11
+		ip saddr 10.0.2.2 tcp dport 22 counter packets 1 bytes 44 accept comment "polc:SSH nft-1.0.2.pol:7" # handle 12
+		ip saddr 10.20.0.15 tcp dport 8001 add @RATE_SLOW_v4 { ip saddr limit rate over 3/minute burst 3 packets } counter packets 0 bytes 0 drop comment "polc:SLOW nft-1.0.2.pol:8 over-limit" # handle 13
+		ip saddr 10.20.0.15 tcp dport 8001 counter packets 0 bytes 0 accept comment "polc:SLOW nft-1.0.2.pol:8" # handle 14
+		ip saddr 10.20.0.15 tcp dport 8002 counter packets 0 bytes 0 reject with tcp reset comment "polc:NO nft-1.0.2.pol:9" # handle 15
+	}
+}
