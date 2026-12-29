@@ -405,7 +405,7 @@ py -m polc hits shop.pol --unused --on root@gateway
 | needs family dual (E008) | كتبت عنوان IPv6. زود سطر <code dir="ltr">family dual</code> |
 | duplicate rule name (E010) | سطرين بنفس الاسم. غير واحد |
 | hours need a time zone (E022) | زود <code dir="ltr">timezone Africa/Cairo</code> أو مدينتك |
-| no list of time zones on this computer (E022) | عادي على ويندوز. اكتب <code dir="ltr">timezone utc+2</code>، أو شغل <code dir="ltr">py -m pip install tzdata</code> مرة واحدة |
+| this is not a time zone polc knows (E022) | راجع كتابة الاسم، زي <code dir="ltr">Africa/Cairo</code> أو <code dir="ltr">Asia/Riyadh</code>. أو اكتب <code dir="ltr">timezone utc+2</code> |
 | expectation does not hold (E026) | تعديل كسر شرط من شروطك. ارجع فيه، أو غير الشرط لو مابقتش عايزه |
 | rule can never match (W101, W102) | قاعدة فوقها بتقرر قبلها. طلعها فوق أو امسحها |
 | nobody can reach SSH (W402) | ممكن تقفل على نفسك. اسمح لعنوانك على <code dir="ltr">self port 22</code> |

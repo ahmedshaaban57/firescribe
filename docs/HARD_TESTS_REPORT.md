@@ -207,7 +207,8 @@ The code now has `expect` conditions, risk notes and clocks by city. Every judge
 | Heavy traffic (tools/load_test.py) | 1,462,749 allowed and 397 forbidden connections at full speed, up to 1001 rules | 0 wrong |
 | Every example with nft 1.0.9 and nft 1.1.6 | 15 policies each | 30 / 30 accepted |
 | Every button of the page in Chromium (tests/browser/click.js) | 28 steps, in English and in Arabic | both pass |
-| Normal suite | 653 tests | 652 passed, 1 skipped (it is for Windows) |
+| Normal suite, after the time zone fix for Windows | 660 tests | 659 passed, 1 skipped (it is for Windows) |
+| The same suite on a real Windows laptop, Python 3.13 | 619 tests | 555 passed, 64 skipped (they need Linux, z3, aerleon or playwright) |
 
 **Bugs put in on purpose** (tools/mutate.py): 269 one-word changes at random places. The tests caught 188 at first. The
 other 81 were read one by one. 46 new test cases (tests/test_edges.py) now catch 32 of them; one of those, a test that

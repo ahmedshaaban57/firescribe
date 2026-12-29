@@ -552,7 +552,6 @@
   "it is for traffic that passes through this machine": "هذا الإعداد لما يمر عبر الجهاز فقط",
   "write a place, e.g. `timezone Africa/Cairo`, or how far your clock is from UTC, e.g. `timezone utc+2` or `timezone utc-3:30`": "اكتب مدينة، مثل `timezone Africa/Cairo`، أو فرق ساعتك عن UTC، مثل `timezone utc+2` أو `timezone utc-3:30`",
   "write e.g. `timezone Africa/Cairo`": "اكتب مثلًا `timezone Africa/Cairo`",
-  "this computer has no list of time zones (normal on Windows); write how far your clock is from UTC, e.g. `timezone utc+2`, or run `pip install tzdata`": "لا توجد قائمة مدن على هذا الجهاز (طبيعي على ويندوز). اكتب فرق ساعتك عن UTC، مثل `timezone utc+2`، أو شغّل `pip install tzdata`",
   "write how many log lines a second are allowed, 1 to 10000": "اكتب عدد سطور السجل المسموحة في الثانية، من 1 إلى 10000",
   "use a number from 0 to 65535 (the nflog group ulogd2 or `tcpdump -i nflog:N` reads)": "اكتب رقمًا من 0 إلى 65535 (مجموعة nflog التي يقرؤها ulogd2 أو `tcpdump -i nflog:N`)",
   "rule IDs start with a letter and use letters, digits, '_', '.', '-' (max 32 chars), e.g. R100 or pos-pay-1": "اسم القاعدة يبدأ بحرف إنجليزي، وفيه حروف وأرقام و_ و. و- فقط (32 حرفًا على الأكثر)، مثل `R100` أو `pos-pay-1`",

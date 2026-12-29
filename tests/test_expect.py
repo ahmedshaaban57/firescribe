@@ -202,8 +202,19 @@ def test_risk_knows_which_zone_is_outside():
 CLOCK = "timezone Africa/Cairo\ntime open = daily 09:00-17:00\nrule R1 allow tcp from any to 10.0.0.1 port 80 during open\n"
 
 
-@pytest.mark.skipif("Africa/Cairo" not in zoneinfo.available_timezones(), reason="this computer has no list of time zones")
-def test_the_clock_of_a_place_and_the_day_it_changes():
+@pytest.fixture(params=["the computer's own list", "polc's list, as on Windows"])
+def time_zones(request, monkeypatch):
+    if request.param.startswith("polc"):
+        monkeypatch.setattr(zoneinfo, "ZoneInfo", NoList)
+        monkeypatch.setattr(zoneinfo, "available_timezones", set)
+
+
+class NoList(zoneinfo.ZoneInfo):
+    def __new__(cls, key):
+        raise zoneinfo.ZoneInfoNotFoundError(key)
+
+
+def test_the_clock_of_a_place_and_the_day_it_changes(time_zones):
     winter, summer = run(CLOCK), run(CLOCK, today=datetime.date(2027, 6, 1))
     assert (winter.policy.utc_offset, summer.policy.utc_offset) == (120, 180)
     assert ["2027-04-30" in d.message for d in winter.sink.items if d.code == "N503"] == [True]
@@ -213,11 +224,21 @@ def test_the_clock_of_a_place_and_the_day_it_changes():
 
 
 @pytest.mark.parametrize("zone", ["Africa/Cario", "Mars/Base", "../../etc/passwd", "Africa/../x", "/etc/passwd", "utc+99"])
-def test_a_place_that_does_not_exist(zone):
-    assert "E022" in codes(run(CLOCK.replace("Africa/Cairo", zone)))
+def test_a_place_that_does_not_exist(zone, time_zones):
+    r = run(CLOCK.replace("Africa/Cairo", zone))
+    assert "E022" in codes(r)
+    assert zone != "Africa/Cario" or "Africa/Cairo" in r.sink.errors[0].help
 
 
-def test_a_computer_without_time_zones_says_what_to_do(monkeypatch):
-    monkeypatch.setattr(zoneinfo, "ZoneInfo", lambda key: (_ for _ in ()).throw(zoneinfo.ZoneInfoNotFoundError(key)))
-    monkeypatch.setattr(zoneinfo, "available_timezones", set)
-    assert "utc+2" in run(CLOCK).sink.errors[0].help
+def test_polcs_own_list_of_time_zones_is_whole():
+    """Every city opens, and gives the same clock as the computer's own list for the zones both know."""
+    from polc import timezones
+    names = timezones.own_names()
+    assert len(names) > 550 and {"Africa/Cairo", "Asia/Riyadh", "Europe/London", "America/New_York"} <= names
+    here = zoneinfo.available_timezones()
+    days = [datetime.datetime(2026, m, 15, 12) for m in range(1, 13)]
+    for name in names:
+        own = timezones.own(name)
+        assert own is not None, name
+        if name in here and name in ("Africa/Cairo", "Europe/London", "America/New_York", "Asia/Tokyo", "Australia/Sydney"):
+            assert [own.utcoffset(d) for d in days] == [zoneinfo.ZoneInfo(name).utcoffset(d) for d in days], name

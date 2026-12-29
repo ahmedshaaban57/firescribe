@@ -324,7 +324,7 @@ Each message names the line. The most common ones:
 | needs family dual (E008) | You wrote an IPv6 address. Add the line `family dual` |
 | duplicate rule name (E010) | Two lines have the same name. Rename one |
 | hours need a time zone (E022) | Add `timezone Africa/Cairo`, or your own city |
-| no list of time zones on this computer (E022) | Normal on Windows. Write `timezone utc+2`, or run `py -m pip install tzdata` once |
+| this is not a time zone polc knows (E022) | Check the spelling: `Africa/Cairo`, `Asia/Riyadh`. Or write `timezone utc+2` |
 | expectation does not hold (E026) | A change broke one of your conditions. Undo it, or change the condition if you no longer want it |
 | rule can never match (W101, W102) | A rule above it decides first. Move it up or delete it |
 | nobody can reach SSH (W402) | You could lock yourself out. Allow your own address to `self port 22` |

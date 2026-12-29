@@ -189,7 +189,7 @@ def test_every_option_on_a_real_kernel(tmp_path):
 
 
 @pytest.mark.kernel
-@pytest.mark.skipif(os.geteuid() != 0 or not shutil.which("nft"), reason="UNVERIFIED: needs root and nft")
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() != 0 or not shutil.which("nft"), reason="UNVERIFIED: needs root and nft")
 @pytest.mark.parametrize("direction", ["forward", "input"])
 def test_verify_live_reads_the_antispoof_chain(direction, tmp_path):
     to = "10.9.0.0/24" if direction == "forward" else "self"

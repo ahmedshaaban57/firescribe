@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Compile a declarative network access policy into a verified, traceable nftables ruleset"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 dependencies = []          # stdlib only; nft is needed only for the live commands
 
 [project.optional-dependencies]
@@ -23,6 +23,7 @@ polc = "polc.cli:main"
 packages = ["polc", "polc.gui", "polc.vendors"]
 
 [tool.setuptools.package-data]
+"polc" = ["timezones.zip"]
 "polc.gui" = ["index.html", "app.css", "app.js", "ar.json", "logo.svg"]
 
 [tool.setuptools.dynamic]

@@ -576,16 +576,12 @@ class _Lowerer:
 
     def place_clock(self, r):
         """`timezone Africa/Cairo`: the clock of that place on the day of compiling, and when it will be changed."""
-        import zoneinfo
-        try:
-            zone = zoneinfo.ZoneInfo(r.value)
-        except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError):
-            known = zoneinfo.available_timezones()
-            close = _suggest(r.value, known)
-            self.sink.error("E022", f"'{r.value}' is not a time zone this computer knows", r.loc,
-                            help=f"did you mean '{close}'?" if close else "write e.g. `timezone Africa/Cairo`" if known else
-                            "this computer has no list of time zones (normal on Windows); write how far your clock is from UTC, "
-                            "e.g. `timezone utc+2`, or run `pip install tzdata`")
+        from . import timezones
+        zone = timezones.get(r.value)
+        if zone is None:
+            close = _suggest(r.value, timezones.names())
+            self.sink.error("E022", f"'{r.value}' is not a time zone polc knows", r.loc,
+                            help=f"did you mean '{close}'?" if close else "write e.g. `timezone Africa/Cairo`")
             return
 
         def offset(day):
