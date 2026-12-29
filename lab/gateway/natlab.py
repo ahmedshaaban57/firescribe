@@ -134,6 +134,19 @@ HIDE_LAN = ("ip route del 10.20.0.0/24; ip -6 route del fd20::/64\n"
             "ip route replace unreachable 10.20.0.0/24; ip -6 route replace unreachable fd20::/64\n")
 
 
+def load(lab, policies: dict[str, str]) -> str:
+    """Load the policies on the gateway and say LOADED once for each. A lab without Python on its gateway brings its own."""
+    if hasattr(lab, "load"):
+        return lab.load(policies)
+    script = "cd /opt/firescribe\n"
+    for f, text in policies.items():
+        b64 = base64.b64encode(text.encode()).decode()
+        name = "natlab" if f.startswith("nat") else "redirlab"
+        script += (f"echo {b64} | base64 -d > {f}\npython3 -m polc apply {f} --allow-host --timeout 60 > /tmp/{name}.out 2>&1 "
+                   f"&& python3 -m polc confirm {name} --allow-host >> /tmp/{name}.out 2>&1 && echo LOADED {name} || cat /tmp/{name}.out\n")
+    return lab.on("gateway", script)
+
+
 def run(lab) -> int:
     start, bad = time.time(), []
 
@@ -187,13 +200,7 @@ def run(lab) -> int:
     results = {}
     try:
         for n, (which, *files) in enumerate(SETS):
-            load = "cd /opt/firescribe\n"
-            for f in files:
-                b64 = base64.b64encode(policy_text(f, which).encode()).decode()
-                name = "natlab" if f.startswith("nat") else "redirlab"
-                load += (f"echo {b64} | base64 -d > {f}\npython3 -m polc apply {f} --allow-host --timeout 60 > /tmp/{name}.out 2>&1 "
-                         f"&& python3 -m polc confirm {name} --allow-host >> /tmp/{name}.out 2>&1 && echo LOADED {name} || cat /tmp/{name}.out\n")
-            said = lab.on("gateway", load)
+            said = load(lab, {f: policy_text(f, which) for f in files})
             if said.count("LOADED") != 2:
                 raise lab.LabError(f"the rules did not load on the gateway ({which}):\n{said}")
             loaded = time.time()
@@ -205,7 +212,7 @@ def run(lab) -> int:
     finally:
         everywhere({m: s + "systemctl stop natlab\n" for m, s in CLEAN.items()})
 
-    print("\n[2] nat.pol and redirect.pol, loaded with polc apply. What the receiving machine reported:")
+    print(f"\n[2] nat.pol and redirect.pol, loaded with {getattr(lab, 'HOW', 'polc apply')}. What the receiving machine reported:")
     for c in CHECKS + STEADY:
         for v in (0, 1):
             got = results["right"].get((c[0], v), ["missing"])

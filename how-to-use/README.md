@@ -312,6 +312,7 @@ python3 -m polc hits shop.pol --unused --on root@gateway
 | The page stopped answering | The black window was closed. Start it again |
 | The download button is off | The policy has an error. Fix it first |
 | An allowed connection is still blocked on the gateway | Another firewall table may block it: `sudo python3 -m polc audit shop.pol` |
+| `nft` says "Could not process rule: No such file or directory" | The router's kernel lacks a part, and nothing was loaded. On OpenWrt remove `connections N` or `log_group`, or add the module `nft_connlimit` or `nfnetlink_log` |
 
 ### Messages about your rules
 

@@ -393,6 +393,7 @@ py -m polc hits shop.pol --unused --on root@gateway
 | الصفحة وقفت عن الرد | الشاشة السودا اتقفلت. شغل <code dir="ltr">START_POLC.bat</code> تاني |
 | زرار التحميل مقفول | في خطأ في السياسة، صلحه الأول |
 | سمحت باتصال ولسه ممنوع على الجهاز الحقيقي | ممكن فايروول تاني على نفس الجهاز بيمنعه: <code dir="ltr">sudo python3 -m polc audit shop.pol</code> |
+| <code dir="ltr">nft</code> بيقول <code dir="ltr">Could not process rule: No such file or directory</code> | جزء ناقص في نظام الراوتر، ومفيش حاجة اتحملت. على OpenWrt شيل <code dir="ltr">connections N</code> أو <code dir="ltr">log_group</code>، أو ركب الجزء <code dir="ltr">nft_connlimit</code> أو <code dir="ltr">nfnetlink_log</code> |
 
 ### رسايل عن الرولز بتاعتك
 

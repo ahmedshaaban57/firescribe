@@ -6,6 +6,7 @@
 Pings cannot carry an answer, so the service writes every ping request it receives to /run/natlab-pings.
 """
 import ipaddress
+import os
 import re
 import socket
 import subprocess
@@ -13,7 +14,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-PINGS = "/run/natlab-pings"
+PINGS = os.environ.get("NATLAB_PINGS", "/run/natlab-pings")
 
 
 def plain(address):

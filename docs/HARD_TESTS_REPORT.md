@@ -233,6 +233,26 @@ the check now accepts both. It was run again alone.
 
 Raw JSON: docs/evidence/hard/run10/.
 
+## Run 11: after the time zone fix, 2026-12-29
+
+All 16 hard tests ran again on commit 05c5d13 (IPv6 in the VM as before): 16 passed, with the same counts as run 10. The 41
+traffic checks of tools/refenv_options.py passed over IPv4 and IPv6. Raw JSON: docs/evidence/hard/run11/.
+
+**OpenWrt 25.12.7** (kernel 6.12.122, nft 1.1.6), its own image in a virtual machine between a client, a web machine and a server:
+
+| Check | Result |
+|---|---|
+| 11 kinds of traffic beside OpenWrt's own firewall, and again with it off | all as the policy says |
+| 17 NAT checks over IPv4 and IPv6 | 34 / 34 |
+| The 16 of them that depend on translation, without it and with wrong translation | 32 / 32 noticed both times |
+| 16 example policies loaded for real | 14 as they are; `store_hours` without `connections 20 each`, `store_logged` without `log_group 7` |
+
+OpenWrt's image has no `nft_connlimit` and no `nfnetlink_log`, so nft refuses those two files whole and loads nothing. Still a
+virtual computer: no physical router, network card or vendor firewall was used. See [lab/openwrt](../lab/openwrt/README.md).
+
+**The page on Windows:** tests/browser/click.js in Microsoft Edge 159 on a Windows laptop: all 28 steps, in English and in
+Arabic. Its first run failed because Windows changes line ends in the clipboard; the test now allows for that.
+
 ### Found later by CI (GitHub runner, kernel 7.0 with IPv6)
 The first CI run failed two normal kernel tests on GitHub's runner: one IPv6 TCP connection that the
 firewall's allow rule had counted (so the rule let it through) got no reply within 0.5 s. Cause: the

@@ -1,0 +1,152 @@
+[1] The router
+    OpenWrt 25.12.7 r33553-be3d18fc70 | kernel 6.12.122 | nftables v1.1.6 (Commodore Bullmoose #7) | eth1 10.50.1.254/24 br-lan 10.20.0.254/24
+    table inet fw4
+
+[2] polc's rules beside OpenWrt's own firewall, which stays on
+    id   what                                     without rules  policy says    with the rules
+    P1   normal device opens the https service    open           allow R200     open     OK
+    P2   normal device asks DNS                   open           allow R300     open     OK
+    P3   normal device pings the server           open           allow R400     open     OK
+    P4   normal device tries ssh                  open           deny default   silent   OK
+    P5   normal device tries port 8080            open           deny default   silent   OK
+    P6   normal device tries NTP                  open           deny default   silent   OK
+    P7   quarantined device tries https           open           deny R100      silent   OK
+    P8   quarantined device tries DNS             open           deny R101      silent   OK
+    P9   quarantined device pings the server      open           deny R102      silent   OK
+    P10  server opens a connection to the client  refused        deny default   silent   OK
+    P11  server pings the client                  silent         deny default   silent   OK
+    The router's counters:
+    counter packets 30 bytes 1830 ct state vmap { invalid : drop, established : accept, related : accept } comment "polc:builtin ct-state"
+    ip saddr 10.20.0.200 meta l4proto tcp counter packets 2 bytes 120 drop comment "polc:R100 <policy>:15"
+    ip saddr 10.20.0.200 meta l4proto udp counter packets 1 bytes 32 drop comment "polc:R101 <policy>:16"
+    ip saddr 10.20.0.200 meta l4proto icmp counter packets 2 bytes 168 drop comment "polc:R102 <policy>:17"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 tcp dport 443 counter packets 1 bytes 60 accept comment "polc:R200 <policy>:18"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 udp dport 53 counter packets 1 bytes 32 accept comment "polc:R300 <policy>:19"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 icmp type echo-request counter packets 1 bytes 84 accept comment "polc:R400 <policy>:20"
+
+[3] The same with OpenWrt's own firewall switched off (tables left: none)
+    id   what                                     without rules  policy says    with the rules
+    P1   normal device opens the https service    open           allow R200     open     OK
+    P2   normal device asks DNS                   open           allow R300     open     OK
+    P3   normal device pings the server           open           allow R400     open     OK
+    P4   normal device tries ssh                  open           deny default   silent   OK
+    P5   normal device tries port 8080            open           deny default   silent   OK
+    P6   normal device tries NTP                  open           deny default   silent   OK
+    P7   quarantined device tries https           open           deny R100      silent   OK
+    P8   quarantined device tries DNS             open           deny R101      silent   OK
+    P9   quarantined device pings the server      open           deny R102      silent   OK
+    P10  server opens a connection to the client  open           deny default   silent   OK
+    P11  server pings the client                  open           deny default   silent   OK
+    The router's counters:
+    counter packets 30 bytes 1830 ct state vmap { invalid : drop, established : accept, related : accept } comment "polc:builtin ct-state"
+    ip saddr 10.20.0.200 meta l4proto tcp counter packets 2 bytes 120 drop comment "polc:R100 <policy>:15"
+    ip saddr 10.20.0.200 meta l4proto udp counter packets 1 bytes 32 drop comment "polc:R101 <policy>:16"
+    ip saddr 10.20.0.200 meta l4proto icmp counter packets 2 bytes 168 drop comment "polc:R102 <policy>:17"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 tcp dport 443 counter packets 1 bytes 60 accept comment "polc:R200 <policy>:18"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 udp dport 53 counter packets 1 bytes 32 accept comment "polc:R300 <policy>:19"
+    ip saddr 10.20.0.0/24 ip daddr 10.50.1.10 icmp type echo-request counter packets 1 bytes 84 accept comment "polc:R400 <policy>:20"
+
+[4] Every example policy, really loaded on the router and removed again
+    office_nat.pol               polc_office_nat          loaded
+    partner_sets.pol             polc_partner_sets        loaded
+    pos_payments.pol             polc_pos_payments        loaded
+    pos_payments_v2.pol          polc_pos_payments        loaded
+    server_input.pol             polc_server              loaded
+    server_output.pol            polc_server_output       loaded
+    server_redirect.pol          polc_server_redirect     loaded
+    store_dualstack.pol          polc_store_dual          loaded
+    store_expect.pol             polc_store_expect        loaded
+    store_gateway.pol            polc_store_gateway       loaded
+    store_hours.pol              polc_store_hours         loaded without its `connections 20 each`; with it OpenWrt refuses the whole file: no nft_connlimit in its image
+    store_icmp.pol               polc_store_icmp          loaded
+    store_logged.pol             polc_store_logged        loaded without its `log_group 7`; with it OpenWrt refuses the whole file: no nfnetlink_log in its image
+    store_nat.pol                polc_store_nat           loaded
+    store_router.pol             polc_store_router        loaded
+    store_zones.pol              polc_store_zones         loaded
+
+[5] Address translation: the checks of lab/gateway/natlab.py, IPv4 and IPv6
+
+[1] Prepare the four machines and send traffic without any rules or translation.
+    gateway: 6.12.122 | nftables v1.1.6 (Commodore Bullmoose #7)
+    IPv4 client reaches server, real addresses visible: OK
+    IPv6 client reaches server, real addresses visible: OK
+    IPv4 server reaches web, real addresses visible: OK
+    IPv6 server reaches web, real addresses visible: OK
+    From here on the server has no route to the inside addresses, like the internet.
+    (right translation: traffic took 4 seconds)
+    (none translation: traffic took 4 seconds)
+    (wrong translation: traffic took 4 seconds)
+
+[2] nat.pol and redirect.pol, loaded with nft -f, as on a router without Python. What the receiving machine reported:
+    M1  IPv4  masquerade         client opens a TCP service                     OK    server|10.50.1.254|10.50.1.10|7443
+    M1  IPv6  masquerade         client opens a TCP service                     OK    server|fd50::254|fd50::10|7443
+    M2  IPv4  masquerade         client asks a UDP service                      OK    server|10.50.1.254|-|7053
+    M2  IPv6  masquerade         client asks a UDP service                      OK    server|fd50::254|-|7053
+    M3  IPv4  masquerade         client pings                                   OK    server|10.50.1.254|-|0
+    M3  IPv6  masquerade         client pings                                   OK    server|fd50::254|-|0
+    S1  IPv4  snat               the cash machine leaves with its fixed address OK    server|203.0.113.6|10.50.1.10|7443
+    S1  IPv6  snat               the cash machine leaves with its fixed address OK    server|2001:db8:5::6|fd50::10|7443
+    D1  IPv4  dnat               one port, to another port inside               OK    web|10.50.1.10|10.20.0.81|7443
+    D1  IPv6  dnat               one port, to another port inside               OK    web|fd50::10|fd20::81|7443
+    D2  IPv4  dnat, UDP          one UDP port                                   OK    web|10.50.1.10|-|7053
+    D2  IPv6  dnat, UDP          one UDP port                                   OK    web|fd50::10|-|7053
+    D3  IPv4  dnat, port range   first port of the range                        OK    web|10.50.1.10|10.20.0.81|50000
+    D3  IPv6  dnat, port range   first port of the range                        OK    web|fd50::10|fd20::81|50000
+    D4  IPv4  dnat, port range   last port of the range                         OK    web|10.50.1.10|10.20.0.81|50002
+    D4  IPv6  dnat, port range   last port of the range                         OK    web|fd50::10|fd20::81|50002
+    B1  IPv4  servers in turns   8 connections, 4 for each machine              OK    web client web client web client web client
+    B1  IPv6  servers in turns   8 connections, 4 for each machine              OK    web client web client web client web client
+    N1  IPv4  netmap, going out  camera .3 leaves as public .19                 OK    server|198.51.100.19|10.50.1.10|7443
+    N1  IPv6  netmap, going out  camera .3 leaves as public .19                 OK    server|2001:db8:16::13|fd50::10|7443
+    N2  IPv4  netmap, going out  camera .8 leaves as public .24                 OK    server|198.51.100.24|10.50.1.10|7443
+    N2  IPv6  netmap, going out  camera .8 leaves as public .24                 OK    server|2001:db8:16::18|fd50::10|7443
+    N3  IPv4  netmap, coming in  public .19 reaches camera .3                   OK    client|10.50.1.10|10.20.0.35|7443
+    N3  IPv6  netmap, coming in  public .19 reaches camera .3                   OK    client|fd50::10|fd20::1:3|7443
+    N4  IPv4  netmap, coming in  public .24 reaches camera .8                   OK    client|10.50.1.10|10.20.0.40|7443
+    N4  IPv6  netmap, coming in  public .24 reaches camera .8                   OK    client|fd50::10|fd20::1:8|7443
+    H1  IPv4  hairpin            client uses the public address, 5 times        OK    web|10.20.0.254|10.20.0.81|7443
+    H1  IPv6  hairpin            client uses the public address, 5 times        OK    web|fd20::254|fd20::81|7443
+    R1  IPv4  redirect           from inside, port 80 to 8080                   OK    gateway|10.20.0.15|10.20.0.254|8080
+    R1  IPv6  redirect           from inside, port 80 to 8080                   OK    gateway|fd20::15|fd20::254|8080
+    R2  IPv4  redirect           from outside, port 80 to 8080                  OK    gateway|10.50.1.10|10.50.1.254|8080
+    R2  IPv6  redirect           from outside, port 80 to 8080                  OK    gateway|fd50::10|fd50::254|8080
+    X1  IPv4  not published      a public port nobody opened stays closed       OK    silent
+    X1  IPv6  not published      a public port nobody opened stays closed       OK    silent
+
+    Counters of the gateway's translation rules:
+    iifname "eth1" ip daddr 198.51.100.16/28 counter packets 2 bytes 120 dnat ip prefix to 10.20.0.32/28 <- N1
+    iifname "eth1" ip6 daddr 2001:db8:16::10/124 counter packets 2 bytes 160 dnat ip6 prefix to fd20::1:0/124 <- N1
+    ip daddr 203.0.113.5 tcp dport 8443 counter packets 6 bytes 360 dnat ip to 10.20.0.81:7443 <- P1
+    ip6 daddr 2001:db8:5::5 tcp dport 8443 counter packets 6 bytes 480 dnat ip6 to [fd20::81]:7443 <- P1
+    iifname "eth1" ip daddr 203.0.113.5 tcp dport 50000-50002 counter packets 2 bytes 120 dnat ip to 10.20.0.81 <- P2
+    iifname "eth1" ip6 daddr 2001:db8:5::5 tcp dport 50000-50002 counter packets 2 bytes 160 dnat ip6 to fd20::81 <- P2
+    iifname "eth1" ip daddr 203.0.113.5 udp dport 53 counter packets 1 bytes 33 dnat ip to 10.20.0.81:7053 <- P3
+    iifname "eth1" ip6 daddr 2001:db8:5::5 udp dport 53 counter packets 1 bytes 53 dnat ip6 to [fd20::81]:7053 <- P3
+    iifname "eth1" ip daddr 203.0.113.5 tcp dport 443 counter packets 8 bytes 480 dnat ip to numgen inc mod 2 map { 0 : 10.20.0.81 . 7443, 1 : 10.20.0.15 . 7443 } <- P4
+    iifname "eth1" ip6 daddr 2001:db8:5::5 tcp dport 443 counter packets 8 bytes 640 dnat ip6 to numgen inc mod 2 map { 0 : fd20::81 . 7443, 1 : fd20::15 . 7443 } <- P4
+    oifname "eth1" ip saddr 10.20.0.100 counter packets 1 bytes 60 snat ip to 203.0.113.6 <- S1
+    oifname "eth1" ip6 saddr fd20::100 counter packets 1 bytes 80 snat ip6 to 2001:db8:5::6 <- S1
+    oifname "eth1" ip saddr 10.20.0.32/28 counter packets 2 bytes 120 snat ip prefix to 198.51.100.16/28 <- N1
+    oifname "eth1" ip6 saddr fd20::1:0/124 counter packets 2 bytes 160 snat ip6 prefix to 2001:db8:16::10/124 <- N1
+    oifname "eth1" ip saddr 10.20.0.0/24 counter packets 3 bytes 177 masquerade <- M1
+    oifname "eth1" ip6 saddr fd20::/64 counter packets 3 bytes 237 masquerade <- M1
+    oifname "br-lan" ip saddr 10.20.0.0/24 counter packets 6 bytes 388 masquerade <- HAIR
+    oifname "br-lan" ip6 saddr fd20::/64 counter packets 5 bytes 400 masquerade <- HAIR
+    meta nfproto ipv4 fib daddr type local tcp dport 80 counter packets 2 bytes 120 redirect to :8080 <- R80
+    meta nfproto ipv6 fib daddr type local tcp dport 80 counter packets 2 bytes 160 redirect to :8080 <- R80
+
+[3] Can these checks fail? The same traffic without translation, then with every translation wrong.
+    no translation: 32/32 checks came out wrong, as they must
+    wrong translation: 32/32 checks came out wrong, as they must
+    With the wrong translation the machines reported, for example:
+      M1: server|203.0.113.7|10.50.1.10|7443
+      S1: server|203.0.113.7|10.50.1.10|7443
+      D1: client|10.50.1.10|10.20.0.15|7443
+      B1: web|10.50.1.10|10.20.0.81|7443
+      N1: server|198.51.100.35|10.50.1.10|7443
+      H1: silent
+      R1: gateway|10.20.0.15|10.20.0.254|8081
+
+RESULT: PASS (17 checks x IPv4 and IPv6, 39 seconds)
+
+RESULT ON OPENWRT: PASS

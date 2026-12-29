@@ -9,7 +9,7 @@ const T = (s) => AR ? dict.exact[s] || (() => { throw new Error("no Arabic for: 
 let step = "", done = 0;
 
 (async () => {
-  const browser = await chromium.launch(), ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 900 } });
+  const browser = await chromium.launch(process.env.POLC_BROWSER ? { channel: process.env.POLC_BROWSER } : {}), ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 900 } });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
   await ctx.addInitScript(() => {      // remember every control that was used
     const mark = (e) => { const s = JSON.parse(sessionStorage.used || "{}"); for (let n = e.target; n && n.id !== undefined; n = n.parentElement) if (n.id) s[n.id] = 1; sessionStorage.used = JSON.stringify(s); };
@@ -116,7 +116,7 @@ let step = "", done = 0;
     const [ch] = await Promise.all([page.waitForEvent("filechooser"), $("#open-old").click()]); await ch.setFiles(path.join(ROOT, "examples/pos_payments.pol")); await page.waitForFunction(() => document.getElementById("old").value.includes("pos_payments")); await $("#diff .change").first().waitFor(); await $("#old").fill("nonsense"); await $("#compare-btn").click(); await $("#diff .bad").waitFor(); await english("compare with nonsense"); });
 
   await run("firewall file and downloads", async () => { await go("file"); await $("#full summary").click(); const nft = await $("#nft").textContent(); assert.match(nft, /table inet polc_shop/); await english("firewall file");
-    await $("#copy").click(); await has("#toast", T("Copied")); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), nft);
+    await $("#copy").click(); await has("#toast", T("Copied")); assert.equal((await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n"), nft);   // Windows gives its own line ends
     assert.deepEqual(await file("#download2"), ["shop.nft", nft]); const [n, sh] = await file("#script"); assert.equal(n, "shop.sh"); assert.match(sh, /^#!\/bin\/sh/);
     await $("#download").click(); await english("download window"); assert.deepEqual(await file("#download3"), ["shop.nft", nft]); await $("#download").click(); await $("#how-load").click(); await $("#load").waitFor({ state: "visible" }); await $("#download").click(); await $("#d-file .cancel").click();
     const [pn, pol] = await file("#save"); assert.equal(pn, "shop.pol"); assert.equal(pol, await text()); });

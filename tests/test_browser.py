@@ -2,6 +2,7 @@
 
 Skipped, with the reason, where Node or its `playwright` package is missing. To install both once:
     npm install -g playwright && npx playwright install chromium
+POLC_BROWSER=msedge (or chrome) uses the browser that is already on the computer; then the second half is not needed.
 """
 import json
 import os

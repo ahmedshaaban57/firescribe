@@ -129,6 +129,7 @@ Earlier rounds:
 | Check | Judge | Result |
 |---|---|---|
 | 11 kinds of traffic, and 32 checks of NAT, between separate machines | a gateway VM between client and server VMs ([lab](lab/gateway/README.md)) | all follow the policy, and the checks fail when the rules are wrong |
+| The same traffic and NAT, and all 16 example policies, on OpenWrt 25.12.7 | the router system itself, in a virtual machine ([lab](lab/openwrt/README.md)) | all follow the policy; two examples load only without one option, because OpenWrt lacks its kernel module |
 | 63,000 random connections against random FortiGate, Palo Alto, Huawei and ASA rules | a second reading of each format, written apart from the importer (no real device) | every certain answer matches; the rest are marked "can't be sure" |
 | 184 published configurations of those four | a second reading of the raw text, in separate code (no real device) | 247,268 connections where both are certain: 0 differences, after fixing the faults the files revealed |
 
