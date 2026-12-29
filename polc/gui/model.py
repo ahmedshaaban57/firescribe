@@ -49,6 +49,10 @@ def model(text: str, facts: dict | None = None, expired=(), files: Files | None 
                       "expires": r.expires.text if r.expires else None, "line": r.loc.line,
                       "status": "expired" if r.rule_id in gone else f.get("status"),
                       "decided_first_by": f.get("overlaps", []), "still_decides": f.get("effective_region")})
+    expects = [{"id": r.rule_id, "action": r.action.text, "proto": r.proto.text, "src": [x.text for x in r.src], "dst": [x.text for x in r.dst],
+                "src_in": [x.text for x in r.src_in], "dst_in": [x.text for x in r.dst_in], "ports": [x.text for x in r.ports],
+                "src_not": r.src_not is not None, "dst_not": r.dst_not is not None, "during": r.during.text if r.during else None,
+                "limits": [], "expires": None, "log": False, "line": r.loc.line, "from": origin(r.loc)} for r in ast.expects]
     defs = {"net": [], "port": [], "zone": [], "time": []}
     for d in ast.definitions:
         vals = [v.text for v in d.values]
@@ -60,7 +64,7 @@ def model(text: str, facts: dict | None = None, expired=(), files: Files | None 
         s = getattr(ast, k)
         settings[k] = {"value": s.value, "line": s.loc.line, "from": origin(s.loc)} if s else None
     return {"settings": settings, "nets": defs["net"], "ports": defs["port"], "zones": defs["zone"],
-            "times": defs["time"], "includes": [x.text for x in ast.includes], "rules": rules,
+            "times": defs["time"], "includes": [x.text for x in ast.includes], "rules": rules, "expects": expects,
             "nat": [_nat(n, src[n.loc.line - 1].split("#", 1)[0].strip()) for n in ast.nat if not origin(n.loc)]}
 
 

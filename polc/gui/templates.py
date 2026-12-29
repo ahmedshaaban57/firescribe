@@ -20,7 +20,7 @@ rule R1 allow tcp from terminals to payment port https
 rule R2 deny  tcp from broken    to payment port https
 """},
     {"id": "office", "title": "Office with guest Wi-Fi",
-     "about": "Staff use the file server and printers. Guests get the internet and nothing inside.",
+     "about": "Staff use the file server and printers. Guests get the internet and nothing inside, and two conditions make sure it stays so.",
      "text": """\
 # An office: staff reach internal services, guests only reach the internet.
 policy    office
@@ -45,6 +45,10 @@ rule FILES   allow tcp from staff         to file_server port smb
 rule PRINT   allow tcp from staff         to printers    port ipp
 rule GUEST-X deny  tcp from guests        to internal    port any
 rule WEB     allow tcp from staff, guests to any         port web
+
+# Conditions: checked after every change. They open and block nothing.
+expect GUESTS-OUT  deny  all from guests to file_server, printers
+expect STAFF-FILES allow tcp from staff  to file_server port smb
 """},
     {"id": "home", "title": "Home with cameras",
      "about": "Cameras can only talk to the recorder. The admin laptop can ping and manage them.",

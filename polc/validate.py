@@ -14,13 +14,14 @@ import re
 from typing import Optional
 
 from .diagnostics import DiagnosticSink, Loc
-from .ir import (ALL, ALLOW, DAY, DAYS, DENY, FAMILY_MAX, ICMP_TYPES, PORT_MAX, PORT_MIN, PORT_PROTOCOLS, PORTLESS, PROTOCOLS,
+from .ir import (ALL, ALLOW, DAY, DAYS, DENY, FAMILIES, FAMILY_MAX, ICMP_TYPES, PORT_MAX, PORT_MIN, PORT_PROTOCOLS, PORTLESS, PROTOCOLS,
                  UNIVERSE_OF, WEEK, AddrMatch, IRNat, IRPolicy, IRRule, Limit, PortMatch, PortRange, When)
 from .parser import UNSUPPORTED_PROTOCOLS, PolicyAst, Ref
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 RATE_RE = re.compile(r"^(\d{1,6})/(second|minute|hour|day)$")
 TIMEZONE_RE = re.compile(r"^utc(?:([+-])(\d{1,2})(?::(\d{2}))?)?$", re.I)
+PLACE_RE = re.compile(r"^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){1,2}$")   # the names of the IANA time zone list
 HOURS_RE = re.compile(r"^(\d{2}):(\d{2})-(\d{2}):(\d{2})$")
 RULE_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,31}$")
 PORT_RE = re.compile(r"^(\d+)(?:-(\d+))?$")
@@ -538,11 +539,15 @@ class _Lowerer:
                         help="it is for traffic that " + ("arrives at this machine" if k == "antispoof" else "passes through this machine"))
         if a.timezone is not None:
             m = TIMEZONE_RE.match(a.timezone.value)
+            if not m and PLACE_RE.match(a.timezone.value):
+                self.place_clock(a.timezone)
             off = (int(m[2] or 0) * 60 + int(m[3] or 0)) * (-1 if m[1] == "-" else 1) if m else 9999
-            if abs(off) > 14 * 60:
+            if not m and PLACE_RE.match(a.timezone.value):
+                pass
+            elif abs(off) > 14 * 60:
                 s.error("E022", f"'{a.timezone.value}' is not a time zone polc knows", a.timezone.loc,
-                        help="write how far your clock is from UTC, e.g. `timezone utc+2` or `timezone utc-3:30`; when clocks "
-                             "change for summer, change this line and recompile")
+                        help="write a place, e.g. `timezone Africa/Cairo`, or how far your clock is from UTC, e.g. `timezone utc+2` or "
+                             "`timezone utc-3:30`")
             else:
                 self.utc_offset = off
         self.log_limit = None
@@ -568,6 +573,31 @@ class _Lowerer:
                 s.error("E001", f"invalid log_group '{v}'", a.log_group.loc,
                         help="use a number from 0 to 65535 (the nflog group ulogd2 or `tcpdump -i nflog:N` reads)")
         return name, direction, default, stateful
+
+    def place_clock(self, r):
+        """`timezone Africa/Cairo`: the clock of that place on the day of compiling, and when it will be changed."""
+        import zoneinfo
+        try:
+            zone = zoneinfo.ZoneInfo(r.value)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError):
+            known = zoneinfo.available_timezones()
+            close = _suggest(r.value, known)
+            self.sink.error("E022", f"'{r.value}' is not a time zone this computer knows", r.loc,
+                            help=f"did you mean '{close}'?" if close else "write e.g. `timezone Africa/Cairo`" if known else
+                            "this computer has no list of time zones (normal on Windows); write how far your clock is from UTC, "
+                            "e.g. `timezone utc+2`, or run `pip install tzdata`")
+            return
+
+        def offset(day):
+            return int(datetime.datetime.combine(day, datetime.time(12), zone).utcoffset().total_seconds() // 60)
+        self.utc_offset = offset(self.today)
+        if not any(d.kind == "time" for d in self.ast.definitions):
+            return
+        change = next((d for i in range(1, 367) for d in [self.today + datetime.timedelta(i)] if offset(d) != self.utc_offset), None)
+        if change:
+            self.sink.note("N503", f"clocks in {r.value} change on {change}: compile and load this policy again that day", r.loc,
+                           help=f"Linux compares the hours in UTC. Until then the clock is UTC{self.utc_offset / 60:+g}, and from "
+                                f"{change} it is UTC{offset(change) / 60:+g}; the old file would open and close at the wrong hour")
 
     # ---- rules ----------------------------------------------------------
     def rules(self) -> list[IRRule]:
@@ -596,36 +626,8 @@ class _Lowerer:
                 ok = False
 
             proto = r.proto.text
-            if proto not in PROTOCOLS and proto != ALL or proto == "other":
-                if proto in UNSUPPORTED_PROTOCOLS:
-                    self.sink.error("E008", f"protocol '{proto}' is not supported", r.proto.loc,
-                                    help="use " + ", ".join((*PORT_PROTOCOLS, "icmp", *PORTLESS)) + ", or `all` for every "
-                                         "protocol; `icmp` covers ICMPv6 too")
-                else:
-                    self.sink.error("E001", f"expected protocol 'tcp', 'udp' or 'icmp', found '{proto}'", r.proto.loc,
-                                    help="rules read: rule <ID> <allow|deny> tcp|udp from <src> to <dst> port <ports>")
-                ok = False
-            elif proto in PORTLESS or proto == ALL:
-                if r.ports:
-                    self.sink.error("E014", f"{'a rule for `all` protocols' if proto == ALL else proto} has no ports", r.ports[0].loc,
-                                    help="leave out `port`" + ("; to name ports, write one rule for tcp and one for udp"
-                                                               if proto == ALL else ""))
-                    ok = False
-            elif (proto == "icmp") != (r.ports_kw == "type"):
-                if proto == "icmp":
-                    self.sink.error("E014", "ICMP has no ports; name ICMP types", r.ports[0].loc,
-                                    help="write `type echo-request` (or `type any`)")
-                else:
-                    self.sink.error("E014", f"`type` is for ICMP rules; {proto} rules name ports", r.ports[0].loc,
-                                    help="write `port <ports>`")
-                ok = False
-
-            src, iif = self.side_match(r.src, r.src_in, "source", r.src_not)
-            dst, oif = self.side_match(r.dst, r.dst_in, "destination", r.dst_not)
-            dport = self.icmp_match(r.ports) if proto == "icmp" and r.ports_kw == "type" else \
-                PortMatch(None, "any", UNIVERSE_OF.get(proto, (0, PORT_MAX))) if r.ports_kw == "none" else \
-                (self.port_match(r.ports) if r.ports_kw == "port" else None)
-            when = self.when(r.during)
+            fits, (src, iif), (dst, oif), dport, when = self.traffic(r)
+            ok &= fits
             limits = tuple(self.rate(x, r) for x in r.limits)
             ok &= None not in limits and (r.during is None or when is not None)
             expires = None
@@ -680,6 +682,75 @@ class _Lowerer:
                                            f"({(expires - self.today).days} day(s) left)", r.expires.loc,
                                    rule_id=r.rule_id, help="after that date, recompiling drops it")
                 out.append(rule)
+        return out
+
+    def traffic(self, r) -> tuple:
+        """The connections a rule or an expectation is about: (are the words all right, source, destination, ports, hours)."""
+        ok = True
+        proto = r.proto.text
+        if proto not in PROTOCOLS and proto != ALL or proto == "other":
+            if proto in UNSUPPORTED_PROTOCOLS:
+                self.sink.error("E008", f"protocol '{proto}' is not supported", r.proto.loc,
+                                help="use " + ", ".join((*PORT_PROTOCOLS, "icmp", *PORTLESS)) + ", or `all` for every "
+                                     "protocol; `icmp` covers ICMPv6 too")
+            else:
+                self.sink.error("E001", f"expected protocol 'tcp', 'udp' or 'icmp', found '{proto}'", r.proto.loc,
+                                help="rules read: rule <ID> <allow|deny> tcp|udp from <src> to <dst> port <ports>")
+            ok = False
+        elif proto in PORTLESS or proto == ALL:
+            if r.ports:
+                self.sink.error("E014", f"{'a rule for `all` protocols' if proto == ALL else proto} has no ports", r.ports[0].loc,
+                                help="leave out `port`" + ("; to name ports, write one rule for tcp and one for udp"
+                                                           if proto == ALL else ""))
+                ok = False
+        elif (proto == "icmp") != (r.ports_kw == "type"):
+            if proto == "icmp":
+                self.sink.error("E014", "ICMP has no ports; name ICMP types", r.ports[0].loc,
+                                help="write `type echo-request` (or `type any`)")
+            else:
+                self.sink.error("E014", f"`type` is for ICMP rules; {proto} rules name ports", r.ports[0].loc,
+                                help="write `port <ports>`")
+            ok = False
+
+        src, iif = self.side_match(r.src, r.src_in, "source", r.src_not)
+        dst, oif = self.side_match(r.dst, r.dst_in, "destination", r.dst_not)
+        dport = self.icmp_match(r.ports) if proto == "icmp" and r.ports_kw == "type" else \
+            PortMatch(None, "any", UNIVERSE_OF.get(proto, (0, PORT_MAX))) if r.ports_kw == "none" else \
+            (self.port_match(r.ports) if r.ports_kw == "port" else None)
+        when = self.when(r.during)
+        return ok, (src, iif), (dst, oif), dport, when
+
+    def expects(self, taken: dict) -> list[IRRule]:
+        """`expect` lines, as rules that are never emitted: query.analyze_expects() proves each of them."""
+        out = []
+        for r in self.ast.expects:
+            ok = True
+            if not RULE_ID_RE.match(r.rule_id):
+                self.sink.error("E011", f"invalid name '{r.rule_id}' for an expectation", r.id_loc,
+                                help="start with a letter and use letters, digits, '_', '.', '-' (max 32 chars), e.g. NO-GUESTS")
+                ok = False
+            elif r.rule_id in taken:
+                self.sink.error("E010", f"duplicate ID '{r.rule_id}'", r.id_loc, notes=[(taken[r.rule_id], "first used here")],
+                                help="rules, NAT rules and expectations share one ID namespace")
+                ok = False
+            else:
+                taken[r.rule_id] = r.id_loc
+            if r.action.text not in (ALLOW, DENY):
+                self.sink.error("E001", f"an expectation says allow or deny, found '{r.action.text}'", r.action.loc,
+                                help="`deny` also covers traffic that a `reject` rule refuses")
+                ok = False
+            fits, (src, iif), (dst, oif), dport, when = self.traffic(r)
+            if not (ok and fits and src and dst and dport) or (r.during is not None and when is None):
+                continue
+            # "Nobody gets in" is about IPv6 too, also in a policy that has no IPv6 rules: its default action decides there.
+            known = FAMILIES if r.action.text == DENY else self.families
+            fams = tuple(f for f in known if f in src.families() and f in dst.families())
+            if not fams:
+                self.sink.error("E013", f"expectation {r.rule_id} is about no connection at all: its source and destination have no "
+                                        "IP version in common", r.id_loc, help="use addresses of the same IP version on both sides")
+                continue
+            out.append(IRRule(r.rule_id, r.action.text, r.proto.text, src, dst, dport, r.id_loc, len(out), None, fams, iif=iif, oif=oif,
+                              when=when))
         return out
 
     def undecided(self, rule: IRRule, r, above: int):
@@ -982,7 +1053,9 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
     name, direction, default, stateful = lw.header()
     lw.definitions()
     rules = lw.rules()
-    nat = lw.nat({r.rule_id: r.loc for r in list(rules) + list(lw.expired)})
+    taken = {r.rule_id: r.loc for r in list(rules) + list(lw.expired)}
+    nat = lw.nat(taken)
+    expects = lw.expects(taken)
     lw.redirect_targets(nat, rules)
     lw.unused()
     if not ast.rules and not ast.nat:
@@ -999,5 +1072,5 @@ def lower(ast: PolicyAst, text: str, sink: DiagnosticSink,
         zones=tuple((n, ifs) for n, (ifs, _) in lw.zones.items()),
         nets=tuple((n, nets) for n, (nets, _) in lw.nets.items()),
         utc_offset=lw.utc_offset, log_limit=lw.log_limit, **lw.flags,
-        as_of=lw.today if any(r.expires for r in ast.rules) else None, maybe=tuple(lw.maybe),
+        as_of=lw.today if any(r.expires for r in ast.rules) else None, maybe=tuple(lw.maybe), expects=tuple(expects),
     )

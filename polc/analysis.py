@@ -130,6 +130,42 @@ def service_label(rule: IRRule) -> str:
     return " every protocol" if rule.proto == ALL else f" {rule.proto}"
 
 
+# Services that attackers look for first: remote control, file sharing and databases. (port, protocol): what it is
+PRIVATE_SERVICES = {(22, "tcp"): "SSH", (23, "tcp"): "Telnet", (135, "tcp"): "Windows RPC", (139, "tcp"): "Windows file sharing",
+                    (445, "tcp"): "Windows file sharing", (1433, "tcp"): "SQL Server", (1521, "tcp"): "Oracle", (2375, "tcp"): "Docker",
+                    (3306, "tcp"): "MySQL", (3389, "tcp"): "Remote Desktop", (5432, "tcp"): "PostgreSQL", (5900, "tcp"): "VNC",
+                    (6379, "tcp"): "Redis", (9200, "tcp"): "Elasticsearch", (11211, "tcp"): "Memcached", (27017, "tcp"): "MongoDB",
+                    (161, "udp"): "SNMP"}
+CLEAR_TEXT = {(21, "tcp"): "FTP", (23, "tcp"): "Telnet"}
+
+
+def analyze_risk(policy: IRPolicy, facts: dict, sink: DiagnosticSink) -> None:
+    """Allow rules that do what they say but open more than most people mean. Notes only: they never stop a file.
+
+    "Everyone" is a rule whose source is `any`, arriving through no named zone or through a zone that NAT treats as
+    the outside. Another zone (`from lan`) is a known group of machines, so nothing is said about it."""
+    outside = {i for n in policy.nat for i in ((n.oif or ()) if n.kind != "dnat" else (n.iif or ()))}
+    for r in policy.rules:
+        if r.action != "allow" or facts.get(r.rule_id, {}).get("status", "").startswith("shadowed"):
+            continue
+        everyone = r.src.is_any and policy.direction != "output" and (r.iif is None or bool(outside & set(r.iif)))
+        wide = r.proto == ALL or r.proto in PORT_PROTOCOLS and r.dport.is_any
+        if wide and r.src.is_any and r.dst.is_any and r.iif is None and r.oif is None and policy.direction == "forward":
+            sink.note("N601", f"rule {r.rule_id} lets everyone reach everything" + (f" over {r.proto}" if r.proto != ALL else ""),
+                      r.loc, rule_id=r.rule_id, help="name who and what it is for; a rule this wide makes the rules below it useless")
+            continue
+        open_ = [name for (port, proto), name in PRIVATE_SERVICES.items() if everyone and r.proto in (proto, ALL) and r.dport.contains(port)]
+        if open_:
+            what = "every port, also " + ", ".join(open_[:3]) + " and more" if wide else ", ".join(dict.fromkeys(open_))
+            sink.note("N602", f"rule {r.rule_id} opens {what} to everyone", r.loc, rule_id=r.rule_id,
+                      help="attackers try these services first; name the addresses that need them, or use a VPN")
+        clear = [name for (port, proto), name in CLEAR_TEXT.items() if r.proto == proto and not r.dport.is_any and r.dport.contains(port)
+                 and any(x.lo == port or x.hi == port or x.hi - x.lo < 100 for x in r.dport.ranges)]
+        if clear:
+            sink.note("N603", f"rule {r.rule_id} allows {' and '.join(clear)}, which sends passwords unprotected", r.loc, rule_id=r.rule_id,
+                      help="anyone on the way can read them; use SSH or SFTP instead")
+
+
 def _hull(bs: list[Box]):
     """Bounding box of a list of boxes (None for an empty list)."""
     if not bs:

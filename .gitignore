@@ -1,6 +1,6 @@
 # Dependencies and environments (recreate with ./setup.sh)
 node_modules/
-.venv/
+.venv
 venv/
 __pycache__/
 *.pyc

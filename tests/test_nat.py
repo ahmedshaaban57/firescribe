@@ -328,3 +328,12 @@ def test_verify_live_reads_the_newer_kinds(path, old, new, tmp_path):
     r = subprocess.run(["unshare", "-n", "sh", "-c", script], capture_output=True, text=True, cwd=ROOT)
     good, bad = r.stdout.split()
     assert good == "0" and bad != "0", r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("flags,type_flags,ok", [
+    ("netmap", "prefix", True), (["netmap"], ["prefix"], True),  # nft 1.0.9, nft 1.1.6
+    (["netmap", "random"], ["prefix"], False), (["netmap"], None, False)])
+def test_live_netmap_is_read_from_every_nft_version(flags, type_flags, ok):
+    from polc.live import _live_nat_target
+    act = {"addr": {"prefix": {"addr": "10.20.7.0", "len": 28}}, "flags": flags, "type_flags": type_flags}
+    assert (_live_nat_target(act)[0] == "10.20.7.0/28") is ok

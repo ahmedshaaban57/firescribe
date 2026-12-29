@@ -374,7 +374,9 @@ def _live_nat_target(act: dict) -> tuple:
     to, port = act.get("addr"), act.get("port")
     if act.get("flags") or act.get("type_flags"):
         net = to.get("prefix") if isinstance(to, dict) else None
-        good = net and (act.get("flags"), act.get("type_flags")) == ("netmap", "prefix")
+        # older nft (seen: 1.0.9) writes "netmap", 1.1.6 writes ["netmap"]
+        good = net and [act.get(k) if isinstance(act.get(k), list) else [act.get(k)] for k in ("flags", "type_flags")] == \
+            [["netmap"], ["prefix"]]
         return (f"{net['addr']}/{net['len']}" if good else str(act)), port
     if isinstance(to, dict):
         try:

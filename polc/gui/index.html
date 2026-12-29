@@ -51,6 +51,9 @@
         <ol class="rules" id="rule-list"></ol>
         <div class="default" id="default-row"></div>
         <div class="nat" id="nat"></div>
+        <div class="panel promises"><div class="titled"><h2>Must always be true</h2><button id="add-expect">Add condition</button></div>
+          <p class="hint">Conditions are not rules. They are checked against every possible connection after each change, and no firewall file is made while one is broken.</p>
+          <ul class="names" id="expects"></ul></div>
       </div>
       <div id="textmode" hidden>
         <div class="panel howto"><code><b>rule</b> R1 <i>allow</i> tcp <b>from</b> terminals <b>to</b> payment <b>port</b> https</code>
@@ -61,7 +64,7 @@
     </div>
     <aside class="side">
       <div class="panel" id="check"><div class="titled"><h2>Check</h2><button id="check-now">Check now</button></div><div id="status" class="status idle" role="status">Checking</div><p class="hint" id="check-when"></p><ul class="issues" id="issues"></ul>
-        <details><summary>What does it check?</summary><ul><li>Mistakes in names, addresses and ports.</li><li>Rules that never run, because a rule above them decides first.</li><li>The finished firewall file. It is read back and compared with your rules, to be sure it does what you wrote.</li></ul><p>It can't know whether you wrote what you meant. For that, test a connection.</p></details></div>
+        <details><summary>What does it check?</summary><ul><li>Mistakes in names, addresses and ports.</li><li>Rules that never run, because a rule above them decides first.</li><li>Your conditions, against every possible connection.</li><li>Rules that open too much to everyone.</li><li>The finished firewall file. It is read back and compared with your rules, to be sure it does what you wrote.</li></ul><p>It can't know whether you wrote what you meant. For that, test a connection.</p></details></div>
       <div class="panel"><h2>Networks</h2><ul class="names" id="nets"></ul></div>
       <div class="panel"><h2>Services</h2><ul class="names" id="ports"></ul></div>
       <div class="panel" id="zones-panel"><h2>Zones</h2><ul class="names" id="zones"></ul></div>
@@ -72,7 +75,7 @@
         <label class="check"><input type="checkbox" id="s-log_default"> Log what no rule fits</label>
         <label class="check"><input type="checkbox" id="s-clamp_mss"> Fit packets to a smaller link (PPPoE, VPN)</label>
         <label>At most this many log lines a second<input id="s-log_limit" autocomplete="off" inputmode="numeric" placeholder="no limit"></label>
-        <label>Your clock, compared with UTC<input id="s-timezone" autocomplete="off" placeholder="utc+2"></label></div>
+        <label>Your clock, compared with UTC<input id="s-timezone" autocomplete="off" placeholder="utc+2 or Africa/Cairo"></label></div>
     </aside>
   </div>
 </section>
@@ -97,6 +100,7 @@
     <div class="tries" id="tries"></div>
   </form>
   <div id="verdict" role="status"></div>
+  <div class="bar" id="keep-bar" hidden><button id="keep">Make sure it stays this way</button></div>
   <div class="panel scene" id="scene-test"></div>
   <ol class="steps" id="steps"></ol>
 </section>
@@ -126,6 +130,7 @@
     <article><h2>Through it, or to it</h2><p><code>direction forward</code> filters traffic that passes through the machine to somewhere else. <code>direction input</code> filters traffic to the machine itself, which is then called <code>self</code>. <code>direction output</code> filters what the machine itself sends.</p></article>
     <article><h2>Policy</h2><p>All your rules together, with the names they use. It is your written answer to one question: who may reach what? You write names such as <code>terminals</code> and <code>payment</code>, not firewall commands.</p></article>
     <article><h2>First match wins</h2><p>The gate reads the rules from the top. The first rule that fits the connection decides, and nothing below it is read. That is why order matters.</p></article>
+    <article><h2>Condition</h2><p>A sentence that must stay true, such as <code>expect NO-GUESTS deny all from guests to payment</code>. It opens and blocks nothing. If a later change breaks it, {{PRODUCT}} shows a connection that breaks it and makes no firewall file.</p></article>
     <article><h2>Default action</h2><p>What happens when no rule fits. "Blocked" is the safe choice: only what you listed gets through.</p></article>
     <article><h2>A rule that never runs</h2><p>If earlier rules already decide all of a rule's traffic, that rule is dead. A dead "block" rule is dangerous, because it looks like protection and does nothing.</p></article>
     <article><h2>Network, address and /24</h2><p><code>10.20.0.15</code> is one machine. <code>10.20.0.0/24</code> is a street of 256 addresses, from 10.20.0.0 to 10.20.0.255. A smaller number after the slash means a bigger network.</p></article>
@@ -145,7 +150,7 @@
 </div>
 
 <dialog id="d-rule"><form method="dialog" id="f-rule"><h2 id="fr-title">Add rule</h2>
-  <div class="choice" role="radiogroup" aria-label="Action"><label class="allow"><input type="radio" name="act" value="allow" checked><span>Allow</span></label><label class="deny"><input type="radio" name="act" value="deny"><span>Block</span></label><label class="deny"><input type="radio" name="act" value="reject"><span>Refuse</span></label></div>
+  <div class="choice" role="radiogroup" aria-label="Action"><label class="allow"><input type="radio" name="act" value="allow" checked><span id="fr-a-allow">Allow</span></label><label class="deny"><input type="radio" name="act" value="deny"><span id="fr-a-deny">Block</span></label><label class="deny" id="fr-a-reject"><input type="radio" name="act" value="reject"><span>Refuse</span></label></div>
   <p class="hint" id="fr-act-hint"></p>
   <label>From<input id="fr-src" autocomplete="off" placeholder="a network name, an address, or any"></label><div class="chips" id="fr-src-c"></div>
   <label class="check" id="fr-src-not-l"><input type="checkbox" id="fr-src-not"> Everyone except these</label>
@@ -155,11 +160,11 @@
   <label class="zoned" id="fr-out-l" hidden>Goes out to zone<select id="fr-out"></select></label>
   <div class="two"><label>Type<select id="fr-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">Ping (ICMP)</option><option value="sctp">SCTP</option><option value="esp">ESP (IPsec)</option><option value="ah">AH (IPsec)</option><option value="gre">GRE</option><option value="ospf">OSPF</option><option value="igmp">IGMP</option><option value="vrrp">VRRP</option><option value="all"></option></select></label>
   <label id="fr-port-l"><span id="fr-what">Service or port</span><input id="fr-port" autocomplete="off" placeholder="https, 443, 8000-8100 or any"></label></div><div class="chips" id="fr-port-c"></div>
-  <details><summary>More options</summary><div class="two"><label>Rule name<input id="fr-id" autocomplete="off" maxlength="32"></label><label>Last day it applies<input type="date" id="fr-exp"></label></div>
+  <details><summary>More options</summary><div class="two"><label>Rule name<input id="fr-id" autocomplete="off" maxlength="32"></label><label id="fr-exp-l">Last day it applies<input type="date" id="fr-exp"></label></div>
   <label>Only during<select id="fr-during"></select></label>
   <div id="fr-limits"><div class="two"><label>At most this many new connections<input id="fr-limit" autocomplete="off" placeholder="10/minute"></label><label>Open at the same time, at most<input id="fr-conn" autocomplete="off" inputmode="numeric" placeholder="20"></label></div>
   <label class="check"><input type="checkbox" id="fr-each"> Count each sender on its own</label></div>
-  <label class="check"><input type="checkbox" id="fr-log"> Write a log line each time this rule is used</label>
+  <label class="check" id="fr-log-l"><input type="checkbox" id="fr-log"> Write a log line each time this rule is used</label>
   <label class="check" id="fr-top-l"><input type="checkbox" id="fr-top"> Put it first, so it wins over the other rules</label></details>
   <p class="sentence" id="fr-say"></p><p class="err" id="fr-err" role="alert"></p>
   <div class="foot"><button type="button" class="cancel">Cancel</button><button class="primary" id="fr-ok" value="ok">Add rule</button></div></form></dialog>

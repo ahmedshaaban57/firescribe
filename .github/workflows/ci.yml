@@ -12,8 +12,8 @@ jobs:
   tests-linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Install nftables and test tools
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nftables iproute2
@@ -25,14 +25,14 @@ jobs:
         run: sudo -E .venv/bin/python -m pytest -q -rs tests/hard --hard
       - name: Hard test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: hard-results-linux, path: out/hard/, if-no-files-found: ignore }
 
   tests-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Install pytest (polc itself needs nothing)
         run: python -m pip install -q pytest==9.2.0

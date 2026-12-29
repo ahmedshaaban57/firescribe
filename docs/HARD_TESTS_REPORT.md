@@ -180,7 +180,57 @@ unchanged one "changed". And the hairpin check first passed without its masquera
 the machines' direct packets to the gateway's connection tracking; the check now turns that off, as a real switch behaves.
 
 Not tried: `netmap`, server turns and `redirect` on real network cards, and a server that is down (polc does not detect it).
+
+On 2026-12-28 every kind of NAT, hairpin included, ran between four separate virtual machines (Ubuntu 22.04, kernel 5.15,
+nft 1.0.2): 32 / 32 checks over IPv4 and IPv6, and all 32 failed as they must without translation and with wrong
+translation. The first run reported one failure, a mistake in the test's ping matching, not in polc. Physical network
+cards are still untried. See [lab/gateway](../lab/gateway/README.md) and docs/evidence/gateway-lab/nat-result.txt.
 Raw JSON: docs/evidence/hard/run9/.
+
+## Run 10: everything again on the final code, 2026-12-29
+
+The code now has `expect` conditions, risk notes and clocks by city. Every judge ran again at full size, with z3-solver
+5.5.0.0, Aerleon 1.19.0 and pyroute2 0.9.8. Kernel 6.18 and nft 1.0.9, unless the table says otherwise.
+
+| Judge | Size | Result |
+|---|---|---|
+| z3, random policies: forward, input, zones and NAT, rule options | 6600 policies, 6026 compiled; 479 refused with E013, and 95 in the options group, whose error codes were not recorded | 1,845,448 / 1,845,448 agree, 6026 / 6026 proved equal |
+| z3, random `expect` conditions | 2548 conditions: 1824 hold, 724 are broken | 0 disagreements |
+| Kernel, IPv4, random policies, forward and input | 60 policies, 1395 packets | 1395 / 1395 |
+| Kernel, IPv4, random policies with zones and NAT | 20 policies, 548 packets, 153 of them translated | 548 / 548 |
+| Kernel 6.8 in a virtual machine, IPv6, forward and input | 12 policies, 248 packets | 248 / 248 |
+| Every rule option and kind of NAT with real traffic (tools/refenv_options.py) | 41 checks over IPv4, the same 41 over IPv6 | 82 / 82 |
+| Aerleon 1.19.0 | 20 policies, 400 packets each way | 0 differences |
+| Broken or hostile policy files | 1514 files; 244 compiled and `nft -c` accepted each one | all handled correctly |
+| Broken or hostile requests to the page's server | 1760 requests: 1596 answered, 164 refused as malformed | no crash, and the server was still there |
+| `polc apply` killed | 20 moments | old rules came back 20 times |
+| Heavy traffic (tools/load_test.py) | 1,462,749 allowed and 397 forbidden connections at full speed, up to 1001 rules | 0 wrong |
+| Every example with nft 1.0.9 and nft 1.1.6 | 15 policies each | 30 / 30 accepted |
+| Every button of the page in Chromium (tests/browser/click.js) | 28 steps, in English and in Arabic | both pass |
+| Normal suite | 653 tests | 652 passed, 1 skipped (it is for Windows) |
+
+**Bugs put in on purpose** (tools/mutate.py): 269 one-word changes at random places. The tests caught 188 at first. The
+other 81 were read one by one. 46 new test cases (tests/test_edges.py) now catch 32 of them; one of those, a test that
+proved nothing, was found this way. Of the 49 that are left, most change the words of a message or comment, or a value that makes no
+difference, such as which address an example shows. The quick set of tests judged them, without the kernel and browser tests.
+
+**Found and fixed in this round**
+- nft 1.1.6 prints `netmap` differently, so `verify-live` called a correct table wrong.
+- A deeply nested request to the page's server closed the connection without an answer. It now gets a plain refusal.
+- `import-iptables` converted one chain and did not say that another chain filters too.
+- In the page: a saved condition could hold other values than the tested ones, and some help was in English on the Arabic page.
+
+**One difference that was not one:** with a dead server behind a port forward over IPv6, the test expected silence and got
+"unreachable", because the gateway gives up looking for the machine after about 3 seconds. The connection fails either way, and
+the check now accepts both. It was run again alone.
+
+| Rules | Time to compile and check | Memory | File |
+|---|---|---|---|
+| 1000 | 1.2 s | 53 MB | 0.3 MB |
+| 5000 | 8.4 s | 121 MB | 1.5 MB |
+| 20,000 | 101 s | 404 MB | 6.2 MB |
+
+Raw JSON: docs/evidence/hard/run10/.
 
 ### Found later by CI (GitHub runner, kernel 7.0 with IPv6)
 The first CI run failed two normal kernel tests on GitHub's runner: one IPv6 TCP connection that the

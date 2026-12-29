@@ -184,7 +184,6 @@
   "Small shop": "محل صغير",
   "Card terminals reach the payment server. One broken terminal is blocked. Contains one deliberate mistake for you to fix.": "ماكينات الدفع تصل إلى سيرفر الدفع، وماكينة معطلة ممنوعة. فيه خطأ مقصود لتصلحه.",
   "Office with guest Wi-Fi": "مكتب فيه واي فاي للضيوف",
-  "Staff use the file server and printers. Guests get the internet and nothing inside.": "الموظفون يستخدمون سيرفر الملفات والطابعات. الضيوف لهم الإنترنت فقط.",
   "Home with cameras": "بيت فيه كاميرات",
   "Cameras can only talk to the recorder. The admin laptop can ping and manage them.": "الكاميرات تتحدث مع جهاز التسجيل فقط، ولابتوب المسؤول يديرها ويرسل لها ping.",
   "Protect one server": "حماية سيرفر واحد",
@@ -319,7 +318,7 @@
   "A limit looks like 10/minute, and the number of open connections is a plain number.": "الحد يُكتب مثل 10/minute، وعدد الاتصالات المفتوحة رقم فقط.",
   "Days and hours": "الأيام والساعات",
   "Days, then hours: mon-fri 08:00-18:00. Separate several with commas. 22:00-06:00 runs into the next morning, and daily means every day.": "الأيام ثم الساعات: mon-fri 08:00-18:00. افصل بين أكثر من واحد بفاصلة. ‏22:00-06:00 تمتد إلى الصباح التالي، و daily تعني كل يوم.",
-  "One address (10.20.0.15) or a range (10.20.0.5-10.20.0.9), a whole network (10.20.0.0/24), or a name defined above. Separate several with commas.": "عنوان واحد (10.20.0.15) أو مدى (10.20.0.5-10.20.0.9) أو شبكة كاملة (10.20.0.0/24) أو اسم معرَّف فوقه. افصل بين أكثر من واحد بفاصلة.",
+  "One address (10.20.0.15), a range (10.20.0.5-10.20.0.9), a whole network (10.20.0.0/24), or a name defined above. Separate several with commas.": "عنوان واحد (10.20.0.15) أو مدى (10.20.0.5-10.20.0.9) أو شبكة كاملة (10.20.0.0/24) أو اسم معرَّف فوقه. افصل بين أكثر من واحد بفاصلة.",
   "Write the days and the hours.": "اكتب الأيام والساعات.",
   "Hours look like mon-fri 08:00-18:00.": "المواعيد تُكتب مثل mon-fri 08:00-18:00.",
   "Setting changed": "تغيّر الإعداد",
@@ -486,9 +485,180 @@
   "the policy also drops packets that belong to no known connection (`invalid`)": "السياسة تمنع أيضًا الحزم التي لا تتبع أي اتصال معروف (`invalid`)",
   "a rejected TCP connection is answered with a reset; iptables may use an ICMP message instead": "اتصال TCP المرفوض يُرد عليه بـ reset، وقد يرد iptables برسالة ICMP بدلًا من ذلك",
   "the original does not accept return traffic by itself; the policy says `stateful no` to stay the same": "القواعد الأصلية لا تسمح بالردود من تلقاء نفسها، لذلك كُتب في السياسة `stateful no` لتبقى مثلها",
-  "only the filter table was read; NAT rules, if any, are not in the policy": "قُرئ جدول filter فقط، وقواعد ترجمة العناوين (NAT) إن وُجدت ليست في السياسة"
+  "only the filter table was read; NAT rules, if any, are not in the policy": "قُرئ جدول filter فقط، وقواعد ترجمة العناوين (NAT) إن وُجدت ليست في السياسة",
+  "Must always be true": "شروط يجب أن تبقى صحيحة",
+  "Add condition": "أضف شرطًا",
+  "Save condition": "حفظ الشرط",
+  "Condition": "الشرط",
+  "Conditions are not rules. They are checked against every possible connection after each change, and no firewall file is made while one is broken.": "الشروط ليست قواعد. تُراجَع على كل اتصال ممكن بعد كل تعديل، ولا يُنشأ ملف الجدار الناري ما دام شرط منها مكسورًا.",
+  "None yet. For example: guests must never reach the payment server.": "لا شروط بعد. مثال: الضيوف يجب ألا يصلوا أبدًا إلى خادم الدفع.",
+  "Your conditions, against every possible connection.": "شروطك، على كل اتصال ممكن.",
+  "Rules that open too much to everyone.": "القواعد التي تفتح أكثر من اللازم للجميع.",
+  "True": "صحيح",
+  "Broken": "مكسور",
+  "Not checked yet": "لم يُراجَع بعد",
+  "Must be allowed:": "يجب أن يُسمح:",
+  "Must be blocked:": "يجب أن يُمنع:",
+  "Must be allowed": "يجب أن يُسمح",
+  "Must be blocked": "يجب أن يُمنع",
+  "Make sure it stays this way": "اجعل هذه النتيجة شرطًا دائمًا",
+  "utc+2 or Africa/Cairo": "utc+2 أو Africa/Cairo",
+  "A sentence that must stay true, such as": "جملة يجب أن تبقى صحيحة، مثل",
+  ". It opens and blocks nothing. If a later change breaks it, {{PRODUCT}} shows a connection that breaks it and makes no firewall file.": ". لا تفتح شيئًا ولا تمنع شيئًا. إذا كسرها تعديل لاحق، يعرض {{PRODUCT}} اتصالًا يكسرها ولا يُنشئ ملفًا.",
+  "This answer changes with the hours, so it can't be a condition that is always true.": "هذه الإجابة تتغير حسب الساعة، فلا تصلح شرطًا صحيحًا دائمًا.",
+  "name who and what it is for; a rule this wide makes the rules below it useless": "حدد لمن هي ولأي شيء. قاعدة بهذا الاتساع تجعل ما تحتها بلا فائدة",
+  "attackers try these services first; name the addresses that need them, or use a VPN": "المهاجمون يجربون هذه الخدمات أولًا. اكتب العناوين التي تحتاجها، أو استخدم VPN",
+  "anyone on the way can read them; use SSH or SFTP instead": "أي شخص في الطريق يستطيع قراءتها. استخدم SSH أو SFTP بدلًا منها",
+  "this is a polc bug; no ruleset was written. Please report it with the policy file": "هذا خطأ في البرنامج نفسه، ولم يُكتب أي ملف. أبلغ عنه مع ملف القواعد",
+  "split the list": "قسّم القائمة",
+  "separate list items with commas, e.g. `a, b`": "افصل بين العناصر بفاصلة، مثل `a, b`",
+  "keep one of them": "اترك واحدًا منهما",
+  "shared files hold net, port, zone, time and expect lines; rules and settings stay in the policy": "الملفات المشتركة فيها سطور net وport وzone وtime وexpect فقط. القواعد والإعدادات تبقى في الملف الأصلي",
+  "include both files from the policy itself": "ضع سطر include للملفين في الملف الأصلي نفسه",
+  "keep one of the two lines": "اترك واحدًا من السطرين",
+  "save the policy next to that file and compile it from there": "احفظ ملف القواعد بجوار ذلك الملف وشغّله من هناك",
+  "rules read: rule <ID> <action> tcp|udp from <src> to <dst> port <ports>": "القاعدة تُكتب هكذا: `rule <ID> <action> tcp|udp from <src> to <dst> port <ports>`",
+  "rules read: rule <ID> <allow|deny> tcp|udp from <src> to <dst> port <ports>": "القاعدة تُكتب هكذا: `rule <ID> <allow|deny> tcp|udp from <src> to <dst> port <ports>`",
+  "every rule names its ports explicitly; use `port any` for all ports (ICMP rules use `type`)": "كل قاعدة تكتب منافذها. اكتب `port any` لكل المنافذ (قواعد ICMP تستخدم `type`)",
+  "a port forward reads: dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]": "تحويل المنفذ يُكتب هكذا: `dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]`",
+  "connections take turns between the servers, so some would fail; allow the same sources to every one of them, for example with one name that holds all servers": "الاتصالات توزَّع على الخوادم بالدور، فسيفشل بعضها. اسمح للمصادر نفسها بالوصول إلى كل الخوادم، مثلًا باسم واحد يجمعها",
+  "change the rules until it holds, or change this line if it is no longer what you want": "عدّل القواعد حتى يتحقق الشرط، أو غيّر هذا السطر إذا لم تعد تريده",
+  "if you manage this machine over the network, allow your own address before you load this, e.g. `rule SSH allow tcp from admins to self port 22`; at its own keyboard it is safe": "إذا كنت تدير هذا الجهاز عبر الشبكة، فاسمح لعنوانك قبل تحميل الملف، مثل `rule SSH allow tcp from admins to self port 22`. أما من لوحة مفاتيحه فلا خطر",
+  "write FIRST-LAST, e.g. 10.0.0.20-10.0.0.40": "اكتب الأول ثم الأخير، مثل `10.0.0.20-10.0.0.40`",
+  "an empty list would silently change what the rule means; add an address or remove the rule": "القائمة الفارغة تغيّر معنى القاعدة دون أن تشعر. أضف عنوانًا أو احذف القاعدة",
+  "add e.g. `timezone utc+2` above it: Linux compares these hours in UTC, so polc must know how far your clock is from it": "أضف فوقه سطرًا مثل `timezone utc+2`، لأن لينكس يقارن الساعات بتوقيت UTC ويجب معرفة فرق ساعتك عنه",
+  "write HH:MM-HH:MM, e.g. 08:00-18:00; 22:00-06:00 runs into the next morning, and 00:00-24:00 is the whole day": "اكتب الساعات مثل `08:00-18:00`. `22:00-06:00` تمتد إلى صباح اليوم التالي، و`00:00-24:00` هي اليوم كله",
+  "write daily, one day (mon tue wed thu fri sat sun), or a range such as sun-thu": "اكتب `daily` لكل يوم، أو يومًا واحدًا (`mon tue wed thu fri sat sun`)، أو مدى مثل `sun-thu`",
+  "add `family dual` to compile IPv6 rules; with the default `family ipv4`, IPv6 traffic gets the default action": "أضف `family dual` لاستخدام IPv6. دونها يأخذ كل اتصال IPv6 القرار الافتراضي",
+  "write N or LO-HI, e.g. 443 or 8443-8444": "اكتب رقمًا أو مدى، مثل `443` أو `8443-8444`",
+  "net, port, zone and time names share one namespace; rename one of them": "لا يتكرر الاسم بين الشبكات والخدمات والمناطق والأوقات. غيّر واحدًا منهما",
+  "traffic arrives through one interface, so an interface belongs to one zone": "الاتصال يصل من كارت واحد، لذلك ينتمي الكارت إلى منطقة واحدة",
+  "names are lowercase letters, digits and '_', start with a letter, and are not keywords (any, tcp, from, to, port, ...)": "الاسم حروف إنجليزية صغيرة وأرقام و_، ويبدأ بحرف، وليس من كلمات اللغة (`any, tcp, from, to, port, ...`)",
+  "`not` works with addresses and network names; for zones, name the zones you do mean": "`not` تعمل مع العناوين وأسماء الشبكات. مع المناطق اكتب المناطق التي تقصدها",
+  "use just `to self`": "اكتب `to self` فقط",
+  "use just `type any`": "اكتب `type any` فقط",
+  "use just `port any`": "اكتب `port any` فقط",
+  "a `direction forward` policy filters traffic between other machines; write a separate policy with `direction input` to protect this machine, or `direction output` for what it sends": "`direction forward` للاتصالات بين أجهزة أخرى. لحماية هذا الجهاز اكتب ملفًا آخر فيه `direction input`، أو `direction output` لما يرسله هو",
+  "use a `port` name or a literal port after `port`": "اكتب اسم خدمة أو رقم منفذ بعد `port`",
+  "add e.g. `policy pos_payments` at the top": "أضف في الأعلى سطرًا مثل `policy pos_payments`",
+  "add `direction forward` (traffic routed through this machine) or `direction input` (traffic to this machine itself); `direction output` is for what this machine sends": "أضف `direction forward` لما يمر عبر الجهاز، أو `direction input` لما يصل إلى الجهاز نفسه، أو `direction output` لما يرسله",
+  "use `direction forward` (traffic routed through this machine, e.g. a store gateway) or `direction input` (traffic to this machine itself)": "اكتب `direction forward` لما يمر عبر الجهاز، أو `direction input` لما يصل إلى الجهاز نفسه",
+  "use `direction forward`, `direction input` or `direction output`": "اكتب `direction forward` أو `direction input` أو `direction output`",
+  "add `default deny` (recommended) or `default allow`; there is no implicit default": "أضف `default deny` (الأفضل) أو `default allow`. لا بد من كتابة القرار الافتراضي",
+  "use `allow` or `deny`": "اكتب `allow` أو `deny`",
+  "use `allow`, `deny` or `reject`": "اكتب `allow` أو `deny` أو `reject`",
+  "use `family ipv4` (default) or `family dual` (IPv4 + IPv6)": "اكتب `family ipv4` (الافتراضي) أو `family dual` للاثنين IPv4 وIPv6",
+  "it is for traffic that arrives at this machine": "هذا الإعداد لما يصل إلى الجهاز فقط",
+  "it is for traffic that passes through this machine": "هذا الإعداد لما يمر عبر الجهاز فقط",
+  "write a place, e.g. `timezone Africa/Cairo`, or how far your clock is from UTC, e.g. `timezone utc+2` or `timezone utc-3:30`": "اكتب مدينة، مثل `timezone Africa/Cairo`، أو فرق ساعتك عن UTC، مثل `timezone utc+2` أو `timezone utc-3:30`",
+  "write e.g. `timezone Africa/Cairo`": "اكتب مثلًا `timezone Africa/Cairo`",
+  "this computer has no list of time zones (normal on Windows); write how far your clock is from UTC, e.g. `timezone utc+2`, or run `pip install tzdata`": "لا توجد قائمة مدن على هذا الجهاز (طبيعي على ويندوز). اكتب فرق ساعتك عن UTC، مثل `timezone utc+2`، أو شغّل `pip install tzdata`",
+  "write how many log lines a second are allowed, 1 to 10000": "اكتب عدد سطور السجل المسموحة في الثانية، من 1 إلى 10000",
+  "use a number from 0 to 65535 (the nflog group ulogd2 or `tcpdump -i nflog:N` reads)": "اكتب رقمًا من 0 إلى 65535 (مجموعة nflog التي يقرؤها ulogd2 أو `tcpdump -i nflog:N`)",
+  "rule IDs start with a letter and use letters, digits, '_', '.', '-' (max 32 chars), e.g. R100 or pos-pay-1": "اسم القاعدة يبدأ بحرف إنجليزي، وفيه حروف وأرقام و_ و. و- فقط (32 حرفًا على الأكثر)، مثل `R100` أو `pos-pay-1`",
+  "start with a letter and use letters, digits, '_', '.', '-' (max 32 chars), e.g. NO-GUESTS": "ابدأ بحرف إنجليزي، واستخدم حروفًا وأرقامًا و_ و. و- فقط (32 حرفًا على الأكثر)، مثل `NO-GUESTS`",
+  "NAT rule IDs follow the same rules as rule IDs, e.g. NAT1 or web-fwd": "اسم قاعدة الترجمة مثل اسم أي قاعدة، مثل `NAT1` أو `web-fwd`",
+  "rule IDs must be unique and stable; give this rule a new ID instead of renumbering existing ones": "لا يتكرر اسم القاعدة. أعط هذه القاعدة اسمًا جديدًا واترك الأسماء القديمة",
+  "rules, NAT rules and expectations share one ID namespace": "لا يتكرر الاسم بين القواعد وقواعد الترجمة والشروط",
+  "filter rules and NAT rules share one ID namespace": "لا يتكرر الاسم بين القواعد وقواعد الترجمة",
+  "write the last day the rule applies as YYYY-MM-DD, e.g. 2027-01-31": "اكتب آخر يوم تعمل فيه القاعدة هكذا: `2027-01-31` (سنة-شهر-يوم)",
+  "a connection uses one IP version end to end; use addresses of the same family on both sides": "الاتصال الواحد كله IPv4 أو كله IPv6. اكتب عناوين من النوع نفسه في الطرفين",
+  "use addresses of the same IP version on both sides": "اكتب عناوين من النوع نفسه (IPv4 أو IPv6) في الطرفين",
+  "delete the rule, or extend its `expires` date if the exception is still needed": "احذف القاعدة، أو مدّ تاريخ `expires` إذا كنت ما زلت تحتاجها",
+  "after that date, recompiling drops it": "بعد هذا التاريخ تخرج القاعدة من الملف عند إنشائه من جديد",
+  "leave out `port`": "احذف `port`",
+  "leave out `port`; to name ports, write one rule for tcp and one for udp": "احذف `port`. لتحديد منافذ اكتب قاعدة لـ tcp وأخرى لـ udp",
+  "write `type echo-request` (or `type any`)": "اكتب `type echo-request` أو `type any`",
+  "write `port <ports>`": "اكتب `port <ports>`",
+  "`deny` also covers traffic that a `reject` rule refuses": "`deny` تشمل أيضًا ما ترفضه قاعدة `reject`",
+  "Linux compares the day in the kernel's own time zone, which is UTC on a normal server. If `timedatectl` says \"RTC in local TZ: yes\", that part moves by a day": "يقارن لينكس اليوم بتوقيت النواة، وهو UTC على الخادم العادي. إذا أظهر `timedatectl` عبارة `RTC in local TZ: yes` فقد يتحرك هذا الجزء يومًا",
+  "each of the two may reach the number": "كل واحد منهما يستطيع الوصول إلى هذا العدد",
+  "1-15 characters: letters, digits and _ . @ : + - (e.g. eth0, wan, enp3s0)": "من حرف إلى 15: حروف إنجليزية وأرقام و`_ . @ : + -` فقط، مثل `eth0` أو `enp3s0`",
+  "give one address": "اكتب عنوانًا واحدًا",
+  "write one address, or a name that holds one IPv4 and/or one IPv6 address": "اكتب عنوانًا واحدًا، أو اسمًا فيه عنوان IPv4 واحد و/أو عنوان IPv6 واحد",
+  "NAT never turns IPv4 into IPv6; use addresses of the same version": "الترجمة لا تحوّل IPv4 إلى IPv6. اكتب عناوين من النوع نفسه",
+  "list the ports to forward, e.g. `port 80, 443` or `port 8000-8010`": "اكتب المنافذ التي تُحوَّل، مثل `port 80, 443` أو `port 8000-8010`",
+  "after the arrow, name one internal port, or leave it out to keep the numbers": "بعد السهم اكتب منفذًا داخليًا واحدًا، أو احذفه لتبقى الأرقام كما هي",
+  "leave out the port after the arrow: every port then keeps its number": "احذف المنفذ بعد السهم، فيبقى كل منفذ برقمه",
+  "a redirected connection ends at this machine, so it belongs in the policy that protects it": "الاتصال المحوَّل بهذه الطريقة ينتهي عند هذا الجهاز، فمكانه في ملف حماية الجهاز نفسه (`direction input`)",
+  "address translation belongs in the policy for routed traffic": "ترجمة العناوين مكانها في ملف ما يمر عبر الجهاز (`direction forward`)",
+  "IPv6 normally needs no NAT; name the IPv6 networks if you do want it": "لا يحتاج IPv6 عادة إلى ترجمة. اكتب شبكات IPv6 إذا كنت تريدها",
+  "a port forward is for TCP or UDP": "تحويل المنفذ يكون لـ TCP أو UDP فقط",
+  "the first rule that fits wins; put this one first, or change one of them": "أول قاعدة تنطبق هي التي تعمل. ضع هذه أولًا أو غيّر واحدة منهما",
+  "the first dnat rule wins; remove or change one of them": "أول قاعدة `dnat` هي التي تعمل. احذف واحدة منهما أو غيّرها",
+  "every server gets one turn; list it once": "كل خادم له دور واحد. اكتبه مرة واحدة",
+  "give every server an address of each version, or use one port forward for each version": "أعط كل خادم عنوان IPv4 وعنوان IPv6، أو اكتب تحويلًا لكل نوع",
+  "it already looks at the interface after `out`": "هذه القاعدة تنظر أصلًا إلى الكارت المكتوب بعد `out`",
+  "write e.g. 10.20.0.0/24": "اكتب شبكة مثل `10.20.0.0/24`",
+  "write one line for each network; each needs a public network of its own": "اكتب سطرًا لكل شبكة، ولكل واحدة شبكة عامة خاصة بها",
+  "every machine inside needs one public address, so both need the same number after the /": "كل جهاز في الداخل يحتاج عنوانًا عامًا، لذلك يجب أن يتساوى الرقم بعد / في الشبكتين",
+  "the public network must be a different one": "يجب أن تكون الشبكة العامة شبكة مختلفة",
+  "give each inside network its own public network": "أعط كل شبكة داخلية شبكة عامة خاصة بها",
+  "remove it, or reference it from a rule": "احذفه، أو استخدمه في قاعدة",
+  "interfaces are named in zones: `zone lan = eth1`": "أسماء الكروت تُكتب في المناطق: `zone lan = eth1`",
+  "write `log` at the end of a rule, or `log_default yes` for the default action": "اكتب `log` في آخر القاعدة، أو `log_default yes` للقرار الافتراضي",
+  "write the limit on an allow rule: `rule ... port 22 limit 10/minute each`": "اكتب الحد في قاعدة سماح: `rule ... port 22 limit 10/minute each`",
+  "raw nftables chains are not supported; express intent with `rule`": "لا تُكتب سلاسل nftables هنا. اكتب ما تريده بسطور `rule`",
+  "raw nftables tables are not supported; the table is generated": "لا تُكتب جداول nftables هنا. البرنامج ينشئ الجدول",
+  "groups are spelled `net` (addresses) or `port` (port numbers)": "المجموعات تُكتب `net` للعناوين أو `port` للمنافذ",
+  "services are spelled `port <name> = <number>`": "الخدمات تُكتب `port <name> = <number>`",
+  "write `masquerade <ID> from <src> out <zone>`, `snat <ID> from <src> out <zone> to <addr>` or `dnat <ID> tcp to <addr> port <p> -> <addr>`": "اكتب `masquerade <ID> from <src> out <zone>` أو `snat <ID> from <src> out <zone> to <addr>` أو `dnat <ID> tcp to <addr> port <p> -> <addr>`",
+  "in zone": "في المنطقة",
+  "Staff use the file server and printers. Guests get the internet and nothing inside, and two conditions make sure it stays so.": "الموظفون يستخدمون سيرفر الملفات والطابعات. الضيوف لهم الإنترنت فقط، وشرطان يضمنان أن يبقى الأمر كذلك."
  },
  "patterns": [
+  [
+   "^This must always work: from (.*) to (.*) using (.*)\\.$",
+   "يجب أن يعمل هذا دائمًا: من {1} إلى {2} باستخدام {3}."
+  ],
+  [
+   "^This must never work: from (.*) to (.*) using (.*)\\.$",
+   "يجب ألا يعمل هذا أبدًا: من {1} إلى {2} باستخدام {3}."
+  ],
+  [
+   "^The name (\\S+) is already used\\.$",
+   "الاسم $1 مستخدم بالفعل."
+  ],
+  [
+   "^condition (\\S+) is broken: (.*) is allowed by rule (\\S+)$",
+   "الشرط $1 مكسور: القاعدة $3 تسمح بالاتصال $2"
+  ],
+  [
+   "^condition (\\S+) is broken: (.*) is blocked by rule (\\S+)$",
+   "الشرط $1 مكسور: القاعدة $3 تمنع الاتصال $2"
+  ],
+  [
+   "^condition (\\S+) is broken: (.*) is allowed by the default action$",
+   "الشرط $1 مكسور: لا قاعدة تنطبق، والإجراء الافتراضي يسمح بالاتصال $2"
+  ],
+  [
+   "^condition (\\S+) is broken: (.*) is blocked by the default action$",
+   "الشرط $1 مكسور: لا قاعدة تنطبق، والإجراء الافتراضي يمنع الاتصال $2"
+  ],
+  [
+   "^rule (\\S+) lets everyone reach everything over (\\S+)$",
+   "القاعدة $1 تسمح للجميع بالوصول إلى كل شيء عبر $2"
+  ],
+  [
+   "^rule (\\S+) lets everyone reach everything$",
+   "القاعدة $1 تسمح للجميع بالوصول إلى كل شيء"
+  ],
+  [
+   "^rule (\\S+) opens every port, also (.*) and more to everyone$",
+   "القاعدة $1 تفتح كل المنافذ للجميع، ومنها $2 وغيرها"
+  ],
+  [
+   "^rule (\\S+) opens (.*) to everyone$",
+   "القاعدة $1 تفتح $2 للجميع"
+  ],
+  [
+   "^rule (\\S+) allows (.*), which sends passwords unprotected$",
+   "القاعدة $1 تسمح بـ $2، وهو يرسل كلمات السر بلا حماية"
+  ],
+  [
+   "^clocks in (\\S+) change on (\\S+): compile and load this policy again that day$",
+   "الساعة في $1 تتغير يوم $2: أنشئ الملف وحمّله من جديد في ذلك اليوم"
+  ],
   [
    "^only IPv4 is covered: before version 9\\.0 an ASA has separate lists for IPv6, and these are not converted: (.*)$",
    "المقروء هو IPv4 فقط: قبل الإصدار 9.0 كانت لأجهزة ASA قوائم منفصلة لـ IPv6، وهذه لم تُحوَّل: $1"
@@ -610,14 +780,6 @@
    "$1 ليس عنوان جهاز واحد. اكتب عنوانًا مثل 10.20.0.15، لا اسمًا ولا شبكة كاملة."
   ],
   [
-   "^How to fix: add an allow rule for (tcp|udp) to (\\S+) port (\\S+), or remove (\\S+)$",
-   "طريقة الإصلاح: أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"
-  ],
-  [
-   "^How to fix: the first NAT rule that fits decides; move (\\S+) up, or delete it$",
-   "طريقة الإصلاح: أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"
-  ],
-  [
    "^Port forward (\\S+) first sent it to (\\S+), port (\\d+)\\.$",
    "تحويل المنفذ $1 أرسله أولًا إلى $2، منفذ $3."
   ],
@@ -712,10 +874,6 @@
   [
    "^Line (\\d+)$",
    "سطر $1"
-  ],
-  [
-   "^How to fix: (.*)$",
-   "طريقة الإصلاح: $1"
   ],
   [
    "^(.*): done$",
@@ -864,10 +1022,6 @@
   [
    "^(Allow|Block|Refuse) (.*) to reach (.*) using (.*)\\.$",
    "{1}: من $2 إلى $3 عبر $4."
-  ],
-  [
-   "^There is already a rule called (\\S+)\\.$",
-   "توجد قاعدة باسم $1 بالفعل."
   ],
   [
    "^The name (\\S+) is already used\\.$",
@@ -1312,6 +1466,146 @@
   [
    "^in the group '(.*)'$",
    "في المجموعة $1"
+  ],
+  [
+   "^move (\\S+) above (\\S+) if it is meant to win, or delete it$",
+   "ارفع $1 فوق $2 إذا كنت تريدها أن تعمل، أو احذفها"
+  ],
+  [
+   "^delete (\\S+), or narrow the earlier rule if it is too broad$",
+   "احذف $1، أو ضيّق القاعدة التي فوقها إذا كانت واسعة أكثر من اللازم"
+  ],
+  [
+   "^confirm the earlier rule\\(s\\) should win for the overlapping traffic(?: \\((.*)\\))?$",
+   "تأكد أن القاعدة الأسبق هي التي يجب أن تقرر في الجزء المشترك $1"
+  ],
+  [
+   "^the web page only opens files in (.+); use the command line for others$",
+   "الصفحة تفتح الملفات الموجودة في $1 فقط. لغيرها استخدم سطر الأوامر"
+  ],
+  [
+   "^looked for (.+)$",
+   "بحثت عن $1"
+  ],
+  [
+   "^(?:.+); use '#' for comments$",
+   "للملاحظات ابدأ بعلامة `#`"
+  ],
+  [
+   "^keep a single (`.+`) line$",
+   "اترك سطر $1 واحدًا فقط"
+  ],
+  [
+   "^valid directives: (.+)$",
+   "السطر يبدأ بواحدة من هذه الكلمات: $1"
+  ],
+  [
+   "^use the network address '([^']+)', or '([^']+)' for a single host$",
+   "اكتب عنوان الشبكة `$1`، أو `$2` لجهاز واحد"
+  ],
+  [
+   "^write ([\\w.:/]+)$",
+   "اكتب مثل `$1`"
+  ],
+  [
+   "^TCP ports are (\\w+)-(\\w+)$",
+   "أرقام المنافذ من $1 إلى $2"
+  ],
+  [
+   "^did you mean '([^']+)'\\?$",
+   "هل تقصد `$1`؟"
+  ],
+  [
+   "^(?:did you mean '([^']+)'\\? )supported: (.+)$",
+   "هل تقصد `$1`؟ الأنواع المتاحة: $2"
+  ],
+  [
+   "^supported: (.+)$",
+   "الأنواع المتاحة: $1"
+  ],
+  [
+   "^the \\w+ is this machine: write (`(?:to|from) self`)$",
+   "هذا الطرف هو الجهاز نفسه: اكتب $1"
+  ],
+  [
+   "^write a network name before `in`, or just (`.+`)$",
+   "اكتب اسم شبكة قبل `in`، أو اكتب $1 فقط"
+  ],
+  [
+   "^for addresses that must also arrive or leave through that zone, write (`.+`); otherwise use two rules$",
+   "لعناوين يجب أن تمر من تلك المنطقة اكتب $1، وإلا فاكتب قاعدتين"
+  ],
+  [
+   "^use just (`(?:from|to) any`)$",
+   "اكتب $1 فقط"
+  ],
+  [
+   "^use a `net` name as the \\w+$",
+   "اكتب هنا اسم شبكة (`net`)"
+  ],
+  [
+   "^write (`(?:to|from) self`): in (`direction \\w+`), self is the machine that runs the firewall$",
+   "اكتب $1، ففي $2 كلمة `self` هي الجهاز الذي يعمل عليه الجدار"
+  ],
+  [
+   "^use (`\\w+ yes`) or (`\\w+ no`)$",
+   "اكتب $1 أو $2"
+  ],
+  [
+   "^Linux compares the hours in UTC\\. Until then the clock is (UTC\\S+), and from (\\S+) it is (UTC\\S+); the old file would open and close at the wrong hour$",
+   "يقارن لينكس الساعات بتوقيت UTC. الساعة الآن $1، ومن $2 تصبح $3، فيفتح الملف القديم ويغلق في ساعة خاطئة"
+  ],
+  [
+   "^intended if (.+) is single-stack; otherwise add its (\\S+) prefix$",
+   "هذا صحيح إذا كان $1 يستخدم نوعًا واحدًا فقط من IP. وإلا فأضف عنوان $2 له"
+  ],
+  [
+   "^use (.+), or `all` for every protocol; `icmp` covers ICMPv6 too$",
+   "اكتب $1، أو `all` لكل البروتوكولات. `icmp` تشمل ICMPv6 أيضًا"
+  ],
+  [
+   "^change (`\\S+`) to (`\\S+`) and name exactly what it is about, or delete the line\\. Until then no ruleset is made$",
+   "غيّر $1 إلى $2 وحدد ما تخصه بالضبط، أو احذف السطر. قبل ذلك لا يُنشأ أي ملف"
+  ],
+  [
+   "^write that address instead of `self` in (\\S+), or `to self` in (\\S+)$",
+   "اكتب ذلك العنوان بدل `self` في $1، أو اكتب `to self` في $2"
+  ],
+  [
+   "^define it first: (`.+`) \\(see `polc services`\\)$",
+   "عرّفه أولًا: $1"
+  ],
+  [
+   "^define it with (`.+`) before use$",
+   "عرّفه قبل استخدامه، مثل $1"
+  ],
+  [
+   "^move the line that defines '([^']+)' above this one$",
+   "انقل السطر الذي يعرّف `$1` فوق هذا السطر"
+  ],
+  [
+   "^add an allow rule for (\\w+) to this machine port (.+), or remove (\\S+)$",
+   "أضف قاعدة تسمح بـ $1 إلى هذا الجهاز منفذ $2، أو احذف $3"
+  ],
+  [
+   "^add an allow rule for (\\w+) to (.+) port (.+), or remove (\\S+)$",
+   "أضف قاعدة تسمح بـ $1 إلى $2 منفذ $3، أو احذف $4"
+  ],
+  [
+   "^the first NAT rule that fits decides; move (\\S+) up, or delete it$",
+   "أول قاعدة ترجمة تنطبق هي التي تقرر. ارفع $1 إلى أعلى أو احذفها"
+  ],
+  [
+   "^timezone utc\\+2, or a place such as timezone Africa/Cairo$",
+   "اكتب `timezone utc+2` أو مدينة مثل `timezone Africa/Cairo`"
+  ],
+  [
+   "^((?:policy|direction|default|stateful|family|log_default|log_group|log_limit|antispoof|clamp_mss|include|net|port|zone|time|rule|expect|masquerade|snat|dnat|netmap|redirect) .*[<|].*)$",
+   "الشكل الصحيح: `$1`"
+  ],
+  [
+   "^How to fix: (.*)$",
+   "طريقة الإصلاح: {1}"
   ]
  ],
  "codes": {
@@ -1348,6 +1642,11 @@
   "E022": "موعد أو توقيت غير صحيح",
   "E023": "كلمة not في غير مكانها",
   "E024": "قاعدة مستوردة لم تُحسم بعد",
-  "E025": "الخوادم التي تعمل بالدور لا تعاملها القواعد بنفس الطريقة"
+  "E025": "الخوادم التي تعمل بالدور لا تعاملها القواعد بنفس الطريقة",
+  "E026": "شرط مكتوب لم يعد صحيحًا",
+  "N503": "موعد تغيير الساعة",
+  "N601": "قاعدة تسمح للجميع بكل شيء",
+  "N602": "خدمة حساسة مفتوحة للجميع",
+  "N603": "خدمة ترسل كلمات السر بلا حماية"
  }
 }

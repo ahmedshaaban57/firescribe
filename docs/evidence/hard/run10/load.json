@@ -1,0 +1,33 @@
+{
+ "kernel": "6.18.44-fc-v5796",
+ "cpus": 4,
+ "rows": [
+  {
+   "rules": "no rules",
+   "MB_per_s": 2249,
+   "connections_per_s": 138369,
+   "allowed_ok": 553477,
+   "allowed_failed": 0,
+   "forbidden_tried": 0,
+   "forbidden_passed": 0
+  },
+  {
+   "rules": "1 rule",
+   "MB_per_s": 2145,
+   "connections_per_s": 160354,
+   "allowed_ok": 641417,
+   "allowed_failed": 0,
+   "forbidden_tried": 199,
+   "forbidden_passed": 0
+  },
+  {
+   "rules": "1001 rules, the last one fits",
+   "MB_per_s": 2174,
+   "connections_per_s": 66964,
+   "allowed_ok": 267855,
+   "allowed_failed": 0,
+   "forbidden_tried": 198,
+   "forbidden_passed": 0
+  }
+ ]
+}

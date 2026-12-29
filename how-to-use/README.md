@@ -14,7 +14,7 @@ means what you said, and warns you about rules that can never run.
 3. It writes the nftables file.
 4. It reads that file back and compares it with the policy. If they differ, you get an error and no file.
 
-The full explanation, in Arabic, is in [how-we-made-it](../how-we-made-it/README.md).
+The full explanation, in Arabic, is in [how-we-make](../how-we-make/README.md).
 
 ## Start it
 
@@ -69,6 +69,8 @@ FireScribe checks by itself when you stop typing and after every change. **Check
 
 - mistakes in names, addresses and ports,
 - rules that never run, because a rule above them decides first,
+- your own conditions,
+- rules that open too much to everyone,
 - a difference between your rules and the finished firewall file. The file is read back and compared with what you wrote.
 
 "No mistakes found" doesn't mean the rules are what you wanted. Only you know that, so test a few connections.
@@ -94,6 +96,69 @@ The **العربية** button at the top switches the page to Arabic, and **Engl
 stay exactly as you wrote them.
 
 ![Testing a connection](../docs/img/gui-test.png)
+
+## Every button
+
+| Button | What it does |
+|---|---|
+| **New** | Start from a ready example or an empty policy. Undo brings the old rules back |
+| **Open** | Open a `.pol` file you saved |
+| **Import** | Read the rules of another firewall |
+| **Save rules** | Save your rules as a `.pol` file |
+| **Download firewall file** | The finished `.nft` file. Grey while there is an error |
+| **Undo and Redo arrows** | Take back a change, or bring it again. Ctrl+Z and Ctrl+Y do the same |
+| **Moon** | Light or dark page |
+| **The word beside the policy name** | The state: Checked, warnings or errors. Click it to go to the details |
+| **Drawing / Write as text** | Two views of the same rules |
+| **Add rule** | Opens a form: allow, block or refuse, from whom, to whom, which service |
+| **Add network / service / zone / hours** | Give a name to addresses, ports, network cards or hours |
+| **Add address translation** | NAT, explained below |
+| **Dots, arrows, pencil and bin on a rule** | Drag it, move it up or down, edit it, delete it |
+| **Change to allow / Change to block** | What happens to everything no rule mentions. Keep it on block |
+| **Add condition** | Write something that must always stay true |
+| **Check now** | Check at once |
+| **A button under a problem** | A repair that was already tried. It says what it changes |
+| **Send it** | On Test a connection: ask about the connection in the boxes |
+| **Make sure it stays this way** | Turns the answer you just got into a condition |
+| **Compare with where I started** | What your changes opened and closed |
+| **Open an old .pol file** | Compare with a saved version |
+| **Use my current rules as the new starting point** | Later comparisons start from here |
+| **Copy** | Copy the firewall file as text |
+| **Download script** | The same rules as a script for a machine without FireScribe |
+| **العربية** | Switch the page to Arabic. **English** switches it back |
+
+## What each result means
+
+| You see | It means |
+|---|---|
+| **Checked** | No mistakes found, and the firewall file does what your rules say |
+| **1 warning** | The file is made, but something is probably not what you meant, such as a rule that never runs |
+| **1 error** | No file until you fix it |
+| **Allowed** | The connection passes. The rule that decided is named |
+| **Blocked** | It is dropped in silence |
+| **Refused** | It is blocked, and the sender is told at once |
+| **Can't be sure** | An imported rule that is not decided yet could decide this |
+| **True / Broken (on a condition)** | The condition holds for every connection / at least one connection breaks it, and it is shown |
+| **solid / dashed (in the table)** | Every address of the row may use it / only some, or only at some hours |
+
+## Conditions: what must never change
+
+A rule says what to do. A condition says what must stay true, whatever you change later.
+
+1. Press **New** and choose **Office with guest Wi-Fi**. Below the rules, **Must always be true** holds two conditions, both marked **True**.
+2. Press the pencil on rule **GUEST-X**, choose **Allow** and press **Save rule**.
+3. The condition **GUESTS-OUT** turns **Broken**. The Check box shows a connection that breaks it, and the download button is off.
+4. Press **Undo**. Everything is **True** again.
+
+To add your own, press **Add condition**, or test a connection and press **Make sure it stays this way**. In text it reads like a rule:
+
+```
+expect GUESTS-OUT deny all from guests to file_server, printers
+```
+
+A condition opens and blocks nothing. It is checked against every possible connection, not only a few examples.
+
+![Conditions under the rules: one of them is broken, and the connection that breaks it is shown](../docs/img/gui-expect.png)
 
 ## Protect the machine itself
 
@@ -154,7 +219,8 @@ them:
 | Only while the shop is open | `during open`, with `time open = daily 09:00-23:00` |
 | Everyone except one group | `from not guests` |
 
-Hours need your time zone, for example `timezone utc+2`. When clocks change for summer, change it and make the file again.
+Hours need your time zone: `timezone Africa/Cairo`, or `timezone utc+2`. With a city, a note tells you the day its clock changes. Make the
+file again and load it that day.
 **Test a connection** then also asks for the day and time.
 
 ![A policy with opening hours, limits and a refusal](../docs/img/gui-options.png)
@@ -246,3 +312,22 @@ python3 -m polc hits shop.pol --unused --on root@gateway
 | The page stopped answering | The black window was closed. Start it again |
 | The download button is off | The policy has an error. Fix it first |
 | An allowed connection is still blocked on the gateway | Another firewall table may block it: `sudo python3 -m polc audit shop.pol` |
+
+### Messages about your rules
+
+Each message names the line. The most common ones:
+
+| Message | Fix |
+|---|---|
+| undefined net 'x' (E004) | The name was never given an address. Accept the spelling suggestion, or press Add network |
+| host bits set, such as 10.0.0.5/24 (E006) | Write the network address: 10.0.0.0/24, or 10.0.0.5 for one machine |
+| needs family dual (E008) | You wrote an IPv6 address. Add the line `family dual` |
+| duplicate rule name (E010) | Two lines have the same name. Rename one |
+| hours need a time zone (E022) | Add `timezone Africa/Cairo`, or your own city |
+| no list of time zones on this computer (E022) | Normal on Windows. Write `timezone utc+2`, or run `py -m pip install tzdata` once |
+| expectation does not hold (E026) | A change broke one of your conditions. Undo it, or change the condition if you no longer want it |
+| rule can never match (W101, W102) | A rule above it decides first. Move it up or delete it |
+| nobody can reach SSH (W402) | You could lock yourself out. Allow your own address to `self port 22` |
+| a port forward nobody is allowed to use (W401) | Add a rule with the inside address and port |
+| clocks change on a date (N503) | Make the file again and load it that day |
+| opens a service to everyone (N602) | Name the addresses that need it, instead of `any` |

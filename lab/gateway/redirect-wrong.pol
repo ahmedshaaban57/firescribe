@@ -1,0 +1,14 @@
+# redirect.pol with the wrong port on purpose; see nat-wrong.pol.
+policy    redirlab
+direction input
+default   deny
+stateful  yes
+family    dual
+
+port app   = 8080
+port other = 8081
+
+rule WEB allow tcp from any to self port app, other
+rule SSH allow tcp from any to self port 22          # how the lab manages the gateway
+
+redirect R80 tcp to self port 80 -> port other

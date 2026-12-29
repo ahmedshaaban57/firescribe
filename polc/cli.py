@@ -453,9 +453,11 @@ def _names(a) -> int:
 
 def _import_iptables(a) -> int:
     from .importer import ImportError_
-    from .iptables import convert
+    from .iptables import convert, other_chains
     try:
-        text, notes = convert(sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8"), a.chain, a.name)
+        old = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
+        text, notes = convert(old, a.chain, a.name)
+        notes += [f"this is chain {a.chain} only; {c} filters traffic too: run it again with --chain {c}" for c in other_chains(old, a.chain)]
     except (ImportError_, OSError) as e:
         sys.stderr.write(f"polc import-iptables: {e}\nNothing was written.\n")
         return 1

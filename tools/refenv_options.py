@@ -331,6 +331,22 @@ def turns(lab):
     yield "six connections go around the three servers twice", got, ips(*[(f"10.2.0.{n}", "10.1.0.11") for n in (10, 11, 12)] * 2)
 
 
+def server_down(lab):
+    """polc does not watch the servers: one that is gone keeps its turn. Its turns fail, the others are not disturbed."""
+    farm = "10.2.0.11", "10.2.0.12", "10.2.0.13"            # .13 is an address that no machine has
+    lab.load(f"net farm = {', '.join(farm)}\nrule A allow tcp from any to farm port 8080\n"
+             f"dnat LB tcp to 203.0.113.5 port 80 in c0 -> {', '.join(farm)} port 8080\n")
+    # After about 3 seconds the gateway gives up looking for the machine and tells the client. Either way nothing opened.
+    got = [["silent"] if x == ["refused"] else x for x in meet(lab, *[("10.1.0.11", "203.0.113.5", 80)] * 9)]
+    yield "one of three servers is gone: every third connection fails, the rest arrive", got, \
+        ips(*[("10.2.0.11", "10.1.0.11"), ("10.2.0.12", "10.1.0.11"), ("silent",)] * 3)
+    farm = farm[:2]
+    lab.load(f"net farm = {', '.join(farm)}\nrule A allow tcp from any to farm port 8080\n"
+             f"dnat LB tcp to 203.0.113.5 port 80 in c0 -> {', '.join(farm)} port 8080\n")
+    yield "taken out of the policy, and nothing fails any more", meet(lab, *[("10.1.0.11", "203.0.113.5", 80)] * 6), \
+        ips(*[(a, "10.1.0.11") for a in farm] * 3)
+
+
 def redirect(lab):
     server = lab.serve(None)
     base = BASE.replace("direction forward", "direction input")
@@ -371,7 +387,7 @@ def hairpin(lab):
     yield "from outside, the server still sees the real sender", meet(lab, ("10.1.0.11", "203.0.113.5", 80)), ips(("10.3.0.10", "10.1.0.11"))
 
 
-SCENARIOS = (reject, limit, connections, during, exclude, protocols, antispoof, clamp_mss, output, log_limit, netmap, turns, redirect, hairpin)
+SCENARIOS = (reject, limit, connections, during, exclude, protocols, antispoof, clamp_mss, output, log_limit, netmap, turns, server_down, redirect, hairpin)
 
 
 def main():

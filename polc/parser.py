@@ -11,11 +11,11 @@ Grammar (one statement per line, '#' starts a comment):
     log_group <0-65535>                      (optional; send logs to nflog group N (ulogd2, tcpdump -i nflog:N)
                                               instead of the kernel log)
     log_limit <N>                            (optional; at most N log lines a second)
-    timezone utc[+|-<hours>[:<minutes>]]     (needed by `time`)
+    timezone utc[+|-<hours>[:<minutes>]] | <Region/City>     (needed by `time`)
     antispoof yes | no                       (optional, default no; drop packets whose source address belongs
                                               behind another interface)
     clamp_mss yes | no                       (optional, default no; fit TCP segments to the outgoing link)
-    include <file>                           (net, port, zone and time lines shared by several policies)
+    include <file>                           (net, port, zone, time and expect lines shared by several policies)
     net  <name> = <addr> [, <addr> ...]      addr: a.b.c.d/len | a.b.c.d | a.b.c.d-e.f.g.h | <name defined above>
                                                    | file:<path>
     port <name> = <port> [, <port> ...]      port: N | LO-HI | <name defined above>
@@ -29,6 +29,10 @@ Grammar (one statement per line, '#' starts a comment):
             log                                          during <time name>
             limit <N>/second|minute|hour|day [burst <N>] [each]      connections <N> [each]
             expires YYYY-MM-DD
+
+    expect <ID> allow|deny <what a rule says, from the protocol on> [during <time name>]
+        Not a rule: a sentence that must stay true. No ruleset is made while any connection it covers gets the
+        other answer. The addresses are the ones the client uses, before a port forward.
 
     A zone is a name for the network cards (interfaces) of one part of the network. `from lan` means
     "arrived through an interface of lan", `to wan` means "leaves through an interface of wan", and
@@ -78,8 +82,8 @@ UNSUPPORTED_DIRECTIVES = {
     "limit": "write the limit on an allow rule: `rule ... port 22 limit 10/minute each`",
     "chain": "raw nftables chains are not supported; express intent with `rule`",
     "table": "raw nftables tables are not supported; the table is generated",
-    "group": "groups are spelled `net` (addresses) or `port` (TCP ports)",
-    "service": "services are spelled `port <name> = <number>` (TCP only)",
+    "group": "groups are spelled `net` (addresses) or `port` (port numbers)",
+    "service": "services are spelled `port <name> = <number>`",
 }
 
 
@@ -168,6 +172,7 @@ class PolicyAst:
     stateful: Optional[Setting] = None
     family: Optional[Setting] = None
     log_default: Optional[Setting] = None
+    expects: list[RuleAst] = field(default_factory=list)
     log_group: Optional[Setting] = None
     log_limit: Optional[Setting] = None
     timezone: Optional[Setting] = None
@@ -184,6 +189,7 @@ class _ParseError(Exception):
 
 
 OPTIONS = {"log", "expires", "during", "limit", "connections"}
+EXPECT_OPTIONS = {"during"}
 
 SHAPES = {
     "policy": "policy <name>",
@@ -194,7 +200,7 @@ SHAPES = {
     "log_default": "log_default yes|no",
     "log_group": "log_group <0-65535>",
     "log_limit": "log_limit <lines a second>",
-    "timezone": "timezone utc+2",
+    "timezone": "timezone utc+2, or a place such as timezone Africa/Cairo",
     "antispoof": "antispoof yes|no",
     "clamp_mss": "clamp_mss yes|no",
     "include": "include <file>",
@@ -204,6 +210,7 @@ SHAPES = {
     "zone": "zone <name> = <interface>[, <interface>...]",
     "rule": "rule <ID> allow|deny|reject tcp|udp from [not] <src> [in <zone>] to [not] <dst> [in <zone>] port <ports> "
             "[log] [during <time>] [limit N/minute] [connections N] [expires YYYY-MM-DD]",
+    "expect": "expect <ID> allow|deny tcp|udp from [not] <src> [in <zone>] to [not] <dst> [in <zone>] port <ports> [during <time>]",
     "masquerade": "masquerade <ID> from <src> out <zone or interface>",
     "snat": "snat <ID> from <src> out <zone or interface> to <addr>",
     "dnat": "dnat <ID> tcp|udp to <addr> port <ports> [in <zone or interface>] -> <addr>[, <addr>...] [port <port>]",
@@ -303,12 +310,12 @@ class _LineParser:
         self.i += 1
         return Ref(t.text, t.loc)
 
-    def options(self) -> dict:
+    def options(self, known: set[str]) -> dict:
         """What may follow a rule's ports, in any order, each at most once."""
         out, seen = {"limits": []}, set()
         while (t := self.peek()) is not None:
-            if t.text not in OPTIONS:
-                self.sink.error("E001", f"unexpected '{t.text}'; expected {', '.join(sorted(OPTIONS))} or the end of the line",
+            if t.text not in known:
+                self.sink.error("E001", f"unexpected '{t.text}'; expected {', '.join(sorted(known))} or the end of the line",
                                 t.loc, help=self.shape)
                 raise _ParseError
             if t.text in seen:
@@ -339,7 +346,7 @@ class _LineParser:
             raise _ParseError
 
 
-SHARED = ("net", "port", "zone", "time")  # what an included file may hold
+SHARED = ("net", "port", "zone", "time", "expect")  # what an included file may hold
 
 
 def parse(text: str, file: str, sink: DiagnosticSink, files=None) -> PolicyAst:
@@ -362,7 +369,7 @@ def _parse_into(ast: PolicyAst, text: str, file: str, sink: DiagnosticSink, file
                 _include(p, ast, sink, files, inside)
             elif inside and toks[0].text not in SHARED:
                 sink.error("E021", f"'{toks[0].text}' cannot be in an included file", toks[0].loc,
-                           help="shared files hold net, port, zone and time lines; rules and settings stay in the policy")
+                           help="shared files hold net, port, zone, time and expect lines; rules and settings stay in the policy")
             else:
                 _statement(p, ast, sink)
         except _ParseError:
@@ -429,34 +436,35 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
             p.punct(",")
         p.end()
         ast.definitions.append(Definition(kw, name.text, name.loc, values, head.loc))
-    elif kw == "rule":
-        rid = p.word("a rule ID")
-        action = p.word("an action ('allow', 'deny' or 'reject')")
+    elif kw in ("rule", "expect"):
+        known = OPTIONS if kw == "rule" else EXPECT_OPTIONS
+        rid = p.word("a rule ID" if kw == "rule" else "a name for this expectation")
+        action = p.word("an action ('allow', 'deny' or 'reject')" if kw == "rule" else "'allow' or 'deny'")
         proto = p.word("a protocol ('tcp' or 'udp')")
-        p.keyword("from", help="rules read: rule <ID> <action> tcp|udp from <src> to <dst> port <ports>")
+        p.keyword("from", help="rules read: rule <ID> <action> tcp|udp from <src> to <dst> port <ports>" if kw == "rule" else None)
         src_not = p.maybe("not")
         src = p.list_("a source", stop={"to", "in"})
         src_in = p.in_zones(stop={"to"})
         p.keyword("to")
         dst_not = p.maybe("not")
         bare = proto.text in PORTLESS or proto.text == ALL  # no port and no type to name
-        after = {"port", "type"} | (OPTIONS if bare else set())
+        after = {"port", "type"} | (known if bare else set())
         dst = p.list_("a destination", stop=after | {"in"})
         dst_in = p.in_zones(stop=after)
         nxt = p.peek()
         if nxt is not None and nxt.text == "type":
             p.keyword("type")
-            ports = p.list_("an ICMP type", stop=OPTIONS)
+            ports = p.list_("an ICMP type", stop=known)
             ports_kw = "type"
         elif bare and (nxt is None or nxt.text != "port"):
             ports, ports_kw = [], "none"
         else:
             p.keyword("port", help="every rule names its ports explicitly; use `port any` for all ports "
                                    "(ICMP rules use `type`)")
-            ports = p.list_("a port", stop=OPTIONS)
+            ports = p.list_("a port", stop=known)
             ports_kw = "port"
-        opts = p.options()
-        ast.rules.append(
+        opts = p.options(known)
+        (ast.rules if kw == "rule" else ast.expects).append(
             RuleAst(rid.text, rid.loc, Ref(action.text, action.loc), Ref(proto.text, proto.loc), src, dst, ports,
                     head.loc, ports_kw=ports_kw, src_in=src_in, dst_in=dst_in, src_not=src_not, dst_not=dst_not, **opts)
         )
@@ -506,5 +514,5 @@ def _statement(p: _LineParser, ast: PolicyAst, sink: DiagnosticSink):
         sink.error(
             "E002", f"unknown directive '{kw}'", head.loc,
             help="valid directives: policy, direction, default, stateful, family, log_default, log_group, "
-                 "log_limit, timezone, antispoof, clamp_mss, include, net, port, zone, time, rule, masquerade, snat, dnat, netmap, redirect",
+                 "log_limit, timezone, antispoof, clamp_mss, include, net, port, zone, time, rule, expect, masquerade, snat, dnat, netmap, redirect",
         )

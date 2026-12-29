@@ -31,12 +31,12 @@ def uses(ast: PolicyAst, name: str) -> list[Use]:
         if d.name == name:
             out.append(Use("defined", d.name_loc))
         look(f"{d.kind} {d.name}", *d.values)
-    for r in ast.rules:
-        look(f"rule {r.rule_id} source", *r.src, *r.src_in)
-        look(f"rule {r.rule_id} destination", *r.dst, *r.dst_in)
+    for kind, r in [*(("rule", r) for r in ast.rules), *(("expect", r) for r in ast.expects)]:
+        look(f"{kind} {r.rule_id} source", *r.src, *r.src_in)
+        look(f"{kind} {r.rule_id} destination", *r.dst, *r.dst_in)
         if r.ports_kw == "port":
-            look(f"rule {r.rule_id} port", *r.ports)
-        look(f"rule {r.rule_id} time", r.during)
+            look(f"{kind} {r.rule_id} port", *r.ports)
+        look(f"{kind} {r.rule_id} time", r.during)
     for n in ast.nat:
         look(f"{n.kind} {n.nat_id}", *n.src, *n.src_in, n.oif, n.pub, *n.pub_ports, n.iif, *(n.servers or [n.to]), n.to_port)
     return out

@@ -101,7 +101,7 @@ const again = (list, x) => x && (list.find(y => (y.id || y.name) === (x.id || x.
 
 // ---- editing the text line by line --------------------------------------------------------------------------------
 const lines = () => text.split("\n");
-const M = () => last ? last.model : {rules: [], nets: [], ports: [], nat: [], zones: [], times: [], settings: {}};
+const M = () => last ? last.model : {rules: [], expects: [], nets: [], ports: [], nat: [], zones: [], times: [], settings: {}};
 const comment = (l) => { const i = l.indexOf("#"); return i < 0 ? "" : "   " + l.slice(i).trimEnd(); };
 function moveRule(from, to) {            // positions in the rule list; `to` is the position it ends up in
   const rs = M().rules; if (from === to || !rs[from] || !rs[to]) return;
@@ -115,7 +115,7 @@ function insertAt(l, kind, row) {        // after the last line of the same kind
   const at = l.map((x, i) => new RegExp(`^\\s*${kind}\\s`).test(x) ? i : -1).filter(i => i >= 0).pop();
   const first = l.findIndex(x => /^\s*rule\s/.test(x));
   if (at !== undefined) l.splice(at + 1, 0, row);
-  else if (kind !== "rule" && first >= 0) l.splice(first, 0, row, "");
+  else if (kind !== "rule" && kind !== "expect" && first >= 0) l.splice(first, 0, row, "");
   else { while (l.length && !l[l.length - 1].trim()) l.pop(); l.push("", row, ""); }
   return l;
 }
@@ -130,17 +130,18 @@ function draw() {
   else status("ok", "Checked", `No mistakes found. The firewall file does exactly what your ${r.rules === 1 ? "rule says" : r.rules + " rules say"}.`);
   $("guards").textContent = t(isInput() ? "These rules protect the machine they are loaded on. Its own programs can always talk to each other." : isOutput() ? "These rules decide what the machine they are loaded on may open by itself." : "These rules filter traffic that passes through a gateway, from one network to another.");
   $("download").disabled = $("script").disabled = $("download2").disabled = $("copy").disabled = !r.ok;
-  drawIssues(); drawRules(); drawNames(); drawSettings(); drawScene($("scene")); drawScene($("scene-test")); drawTrial(); drawAccess(); drawFile(); drawTries(); drawImportNote(); paint();
+  drawIssues(); drawRules(); drawExpects(); drawNames(); drawSettings(); drawScene($("scene")); drawScene($("scene-test")); drawTrial(); drawAccess(); drawFile(); drawTries(); drawImportNote(); paint();
 }
 function say1(d) {                      // in Arabic, a message without its own translation gets the meaning of its code first
   if (d.code === "E024") return [el("div", {}, undecidedSays(d.plain))];
   const own = t(d.plain); if (!dict || own !== d.plain) return [el("div", {}, own.charAt(0).toUpperCase() + own.slice(1))];
   return [el("div", {}, dict.codes[d.code] || d.code), el("div", {class: "help", dir: "ltr"}, d.plain)];
 }
+const ADVICE = /^N(503|60\d)$/;           // notes worth reading even when nothing is wrong
 function drawIssues() {
-  $("issues").replaceChildren(...last.errors.concat(last.warnings).map(d => el("li", {},
+  $("issues").replaceChildren(...last.errors.concat(last.warnings, last.notes.filter(d => ADVICE.test(d.code))).map(d => el("li", {},
     d.line && d.file !== docName() + ".pol" ? el("span", {class: "where"}, `${d.file}, line ${d.line}`) : d.line ? el("button", {class: "where", onclick: () => goLine(d.line)}, `Line ${d.line}`) : null,
-    ...say1(d), d.code === "E024" ? el("button", {class: "fix", onclick: () => decide(d.rule_id)}, "Decide this rule") : d.help && !d.fixes.length ? el("div", {class: "help"}, "How to fix: " + d.help) : null,
+    ...say1(d), d.code === "E024" ? el("button", {class: "fix", onclick: () => decide(d.rule_id)}, "Decide this rule") : d.help && !d.fixes.length ? el("div", {class: "help"}, ...coded(t("How to fix: " + d.help))) : null,
     ...d.fixes.map(f => el("button", {class: "fix", onclick: () => setText(f.text, f.label + ": done")}, f.label, el("small", {}, f.effect))))));
 }
 function goLine(n) {
@@ -156,7 +157,8 @@ function state(r) {
 const noPort = (p) => !["tcp", "udp", "sctp", "icmp"].includes(p);
 const service = (r) => r.proto === "all" ? t("everything") : noPort(r.proto) ? r.proto.toUpperCase() : r.proto === "icmp" ? (r.ports.join() === "echo-request" ? "ping" : r.ports[0] === "any" ? t("any ICMP") : r.ports.join(", ")) :
   (r.ports[0] === "any" ? t("any port") : r.ports.join(", "));
-const word = (n) => n === "any" ? t("anywhere") : n === "self" ? t("this machine") : n;
+const word = (n) => n === "any" ? t("anywhere") : n === "self" ? t("this machine") : !dict ? n :      // names stay as written, the small words around them are translated
+  n.startsWith("not ") ? t("everyone except") + " " + word(n.slice(4)) : n.includes(" in ") ? n.split(" in ").map((x, i) => i ? isolate(x) : isolate(word(x))).join(" " + t("in zone") + " ") : n;
 const side = (r, k) => r[k + "_not"] ? [`not ${r[k].join(", ")}${r[k + "_in"].length ? " in " + r[k + "_in"].join(", ") : ""}`] : r[k + "_in"].length ? r[k].map(n => `${n} in ${r[k + "_in"].join(", ")}`) : r[k];   // what one side of a rule is called
 const zoneNamed = (n) => M().zones.find(z => z.name === n);
 const isInput = () => (M().settings.direction || {}).value === "input", isOutput = () => (M().settings.direction || {}).value === "output";
@@ -169,7 +171,7 @@ function drawRules() {
     const li = el("li", {class: `rule ${look(r.action)} ${isDead(r) ? "dead" : ""} ${moveRule.flash === r.id ? "flash" : ""}`},
       el("span", {class: "grip", title: "Drag to change the order", draggable: !r.from}, icon(ICON.grip)),
       el("span", {class: `badge ${look(r.action)}`}, act(r.action)),
-      el("div", {}, el("div", {class: "who"}, raw(side(r, "src").map(word).join(", ")), el("span", {class: "arrow"}, "to"), raw(side(r, "dst").map(word).join(", "))),
+      el("div", {}, el("div", {class: "who"}, raw(side(r, "src").map(word).join(", ") + " "), el("span", {class: "arrow"}, "to"), raw(" " + side(r, "dst").map(word).join(", "))),
         el("div", {class: "meta"}, el("b", {}, r.id), el("span", {}, service(r) + (r.proto === "icmp" || r.proto === "all" || noPort(r.proto) ? "" : ` (${r.proto.toUpperCase()})`)),
           r.log && el("span", {}, "logged"), r.during && el("span", {}, `during ${r.during}`), ...r.limits.map(x => el("span", {}, limitSays(x))), r.expires && el("span", {}, `until ${r.expires}`),
           r.status === "partial-overlap" && el("span", {title: `Still decides: ${r.still_decides}`}, `after ${r.decided_first_by.join(", ")}`),
@@ -196,8 +198,17 @@ function drawRules() {
       el("div", {class: "tools"}, el("button", {title: "Edit", "aria-label": `Edit ${n.id}`, onclick: () => natDialog(n)}, icon(ICON.edit)),
         el("button", {title: "Delete", "aria-label": `Delete ${n.id}`, onclick: () => dropLine(n.line, `Deleted ${n.id}`)}, icon(ICON.del)))))))] : []));
 }
+function drawExpects() {
+  const mark = (x) => x.holds === null ? ["idle", "Not checked yet"] : x.holds ? ["ok", "True"] : ["bad", "Broken"];
+  $("expects").replaceChildren(...(M().expects.length ? M().expects.map(x => { const [c, says] = mark(x), names = (k) => side(x, k).map(word).join(", ");
+    return el("li", {class: "promise " + c}, el("div", {}, el("span", {class: `mark-${c}`}, says), el("b", {}, x.id),
+      el("div", {}, x.action === "allow" ? "Must be allowed:" : "Must be blocked:", " ", el("bdi", {}, raw(names("src"))), " ", el("span", {class: "arrow"}, "to"), " ", el("bdi", {}, raw(names("dst"))), raw("  " + service(x)), x.during ? " " : null, x.during && el("span", {}, `during ${x.during}`))),
+      x.from ? el("div", {class: "tools hint"}, `from ${x.from}`) : el("div", {class: "tools"}, el("button", {title: "Edit", "aria-label": `Edit ${x.id}`, onclick: () => ruleDialog(x, true)}, icon(ICON.edit)),
+        el("button", {title: "Delete", "aria-label": `Delete ${x.id}`, onclick: () => dropLine(x.line, `Deleted ${x.id}`)}, icon(ICON.del)))); }) :
+    [el("li", {class: "hint"}, "None yet. For example: guests must never reach the payment server.")]));
+}
 function drawNames() {
-  const used = new Set(M().rules.flatMap(r => [...r.src, ...r.dst, ...r.src_in, ...r.dst_in, ...r.ports, r.during]).concat(M().nat.flatMap(n => n.text.split(/[\s,]+/))));
+  const used = new Set([...M().rules, ...M().expects].flatMap(r => [...r.src, ...r.dst, ...r.src_in, ...r.dst_in, ...r.ports, r.during]).concat(M().nat.flatMap(n => n.text.split(/[\s,]+/))));
   for (const [kind, box] of [["nets", "nets"], ["ports", "ports"], ["zones", "zones"], ["times", "times"]]) {
     const k = kind.slice(0, -1);
     $(box).replaceChildren(...(M()[kind].length ? M()[kind].map(n => el("li", {},
@@ -363,13 +374,24 @@ function verdictText(res) {
 }
 async function ask() {
   const proto = $("q-proto").value, port = $("q-port").value.trim(), svc = M().ports.find(p => p.name === port);
+  const mine = ask.seq = (ask.seq || 0) + 1; $("keep-bar").hidden = true;       // what is kept later is what was asked here, not what the boxes say by then
+  const asked = {src: $("q-src").value.trim(), dst: $("q-dst").value.trim(), proto, port, in: hasIn() ? $("q-in").value : "", out: hasOut() ? $("q-out").value : ""};
   const res = await api("/api/explain", {text, in: hasIn() ? $("q-in").value : "", out: hasOut() ? $("q-out").value : "", at: $("q-at-l").hidden ? "" : $("q-at").value, src: $("q-src").value, dst: $("q-dst").value, proto, port: proto === "icmp" ? "echo-request" : svc ? svc.values[0].split("-")[0] : port});
+  if (mine !== ask.seq) return;
   if (!res.ok) { $("verdict").replaceChildren(el("div", {class: "status bad"}, res.summary, el("br"))); $("steps").replaceChildren(); return; }
   $("verdict").replaceChildren(verdictText(res));
   const steps = res.steps.map(s => el("li", {class: "step " + s.result}, el("b", {}, s.rule_id),
     s.result === "match" ? `Fits. ${s.action === "allow" ? "Allowed" : s.action === "reject" ? "Refused" : "Blocked"} here, and the gate stops reading.` : s.result === "unreached" ? `Would also fit, but ${s.decided_by} already decided.` : `Doesn't fit: ${s.reasons.map(t).join(dict ? "، " : "; ")}.`));
   if (res.rule === "default") steps.push(el("li", {class: "step match"}, el("b", {}, t("Everything else")), `The default action applies: ${res.allowed ? "allowed" : "blocked"}.`));
   $("steps").replaceChildren(...steps); drawScene($("scene-test")); sendPacket($("scene-test"), res);
+  if (res.sure !== false) { $("keep-bar").hidden = false; $("keep").onclick = () => keep(res, asked); }
+}
+async function keep(res, q) {            // the connection that was just tested, as a condition
+  await settled(); const id = freeId("MUST"), inside = (a, z) => a + (z && z !== "other" ? " in " + z : "");
+  const what = q.proto === "icmp" ? " type echo-request" : noPort(q.proto) ? "" : " port " + q.port;
+  const next = insertAt(lines(), "expect", `expect ${id} ${res.allowed ? "allow" : "deny"} ${q.proto} from ${inside(q.src, q.in)} to ${inside(q.dst, q.out)}${what}`).join("\n");
+  if (res.at) { const r = await api("/api/compile", {text: next}); if (r.errors && r.errors.some(d => d.code === "E026" && d.rule_id === id)) return toast("This answer changes with the hours, so it can't be a condition that is always true.", false); }
+  $("keep-bar").hidden = true; setText(next, `Added ${id}`);
 }
 async function compare(old) {
   const res = await api("/api/diff", {old, new: text}), box = $("diff");
@@ -380,7 +402,7 @@ async function compare(old) {
 }
 
 // ---- text editor ------------------------------------------------------------------------------------------------------------
-const TOK = /(#.*$)|("[^"]*")|\b(allow)\b|\b(deny|reject)\b|^(\s*)(policy|direction|default|stateful|family|log_default|log_group|log_limit|timezone|antispoof|clamp_mss|include|net|port|zone|time|rule|masquerade|snat|dnat|netmap|redirect)\b|\b(from|to|not|port|type|log|expires|during|limit|burst|each|connections|tcp|udp|icmp|sctp|esp|ah|gre|igmp|ospf|vrrp|all|any|self|out|in)\b|(\b\d[\w.:\/-]*)/gm;
+const TOK = /(#.*$)|("[^"]*")|\b(allow)\b|\b(deny|reject)\b|^(\s*)(policy|direction|default|stateful|family|log_default|log_group|log_limit|timezone|antispoof|clamp_mss|include|net|port|zone|time|rule|expect|masquerade|snat|dnat|netmap|redirect)\b|\b(from|to|not|port|type|log|expires|during|limit|burst|each|connections|tcp|udp|icmp|sctp|esp|ah|gre|igmp|ospf|vrrp|all|any|self|out|in)\b|(\b\d[\w.:\/-]*)/gm;
 function paint() {
   const out = document.createDocumentFragment(), span = (c, t) => el("span", {class: c}, raw(t)); let at = 0;
   for (const m of text.matchAll(TOK)) { out.append(text.slice(at, m.index)); at = m.index + m[0].length;
@@ -400,7 +422,7 @@ function chips(box, input, names) {
     input.value = c.join(", "); input.dispatchEvent(new Event("input")); }}, n))); };
   input.oninput = () => { draw(); say(); }; draw();
 }
-let editing = null;
+let editing = null, condition = false;     // condition: the rule window is open for an `expect` line
 // zones: every list that offers them is hidden until the policy has one
 const zoneOf = (r, k) => (r[k + "_in"][0] || (zoneNamed(r[k][0]) ? r[k][0] : "other"));
 function drawZoneLists() {
@@ -415,18 +437,20 @@ function pickZone(id, chosen) {          // a rule can name several zones; that 
   $(id).replaceChildren(el("option", {value: ""}, t("any zone")), ...[...new Set([...zs, ...(v ? [v] : [])])].map(z => el("option", {value: z}, z))); $(id).value = v;
 }
 const knownPorts = () => [...new Set(["any", ...M().ports.map(p => p.name), ...["https", "http", "dns", "ssh", "ntp"].filter(n => !M().ports.some(p => p.name === n))])];
-function ruleDialog(r) {
-  editing = r; const ends = (k) => !r ? [[], []] : r[k].every(zoneNamed) ? [["any"], r[k]] : [r[k], r[k + "_in"]], [src, src_in] = ends("src"), [dst, dst_in] = ends("dst");
+const freeId = (stem) => { const taken = new Set([...M().rules, ...M().expects, ...M().nat].map(x => x.id)); let n = 1; while (taken.has(stem + n)) n++; return stem + n; };
+function ruleDialog(r, expect = false) {
+  editing = r; condition = expect; const ends = (k) => !r ? [[], []] : r[k].every(zoneNamed) ? [["any"], r[k]] : [r[k], r[k + "_in"]], [src, src_in] = ends("src"), [dst, dst_in] = ends("dst");
   const nets = () => ["any", ...M().nets.map(n => n.name)], srcs = () => isOutput() ? ["self"] : nets(), dsts = () => isInput() ? ["self"] : nets();
-  $("fr-title").textContent = t(r ? `Edit ${r.id}` : "Add rule"); $("fr-ok").textContent = t(r ? "Save rule" : "Add rule");
-  document.querySelector(`#f-rule input[value=${r && ["deny", "reject"].includes(plain(r.action)) ? plain(r.action) : "allow"}]`).checked = true;
+  $("fr-title").textContent = t(r ? `Edit ${r.id}` : expect ? "Add condition" : "Add rule"); $("fr-ok").textContent = t(expect ? "Save condition" : r ? "Save rule" : "Add rule");
+  $("fr-a-allow").textContent = t(expect ? "Must be allowed" : "Allow"); $("fr-a-deny").textContent = t(expect ? "Must be blocked" : "Block"); for (const id of ["fr-a-reject", "fr-exp-l", "fr-log-l"]) $(id).hidden = expect;
+  document.querySelector(`#f-rule input[value=${r && ["deny", "reject"].includes(plain(r.action)) ? plain(r.action) : expect && !r ? "deny" : "allow"}]`).checked = true;
   pickZone("fr-in", src_in); pickZone("fr-out", dst_in); $("fr-src").value = r ? src.join(", ") : isOutput() ? "self" : ""; $("fr-dst").value = r ? dst.join(", ") : isInput() ? "self" : ""; $("fr-proto").value = r ? r.proto : "tcp"; $("fr-port").value = r ? r.ports.join(", ") : "";
   const nums = M().rules.map(x => /^R(\d+)$/.exec(x.id)).filter(Boolean).map(m => +m[1]), step = nums.length && nums.every(n => n % 10 === 0) ? 10 : 1;
-  $("fr-id").value = r ? r.id : "R" + ((nums.length ? Math.max(...nums) : 0) + step); $("fr-exp").value = r && r.expires || ""; $("fr-log").checked = !!(r && r.log); $("fr-src-not").checked = !!(r && r.src_not); $("fr-dst-not").checked = !!(r && r.dst_not); $("fr-src-not-l").hidden = isOutput(); $("fr-dst-not-l").hidden = isInput();
+  $("fr-id").value = r ? r.id : expect ? freeId("MUST") : "R" + ((nums.length ? Math.max(...nums) : 0) + step); $("fr-exp").value = r && r.expires || ""; $("fr-log").checked = !!(r && r.log); $("fr-src-not").checked = !!(r && r.src_not); $("fr-dst-not").checked = !!(r && r.dst_not); $("fr-src-not-l").hidden = isOutput(); $("fr-dst-not-l").hidden = isInput();
   $("fr-during").replaceChildren(el("option", {value: ""}, t("any time")), ...M().times.map(x => el("option", {value: x.name}, x.name))); $("fr-during").value = r && r.during || "";
   const lim = (k) => r && r.limits.find(x => x.kind === k), rate = lim("limit"), open = lim("connections"); $("fr-limit").value = rate ? rate.value : ""; $("fr-conn").value = open ? open.value : ""; $("fr-each").checked = r && r.limits.length ? r.limits.every(x => x.each) : true;
   document.querySelector("#d-rule details").open = !!(r && (r.during || r.limits.length || r.expires || r.log));   // options in use are not hidden
-  $("fr-top").checked = false; $("fr-top-l").hidden = !!r; $("fr-err").textContent = r && isMaybe(r.action) ? whyNot(r) : "";
+  $("fr-top").checked = false; $("fr-top-l").hidden = !!r || expect; $("fr-err").textContent = r && isMaybe(r.action) ? whyNot(r) : "";
   chips("fr-src-c", $("fr-src"), srcs); chips("fr-dst-c", $("fr-dst"), dsts); chips("fr-port-c", $("fr-port"), () => noPort($("fr-proto").value) ? [] : $("fr-proto").value === "icmp" ? ["any", "echo-request", "echo-reply", "destination-unreachable", "time-exceeded"] : knownPorts());
   $("d-rule").returnValue = ""; $("d-rule").showModal(); say();
 }
@@ -437,20 +461,22 @@ const formLimits = () => {                // a limit written with its own burst,
   return [["limit", $("fr-limit").value], ["connections", $("fr-conn").value]].filter(x => x[1].trim()).map(([kind, v]) => ({kind, value: v.replace(/\s+/g, ""), burst: kind === "limit" && old(kind) ? old(kind).burst : null, each: each(old(kind))})); };
 const formRule = () => ({during: $("fr-during").value, limits: formLimits(), src_not: $("fr-src-not").checked && !isOutput(), dst_not: $("fr-dst-not").checked && !isInput(), action: document.querySelector("#f-rule input[name=act]:checked").value, src: ending("fr-src", "fr-in"), dst: ending("fr-dst", "fr-out"), proto: $("fr-proto").value, ports: split($("fr-port").value), id: $("fr-id").value.trim(), log: $("fr-log").checked, expires: $("fr-exp").value});
 function say() {
-  const act = document.querySelector("#f-rule input[name=act]:checked").value, bare = noPort($("fr-proto").value); $("fr-limits").hidden = act !== "allow"; $("fr-port-l").hidden = $("fr-port-c").hidden = bare;
-  $("fr-act-hint").textContent = t(act === "reject" ? "Refuse answers at once that the connection is not allowed. Good for your own people." : act === "deny" ? "Block stays silent. Good for strangers." : ""); $("fr-act-hint").hidden = act === "allow";
+  const act = document.querySelector("#f-rule input[name=act]:checked").value, bare = noPort($("fr-proto").value); $("fr-limits").hidden = condition || act !== "allow"; $("fr-port-l").hidden = $("fr-port-c").hidden = bare;
+  $("fr-act-hint").textContent = t(act === "reject" ? "Refuse answers at once that the connection is not allowed. Good for your own people." : act === "deny" ? "Block stays silent. Good for strangers." : ""); $("fr-act-hint").hidden = condition || act === "allow";
   const f = formRule(), but = (no, a) => (no ? t("everyone except") + " " : "") + a; $("fr-what").textContent = t(f.proto === "icmp" ? "Message type" : "Service or port");
-  $("fr-say").textContent = t(f.src.length && f.dst.length && (bare || f.ports.length) ? `${f.action === "allow" ? "Allow" : f.action === "reject" ? "Refuse" : "Block"} ${but(f.src_not, f.src.map(word).join(" and "))} to reach ${but(f.dst_not, f.dst.map(word).join(" and "))} using ${service(f)}.` : "Choose who, where to, and which service.");
+  $("fr-say").textContent = t(!f.src.length || !f.dst.length || (!bare && !f.ports.length) ? "Choose who, where to, and which service." : condition
+    ? `This must ${act === "allow" ? "always" : "never"} work: from ${but(f.src_not, f.src.map(word).join(" and "))} to ${but(f.dst_not, f.dst.map(word).join(" and "))} using ${service(f)}.`
+    : `${f.action === "allow" ? "Allow" : f.action === "reject" ? "Refuse" : "Block"} ${but(f.src_not, f.src.map(word).join(" and "))} to reach ${but(f.dst_not, f.dst.map(word).join(" and "))} using ${service(f)}.`);
 }
 async function saveRule(e) {
-  e.preventDefault(); await settled(); editing = again(M().rules, editing); const f = formRule(), err = (m) => { $("fr-err").textContent = t(m); };
+  e.preventDefault(); await settled(); const list = condition ? M().expects : M().rules; editing = again(list, editing); const f = formRule(), err = (m) => { $("fr-err").textContent = t(m); };
   if (!f.src.length || !f.dst.length || (!noPort(f.proto) && !f.ports.length)) return err("Fill in From, To and the service.");
   if (!/^[A-Za-z][\w.-]{0,31}$/.test(f.id)) return err("The rule name starts with a letter and has no spaces.");
-  if (M().rules.some(r => r.id === f.id && (!editing || r.line !== editing.line))) return err(`There is already a rule called ${f.id}.`);
+  if ([...M().rules, ...M().expects, ...M().nat].some(r => r.id === f.id && (!editing || r.line !== editing.line))) return err(`The name ${f.id} is already used.`);
   if (f.limits.some(x => x.kind === "limit" ? !/^\d+\/(second|minute|hour|day)$/.test(x.value) : !/^\d+$/.test(x.value))) return err("A limit looks like 10/minute, and the number of open connections is a plain number.");
-  let l = lines(), row = `rule ${f.id} ${f.action} ${f.proto} from ${f.src_not ? "not " : ""}${f.src.join(", ")} to ${f.dst_not ? "not " : ""}${f.dst.join(", ")}${noPort(f.proto) ? "" : f.proto === "icmp" ? " type " + f.ports.join(", ") : " port " + f.ports.join(", ")}${f.during ? " during " + f.during : ""}${f.limits.map(x => ` ${x.kind} ${x.value}${x.burst ? " burst " + x.burst : ""}${x.each ? " each" : ""}`).join("")}${f.log ? " log" : ""}${f.expires ? " expires " + f.expires : ""}`;
+  let l = lines(), row = `${condition ? "expect" : "rule"} ${f.id} ${f.action} ${f.proto} from ${f.src_not ? "not " : ""}${f.src.join(", ")} to ${f.dst_not ? "not " : ""}${f.dst.join(", ")}${noPort(f.proto) ? "" : f.proto === "icmp" ? " type " + f.ports.join(", ") : " port " + f.ports.join(", ")}${f.during ? " during " + f.during : ""}${f.limits.map(x => ` ${x.kind} ${x.value}${x.burst ? " burst " + x.burst : ""}${x.each ? " each" : ""}`).join("")}${f.log ? " log" : ""}${f.expires ? " expires " + f.expires : ""}`;
   if (editing) l[editing.line - 1] = row + (isMaybe(editing.action) ? comment(l[editing.line - 1]).replace(/\.? ?Not sure: .*/, "") : comment(l[editing.line - 1]));
-  else if ($("fr-top").checked && M().rules.length) l.splice(M().rules[0].line - 1, 0, row); else l = insertAt(l, "rule", row);
+  else if ($("fr-top").checked && M().rules.length) l.splice(M().rules[0].line - 1, 0, row); else l = insertAt(l, condition ? "expect" : "rule", row);
   if (!noPort(f.proto) && f.proto !== "icmp") for (const p of f.ports) { const s = meta.services.find(x => x.name === p); if (s && !M().ports.some(x => x.name === p)) l = insertAt(l, "port", s.definition); }
   moveRule.flash = f.id; $("d-rule").close("ok"); setText(l.join("\n"), editing ? `Saved ${f.id}` : `Added ${f.id}`);
 }
@@ -476,7 +502,7 @@ for (const k of ["direction", "antispoof", "log_default", "clamp_mss", "log_limi
 let naming = null;
 function nameDialog(kind, n) {
   naming = {kind, n}; const net = kind === "net", zone = kind === "zone", time = kind === "time"; $("fn-title").textContent = t(n ? `Edit ${n.name}` : net ? "Add network" : zone ? "Add zone" : time ? "Add hours" : "Add service"); $("fn-what").textContent = t(net ? "Addresses" : zone ? "Network cards (interfaces)" : time ? "Days and hours" : "Port numbers");
-  $("fn-hint").textContent = t(net ? "One address (10.20.0.15) a range (10.20.0.5-10.20.0.9), a whole network (10.20.0.0/24), or a name defined above. Separate several with commas." : zone ? "The names Linux gives the network cards of this part, such as eth1 or wlan0. The command `ip link` lists them." : time ? "Days, then hours: mon-fri 08:00-18:00. Separate several with commas. 22:00-06:00 runs into the next morning, and daily means every day." : "One port (443) or a range (8000-8100). Separate several with commas.");
+  $("fn-hint").textContent = t(net ? "One address (10.20.0.15), a range (10.20.0.5-10.20.0.9), a whole network (10.20.0.0/24), or a name defined above. Separate several with commas." : zone ? "The names Linux gives the network cards of this part, such as eth1 or wlan0. The command `ip link` lists them." : time ? "Days, then hours: mon-fri 08:00-18:00. Separate several with commas. 22:00-06:00 runs into the next morning, and daily means every day." : "One port (443) or a range (8000-8100). Separate several with commas.");
   $("fn-name").value = n ? n.name : ""; $("fn-values").value = n ? n.values.join(", ") : ""; $("fn-err").textContent = "";
   $("fn-known").replaceChildren(...(net || zone || time || n ? [] : meta.services.filter(s => !M().ports.some(p => p.name === s.name)).map(s => el("button", {type: "button", title: s.description, onclick: () => { $("fn-name").value = s.name; $("fn-values").value = s.ports; }}, s.name))));
   $("d-name").showModal(); $("fn-name").focus();
@@ -492,7 +518,7 @@ async function saveName(e) {
   if ([...M().nets, ...M().ports, ...M().zones, ...M().times].some(x => x.name === name && !(n && x.line === n.line))) return err(`The name ${name} is already used.`);
   let l = lines(); const row = `${kind} ${name} = ${vals.join(", ")}`;
   if (n) { l[n.line - 1] = row + comment(l[n.line - 1]);
-    if (n.name !== name) l = l.map(x => /^\s*(net|port)\s/.test(x) ? x.replace(/^([^#]*?=)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.:/-])${n.name}(?![\\w.:/-])`, "g"), name)) : /^\s*(rule|masquerade|snat|dnat|netmap|redirect)\s/.test(x) ? x.replace(/^([^#]*?\s(?:from|to)\s)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.-])${n.name}(?![\\w.-])`, "g"), name)) : x);
+    if (n.name !== name) l = l.map(x => /^\s*(net|port)\s/.test(x) ? x.replace(/^([^#]*?=)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.:/-])${n.name}(?![\\w.:/-])`, "g"), name)) : /^\s*(rule|expect|masquerade|snat|dnat|netmap|redirect)\s/.test(x) ? x.replace(/^([^#]*?\s(?:from|to)\s)([^#]*)/, (_, a, b) => a + b.replace(new RegExp(`(?<![\\w.-])${n.name}(?![\\w.-])`, "g"), name)) : x);
   } else l = insertAt(l, kind, row);
   if (kind === "time" && !M().settings.timezone) l = withSetting(l, "timezone", localZone());
   $("d-name").close("ok"); setText(l.join("\n"), n ? `Saved ${name}` : `Added ${name}`);
@@ -518,8 +544,7 @@ function natDialog(n) {
 async function saveNat(e) {
   e.preventDefault(); await settled(); translating = again(M().nat, translating); const k = $("ft-kind").value, v = (id) => $(id).value.trim(), dn = k === "dnat", re = k === "redirect", err = (m) => { $("ft-err").textContent = t(m); };
   if ((dn ? ["ft-pub", "ft-ports", "ft-to"] : re ? ["ft-pub", "ft-ports", "ft-newport"] : k === "snat" ? ["ft-src", "ft-oif", "ft-new"] : k === "netmap" ? ["ft-src", "ft-oif", "ft-net"] : ["ft-src", "ft-oif"]).some(id => !v(id))) return err("Fill in the empty boxes.");
-  const ids = new Set([...M().rules, ...M().nat].map(x => x.id)); let i = 1; while (ids.has("N" + i)) i++;
-  const id = translating ? translating.id : "N" + i, row = `${k} ${id} ` + (dn || re ? `${v("ft-proto")} to ${v("ft-pub")} port ${split(v("ft-ports")).join(", ")}${v("ft-iif") ? " in " + v("ft-iif") : ""} -> ${re ? "port " + v("ft-newport") : split(v("ft-to")).join(", ") + (v("ft-toport") ? " port " + v("ft-toport") : "")}` :
+  const id = translating ? translating.id : freeId("N"), row = `${k} ${id} ` + (dn || re ? `${v("ft-proto")} to ${v("ft-pub")} port ${split(v("ft-ports")).join(", ")}${v("ft-iif") ? " in " + v("ft-iif") : ""} -> ${re ? "port " + v("ft-newport") : split(v("ft-to")).join(", ") + (v("ft-toport") ? " port " + v("ft-toport") : "")}` :
     `from ${v("ft-src")} out ${v("ft-oif")}${k === "snat" ? " to " + v("ft-new") : k === "netmap" ? " to " + v("ft-net") : ""}`);
   const l = lines(); if (translating) l[translating.line - 1] = row + comment(l[translating.line - 1]); else { while (l.length && !l[l.length - 1].trim()) l.pop(); l.push(...(M().nat.length ? [] : [""]), row, ""); }
   $("d-nat").close("ok"); setText(l.join("\n"), translating ? `Saved ${id}` : `Added ${id}`);
@@ -544,7 +569,7 @@ addEventListener("storage", (e) => {    // the page is open twice: both tabs sho
 });
 addEventListener("keydown", (e) => { if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return; const k = e.key.toLowerCase(); if (k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === "y") { e.preventDefault(); redo(); } });
 $("m-cards").onclick = () => mode("cards"); $("m-text").onclick = () => mode("text"); $("pill").onclick = () => { location.hash = "#rules"; $("check").scrollIntoView({block: "nearest"}); };
-$("add-rule").onclick = () => ruleDialog(null); $("add-net").onclick = () => nameDialog("net"); $("add-port").onclick = () => nameDialog("port"); $("add-zone").onclick = () => nameDialog("zone"); $("add-time").onclick = () => nameDialog("time"); $("add-nat").onclick = () => natDialog(); $("ft-kind").onchange = natKind; $("f-nat").addEventListener("submit", saveNat);
+$("add-expect").onclick = () => ruleDialog(null, true); $("add-rule").onclick = () => ruleDialog(null); $("add-net").onclick = () => nameDialog("net"); $("add-port").onclick = () => nameDialog("port"); $("add-zone").onclick = () => nameDialog("zone"); $("add-time").onclick = () => nameDialog("time"); $("add-nat").onclick = () => natDialog(); $("ft-kind").onchange = natKind; $("f-nat").addEventListener("submit", saveNat);
 $("f-rule").addEventListener("submit", saveRule); $("f-name").addEventListener("submit", saveName); $("f-rule").addEventListener("change", (e) => { if (e.target.id === "fr-proto") { $("fr-port").value = e.target.value === "icmp" ? "echo-request" : ""; $("fr-port").dispatchEvent(new Event("input")); } say(); });
 $("tester").addEventListener("submit", (e) => { e.preventDefault(); ask(); }); $("q-proto").onchange = protoChange;
 document.querySelectorAll(".cancel").forEach(b => { b.onclick = () => b.closest("dialog").close(); });

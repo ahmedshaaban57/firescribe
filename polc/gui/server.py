@@ -86,6 +86,9 @@ def plain(d) -> str:
         return d.message.replace(" has host bits set", " is one machine's address written as a whole network")
     if d.code == "E004":
         return re.sub(r"undefined (net|port) ('[^']+')", lambda m: f"{m[2]} is used here, but no {'network' if m[1] == 'net' else 'service'} has that name", d.message)
+    if d.code == "E026":
+        first = re.sub(r"; also by .*", "", d.message).split(" does not hold: ")[1]
+        return f"condition {d.rule_id} is broken: {first}"
     if m := re.match(r"invalid action ('[^']+')", d.message):
         return f"{m[1]} is not an action: use allow, deny or reject"
     return d.message
@@ -149,6 +152,10 @@ def api_compile(body: dict) -> dict:
            "warnings": [x for s, x in diags if s == "warning"],
            "notes": [x for s, x in diags if s not in ("error", "warning")],
            "model": model(text, res.facts, res.policy.expired if res.policy else (), files)}
+    broken = {d.rule_id for d in res.sink.errors if d.code == "E026"}
+    proved = res.policy is not None and not any(d.code != "E026" for d in res.sink.errors)
+    for x in out["model"]["expects"]:
+        x["holds"] = x["id"] not in broken if proved else None     # None: there are other errors, so nobody looked yet
     if res.ok:
         out.update(nft=res.nft, script=script(res), rules=len(res.policy.rules), name=res.policy.name, mapping=mapping(text, res.nft),
                    access=access_table(res.policy, out["model"]))
@@ -380,7 +387,11 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("expected a JSON object")
-        except ValueError as e:
+            odd = [k for k, v in body.items() if not isinstance(v, str) and not (k == "port" and type(v) is int)]
+            if odd:
+                raise ValueError(f"{odd[0]!r} must be text")
+            _today(body)
+        except (ValueError, RecursionError) as e:
             return self._json(400, {"error": f"bad JSON: {e}"})
         try:
             return self._json(200, fn(body))

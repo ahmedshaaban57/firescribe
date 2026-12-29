@@ -24,6 +24,22 @@ reads the receiver's log. Then it loads `mistake.pol` without confirming and che
 
 Edit `lab.pol` and run `test` again to see the gateway follow. Last recorded run:
 [docs/evidence/gateway-lab/result.txt](../../docs/evidence/gateway-lab/result.txt). Explained from zero, in Arabic:
-[how-we-made-it/09-gateway-lab.md](../../how-we-made-it/09-gateway-lab.md).
+[how-we-make/09-gateway-lab.md](../../how-we-make/09-gateway-lab.md).
 
-Limits: virtual machines on one computer, IPv4 only, one policy, no load test.
+## Address translation (NAT)
+
+```
+python lab/gateway/lab.py up --nat
+python lab/gateway/lab.py nat
+```
+
+This adds a fourth machine, `web`, beside the client (about 0.4 GB more memory). `nat` sends traffic over IPv4 and IPv6
+through every kind of translation: masquerade, snat, dnat (TCP, UDP, port range), servers that take turns, netmap in both
+directions, hairpin and redirect. The machine that receives a connection answers with its name, the address the caller had
+and the address and port it was reached on, and that is compared with answers written by hand in `natlab.py`. The same
+traffic then runs without translation and with `nat-wrong.pol` and `redirect-wrong.pol`; there every check must come out
+wrong. It takes about 75 seconds. Last recorded run:
+[docs/evidence/gateway-lab/nat-result.txt](../../docs/evidence/gateway-lab/nat-result.txt).
+
+Limits: virtual machines on one computer, not physical network cards or a firewall appliance. `test` is IPv4 only. No
+load test, and no test of a server that is down.

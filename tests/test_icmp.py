@@ -18,7 +18,7 @@ from polc.selfcheck import selfcheck
 
 ROOT = Path(__file__).resolve().parent.parent
 ICMP = ROOT / "examples" / "store_icmp.pol"
-PY = ROOT / ".venv" / "bin" / "python"
+PY = Path(sys.executable)
 
 H = textwrap.dedent("""\
     policy t

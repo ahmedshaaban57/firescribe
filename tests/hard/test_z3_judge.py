@@ -73,3 +73,46 @@ def test_z3_judges_rule_options():
                                 "agree": sum(x["agree"] for x in ok),
                                 "equivalence_proved": sum(x["equivalent"] is True for x in ok), "failures": bad[:20]})
     assert ok and not bad, bad[:3]
+
+
+def _condition(seed):
+    """One random `expect` line, judged without polc's analysis. The same words are compiled as a rule that stands first,
+    so z3 reads from the nft text which packets they mean, and asks whether the rest of the chain answers any of them
+    the other way."""
+    import random
+
+    import z3_crosscheck as zc
+    from gen import condition, random_policy
+    from polc.compiler import compile_text
+    direction = ("forward", "input")[seed % 2]
+    text = "\n".join(x for x in random_policy(seed, direction=direction, zones=seed % 3 == 0, families=("dual",), expiry=False).splitlines()
+                     if x.split()[0] not in ("masquerade", "snat", "dnat")) + "\n"
+    if not compile_text(text, "h.pol", today=TODAY).ok:
+        return None
+    said, as_rule = (condition(random.Random(seed), text, word=w) for w in ("expect", "rule"))
+    res = compile_text(text + said, "h.pol", today=TODAY)
+    codes = {d.code for d in res.sink.errors}
+    if not codes <= {"E026"}:
+        return None
+    lines = text.splitlines()
+    lines.insert(next((i for i, x in enumerate(lines) if x.startswith("rule ")), len(lines)), as_rule.strip())
+    with_rule = compile_text("\n".join(lines) + "\n", "h.pol", today=TODAY)
+    m = zc.Model(zc.parse_nft(with_rule.nft, direction), direction == "input")
+    want, mine = said.split()[2], m.lines_of["COND"]
+    rest = [k for k in range(len(m.terms)) if k not in mine]
+    other = [z3.And(m.terms[k], *(z3.Not(m.terms[j]) for j in rest if j < k)) for k in rest
+             if m.chain.rules[k].verdict is not None and zc.ACTION[m.chain.rules[k].verdict] != want]
+    if zc.ACTION[m.chain.policy] != want:
+        other.append(z3.And([z3.Not(m.terms[k]) for k in rest]))
+    found = m.solve(m.ct == zc.CT["new"], z3.Or([m.conds[k] for k in mine]), z3.Or(other)) if other else None
+    return {"seed": seed, "holds": found is None, "polc_holds": res.ok, "line": said.strip()}
+
+
+def test_z3_judges_conditions():
+    with mp.Pool() as p:
+        res = [x for x in p.map(_condition, range(env_int("POLC_HARD_N", 3000)), chunksize=8) if x]
+    bad = [x for x in res if x["holds"] != x["polc_holds"]]
+    held = sum(x["holds"] for x in res)
+    write_result("z3_conditions", {"conditions": len(res), "hold": held, "broken": len(res) - held, "failures": bad[:20]})
+    assert not bad, bad[:5]
+    assert held > len(res) // 20 and held < len(res)

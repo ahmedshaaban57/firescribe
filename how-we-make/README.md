@@ -17,6 +17,9 @@
 | 7 | [07-github.md](07-github.md) | كل خطوة على GitHub: commits و PRs و merges و tags و releases |
 | 8 | [08-questions.md](08-questions.md) | أسئلة المناقشة وإجاباتها |
 | 9 | [09-gateway-lab.md](09-gateway-lab.md) | التجربة على gateway حقيقي بين جهازين، وإزاي تشغلها قدام اللجنة |
+| 10 | [10-competitors.md](10-competitors.md) | إحنا أحسن من مين، وأقل من مين، وليه |
+| 11 | [11-limits.md](11-limits.md) | البرنامج مايقدرش يعمل إيه، وإيه اللي ما اتجربش |
+| 12 | [12-glossary.md](12-glossary.md) | كل كلمة في سطر |
 
 ## المشروع في 30 ثانية (احفظ دي)
 

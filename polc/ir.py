@@ -27,7 +27,6 @@ ALL = "all"                                       # a rule for every protocol
 ICMP_TYPES = {"echo-reply": 0, "destination-unreachable": 3, "echo-request": 8,
               "time-exceeded": 11, "parameter-problem": 12}
 ICMP_TYPE_NAME = {v: k for k, v in ICMP_TYPES.items()}
-ICMP6_NUMBER = {0: 129, 3: 1, 8: 128, 11: 3, 12: 4}  # ICMPv4 number -> ICMPv6 number, same nft name
 # value range of the 4th match dimension: TCP/UDP destination port, ICMP type
 UNIVERSE_OF = {p: (0, 65535) if p in PORT_PROTOCOLS else (0, 255) if p == "icmp" else (0, 0) for p in PROTOCOLS}
 
@@ -330,6 +329,7 @@ class IRPolicy:
     antispoof: bool = False
     clamp_mss: bool = False
     log_limit: Optional[int] = None  # at most this many log lines a second
+    expects: tuple = ()  # IRRule: sentences that must hold for the rules above; proved, never in a ruleset
     maybe: tuple = ()  # (how many rules stand above it, IRRule): what an import could not say exactly; never in a ruleset
 
     @cached_property

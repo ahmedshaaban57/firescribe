@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .analysis import analyze
+from .analysis import analyze, analyze_risk
 from .diagnostics import DiagnosticSink
 from .files import Files
 from .ir import IRPolicy
@@ -53,6 +53,12 @@ def compile_text(text: str, file: str = "<policy>", strict: bool = False, today=
     if policy.direction == "input":
         from .query import analyze_input
         analyze_input(policy, sink)
+    analyze_risk(policy, res.facts, sink)
+    if policy.expects:
+        from .query import analyze_expects
+        analyze_expects(policy, sink)
+        if sink.errors:
+            return res  # the policy itself is fine to look at and to test; only the ruleset is withheld
     if strict and sink.warnings:
         return res
     nft = generate(policy, res.facts, set_threshold)

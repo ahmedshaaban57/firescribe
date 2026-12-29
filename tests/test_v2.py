@@ -14,7 +14,7 @@ from polc.query import search
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "examples" / "store_gateway.pol"
 SAMPLE = ROOT / "examples" / "pos_payments.pol"
-VENV_PY = ROOT / ".venv" / "bin" / "python"
+VENV_PY = Path(sys.executable)
 H = "policy t\ndirection forward\ndefault deny\nstateful yes\n"
 D = datetime.date
 

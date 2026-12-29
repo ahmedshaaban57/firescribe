@@ -427,3 +427,51 @@ def test_page_shows_the_newer_kinds_of_nat(srv):
     assert (nat["CAMS"]["kind"], nat["CAMS"]["to"], nat["SITE"]["to"]) == ("netmap", "camera_ips", "web1, web2")
     _, d = req(srv, "POST", "/api/explain", {"text": text, "src": "9.9.9.9", "dst": "203.0.113.5", "proto": "tcp", "port": 443, "in": "wan", "out": "lan"})
     assert d["allowed"] and d["servers"] == ["10.20.0.81", "10.20.0.82"]
+
+
+def _say(s):
+    """t() of app.js, in Python: the Arabic of an English sentence, or None."""
+    if s in AR["exact"]:
+        return AR["exact"][s]
+    for p, out in AR["patterns"]:
+        m = re.search(p, s)
+        if m:
+            return re.sub(r"\$(\d)|\{(\d)\}", lambda g: m[int(g[1] or g[2])] if g[1] else _say(m[int(g[2])]) or m[int(g[2])], out)
+
+
+def test_every_way_to_fix_a_problem_has_arabic():
+    """The help of every diagnostic, read from the source. A piece that is filled in while running stands as `X1`."""
+    import ast
+    import itertools
+    from polc.parser import SHAPES, UNSUPPORTED_DIRECTIVES
+
+    def texts(n):
+        if isinstance(n, ast.Constant):
+            return [n.value] if isinstance(n.value, str) else []
+        if isinstance(n, ast.JoinedStr):
+            return ["".join(x) for x in itertools.product(*[[v.value] if isinstance(v, ast.Constant) else texts(v.value) or ["X1"] for v in n.values])]
+        if isinstance(n, ast.IfExp):
+            return texts(n.body) + texts(n.orelse)
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+            return [a + b for a in texts(n.left) or ["policy <name>"] for b in texts(n.right) or ["X1"]]
+        return []
+    found = set(SHAPES.values()) | set(UNSUPPORTED_DIRECTIVES.values())
+    for f in ("analysis", "compiler", "files", "parser", "query", "validate"):
+        for n in ast.walk(ast.parse((ROOT / f"polc/{f}.py").read_text(encoding="utf-8"))):
+            for k in getattr(n, "keywords", []):
+                if k.arg == "help":
+                    found.update(texts(k.value))
+            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "help":
+                found.update(texts(n.value))
+    found.discard("")
+    assert len(found) > 120
+    missing = sorted(s for s in found if _say(s) is None)
+    assert not missing, "\n".join(missing)
+
+
+@pytest.mark.parametrize("raw", [b"[" * 200_000, b'{"text": 5}', b'{"text": null}', b'{"text": "", "today": "soon"}', b"\xff\xfe", b"[]"])
+def test_a_broken_request_is_refused_and_not_a_crash(srv, raw):
+    c = http.client.HTTPConnection("127.0.0.1", srv, timeout=20)
+    c.request("POST", "/api/compile", raw, {"X-Polc": "1"})
+    r = c.getresponse()
+    assert r.status == 400 and "bad JSON" in json.loads(r.read())["error"]

@@ -125,12 +125,12 @@ The maker is found from the text; `--vendor` sets it. Samples: [examples/other-f
 ### Refusals, limits, hours and exceptions
 
 ```text
-timezone utc+2                                   # needed for hours: the kernel compares them in UTC
+timezone utc+2                                   # or `timezone Africa/Cairo`; needed for hours: the kernel compares them in UTC
 time open = sun-thu 09:00-23:00, fri-sat 13:00-01:00
 net  managers = 10.20.1.10-10.20.1.19            # a range
 net  staff    = tills, managers                  # a group of names
 net  blocked  = file:blocked.txt                 # one address per line
-include names.pol                                # net, port, zone and time lines shared by several policies
+include names.pol                                # net, port, zone, time and expect lines shared by several policies
 
 rule ADMIN allow  tcp from managers to payment    port ssh limit 6/minute burst 3 each log
 rule PAY   allow  tcp from tills    to payment    port 443 connections 20 each
@@ -145,8 +145,8 @@ rule REST  deny   all from staff    to any        log
   sender separately. Above the limit the rule itself drops the connection, and later rules are not asked. Limits need an allow
   rule and `stateful yes` (E020). With `family dual`, IPv4 and IPv6 are counted apart (N502). `explain` and `query` answer for traffic
   below the limit.
-* **`during NAME`** makes a rule apply only in those hours. `eval`, `explain` and `query` take `--at 'mon 09:00'`. Clocks that
-  change for summer time need a new `timezone` and a recompile. N501 says when a window falls on another day in UTC.
+* **`during NAME`** makes a rule apply only in those hours. `eval`, `explain` and `query` take `--at 'mon 09:00'`. `timezone Africa/Cairo` takes the
+  clock of that place on the day you compile, and N503 tells the date when that clock changes: compile and load again that day. N501 says when a window falls on another day in UTC.
 * **`not X`** is everyone except X (E023 where it cannot work).
 * **Protocols:** `tcp`, `udp`, `sctp`, `icmp`, `esp`, `ah`, `gre`, `igmp`, `ospf`, `vrrp`, or `all`.
 * **Files** must be in the policy's folder or below it (E021), so a policy cannot read the rest of the disk.
@@ -280,6 +280,38 @@ rule R310 allow icmp from monitoring to pos_devices type echo-request   # ICMP +
   not listed here, raw tables and chains.
 * Every error has a `file:line:col`, a caret, and a `help:` line that says how to fix it. All errors
   are reported in one run.
+
+### Conditions that must stay true (`expect`)
+
+```
+expect GUESTS-OUT  deny  all from guests      to store_all
+expect POS-PAYS    allow tcp from pos_devices to payment_svc port https
+expect NIGHT       deny  tcp from staff       to any port https during night
+```
+
+An `expect` line opens and blocks nothing. It is a promise about the whole policy, checked at every compile, `apply` and
+page check against **every** connection it covers, not against samples.
+
+* When one is broken, error **E026** names one real connection that breaks it and the rule that decides it, and no nft file
+  is written. When all hold, the file lists them in its header as `PROVED`.
+* It is written like a rule, with `allow` or `deny`, zones, `not`, `type` for ICMP and `during`. Options that make no sense
+  for a promise (`log`, `limit`, `connections`, `expires`, `reject`) are refused.
+* `deny` also counts a `reject` rule as blocked, and always covers IPv4 and IPv6. `allow` covers the IP versions of the policy.
+* With port forwards, the addresses are the ones the **client** writes. The check follows
+  where `dnat`, `netmap` and `redirect` send the connection, and judges the rules there.
+* It speaks about **new** connections. A rule with a `limit` counts as allowed, because it is allowed below the limit.
+  The fixed loopback and IPv6 neighbour lines of `input` and `output` policies are outside it.
+* Files read with `include` may hold `expect` lines, so one file of company promises can be checked in every branch.
+
+Example: [`examples/store_expect.pol`](../examples/store_expect.pol). Checked against z3: `tests/hard/test_z3_judge.py`.
+
+### Notes on risky rules
+
+Notes, not errors: the file is still made.
+
+* **N601**: an allow rule lets everyone reach everything.
+* **N602**: an allow rule opens a service that is normally private (remote desktop, SSH, databases, file sharing, ...) to everyone.
+* **N603**: an allow rule carries FTP or Telnet, which send passwords as plain text.
 
 ## Target: direction and hook (v1)
 

@@ -3,6 +3,6 @@
   "private": true,
   "description": "Project-local REA install used to study upstream firewall tools. Not a runtime dependency of polc.",
   "dependencies": {
-    "rea-agents": "7.1.0"
+    "rea-agents": "7.2.0"
   }
 }

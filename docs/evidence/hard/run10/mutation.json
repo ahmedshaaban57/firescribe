@@ -1,0 +1,2423 @@
+[
+ {
+  "module": "selfcheck",
+  "index": 188,
+  "line": 429,
+  "bug": "Add to Sub",
+  "code": "return product(4, size[4]) + product(6, size[6])",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - TypeError: unsupport..."
+ },
+ {
+  "module": "query",
+  "index": 42,
+  "line": 63,
+  "bug": "drop continue",
+  "code": "continue",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_what_holds_is_proved_and_named_in_the_file_but_adds_no_rule"
+ },
+ {
+  "module": "evaluator",
+  "index": 78,
+  "line": 60,
+  "bug": "Is to IsNot",
+  "code": "and (r.oif is None or pkt.oif in r.oif) \\",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - TypeError: argument ..."
+ },
+ {
+  "module": "validate",
+  "index": 587,
+  "line": 438,
+  "bug": "0 to 1",
+  "code": "return When(self.times[r.text][0], r.text)",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - TypeError: 'Loc' object i..."
+ },
+ {
+  "module": "validate",
+  "index": 399,
+  "line": 515,
+  "bug": "Eq to NotEq",
+  "code": "if a.family.value == \"dual\":",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_nobody_means_ipv6_too - AssertionError: ass..."
+ },
+ {
+  "module": "validate",
+  "index": 492,
+  "line": 899,
+  "bug": "Eq to NotEq",
+  "code": "whole = n.kind == \"redirect\" and n.pub.text == \"self\"  # every address of this machine",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - Assertio..."
+ },
+ {
+  "module": "evaluator",
+  "index": 146,
+  "line": 127,
+  "bug": "2 to 3",
+  "code": "here = DAYS.index(m[1]) * DAY + int(m[2]) * 60 + int(m[3])",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_eval_and_query_at_a_time - AssertionError..."
+ },
+ {
+  "module": "validate",
+  "index": 112,
+  "line": 133,
+  "bug": "condition always false",
+  "code": "if not h or h[1] > 59 or h[3] > 59 or a >= DAY or b > DAY or a == b:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[timezone utc+2\\ntime t = mon-fri 08:00-25:00\\n-E022]"
+ },
+ {
+  "module": "query",
+  "index": 168,
+  "line": 230,
+  "bug": "0 to 1",
+  "code": "+ (f\"; also by {', '.join(dict.fromkeys(x for x in by if x != by[0]))}\" if set(by) != {by[0]} else \"\"),",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_a_broken_one_shows_a_connection_and_writes_no_file"
+ },
+ {
+  "module": "validate",
+  "index": 556,
+  "line": 262,
+  "bug": "Eq to NotEq",
+  "code": "if name in RESERVED or (what == \"zone\" and name in ZONE_RESERVED) or not NAME_RE.match(name):",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_errors[zone other = eth9\\n-E011] - Assertion..."
+ },
+ {
+  "module": "analysis",
+  "index": 116,
+  "line": 46,
+  "bug": "Sub to Add",
+  "code": "piece = list(cur); piece[d] = (lo, blo - 1); out.append(tuple(piece))",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_what_holds_is_proved_and_named_in_the_file_but_adds_no_rule"
+ },
+ {
+  "module": "validate",
+  "index": 154,
+  "line": 361,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E018\", \"'self' needs `direction input`\" + (\" or `direction output`\" if side == \"source\" else \"\"), me.loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_mistakes_in_the_line_itself[expect E deny tcp from self to pay port 1-E018]"
+ },
+ {
+  "module": "validate",
+  "index": 330,
+  "line": 168,
+  "bug": "NotIn to In",
+  "code": "if v6 and 6 not in self.families:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_unsupported_or_malformed_rejected_before_output[net v6 = 2001:db8::/32\\n-E008]"
+ },
+ {
+  "module": "parser",
+  "index": 77,
+  "line": 227,
+  "bug": "drop `not`",
+  "code": "if not m or m.end() == pos:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "analysis",
+  "index": 8,
+  "line": 47,
+  "bug": "condition always false",
+  "code": "if hi > bhi:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_shadow_by_union_of_earlier_rules - AssertionE..."
+ },
+ {
+  "module": "ir",
+  "index": 215,
+  "line": 271,
+  "bug": "0 to 1",
+  "code": "out[-1] = (out[-1][0], k)",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_query_and_diff_see_zones - AssertionError: d..."
+ },
+ {
+  "module": "validate",
+  "index": 889,
+  "line": 473,
+  "bug": "1 to 2",
+  "code": "help = f\"define it with `{example.replace('name', r.text, 1)}` before use\"",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 382,
+  "line": 434,
+  "bug": "NotIn to In",
+  "code": "if r.text not in self.broken:",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_mistakes_in_the_line_itself[expect E deny tcp from guests to pay port 1 during noon-E004]"
+ },
+ {
+  "module": "diff",
+  "index": 81,
+  "line": 134,
+  "bug": "1 to 2",
+  "code": "if shared[0] != shared[1]:  # the first NAT rule that fits decides, so order can matter",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_names_in_conditions_are_found_and_renamed"
+ },
+ {
+  "module": "ir",
+  "index": 33,
+  "line": 122,
+  "bug": "5 to 6",
+  "code": "burst: int = 5              # rates only: how many may come at once before the rate counts",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "parser",
+  "index": 10,
+  "line": 412,
+  "bug": "drop this call",
+  "code": "setattr(ast, attr, Setting(val.text, val.loc))",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 234,
+  "line": 187,
+  "bug": "drop `not`",
+  "code": "if not d:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_selfcheck_notices_a_changed_option[limit rate over 6/minute-limit rate over 60/minute]"
+ },
+ {
+  "module": "evaluator",
+  "index": 14,
+  "line": 110,
+  "bug": "condition always false",
+  "code": "if n.kind != \"dnat\" and n.fam == s.version and (oif is None or oif in n.oif) \\",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - AssertionError: a..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 444,
+  "line": 435,
+  "bug": "4 to 5",
+  "code": "head = product(4, share) + product(6, limit - share)",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - KeyError: 5"
+ },
+ {
+  "module": "selfcheck",
+  "index": 3,
+  "line": 142,
+  "bug": "condition always false",
+  "code": "if lo % 60 or hi % 60 != 59 or not 0 <= lo < hi < 86400:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 81,
+  "line": 479,
+  "bug": "condition always false",
+  "code": "return [str(ns[0].network_address), str(ns[-1].broadcast_address)] if ns else []",
+  "state": "caught",
+  "by": "FAILED tests/test_sets.py::test_probe_set_is_bounded_and_covers_every_rule - ..."
+ },
+ {
+  "module": "analysis",
+  "index": 91,
+  "line": 109,
+  "bug": "Eq to NotEq",
+  "code": "elif proto == \"icmp\":",
+  "state": "caught",
+  "by": "FAILED tests/test_port0.py::test_port_any_after_full_range_still_decides_port_0[tcp-1-65535]"
+ },
+ {
+  "module": "validate",
+  "index": 775,
+  "line": 814,
+  "bug": "And to Or",
+  "code": "both = tuple(f for f in self.families if f in a and f in b_fams)",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_a_missing_ip_version_is_noted - KeyError: 6"
+ },
+ {
+  "module": "analysis",
+  "index": 37,
+  "line": 82,
+  "bug": "Add to Sub",
+  "code": "return \", \".join(nets[:6]) + f\", ... ({len(nets)} CIDRs, {ip_of(lo, fam)}-{ip_of(hi, fam)})\"",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_first_match_wins_and_order_matters - TypeErro..."
+ },
+ {
+  "module": "validate",
+  "index": 119,
+  "line": 168,
+  "bug": "And to Or",
+  "code": "if v6 and 6 not in self.families:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "analysis",
+  "index": 125,
+  "line": 116,
+  "bug": "condition always false",
+  "code": "ports = \"any\" if p == UNIVERSE_OF[proto] else (str(p[0]) if p[0] == p[1] else f\"{p[0]}-{p[1]}\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 31,
+  "line": 129,
+  "bug": "And to Or",
+  "code": "return m and m.group(1)",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AttributeError: 'Non..."
+ },
+ {
+  "module": "analysis",
+  "index": 104,
+  "line": 159,
+  "bug": "condition always false",
+  "code": "what = \"every port, also \" + \", \".join(open_[:3]) + \" and more\" if wide else \", \".join(dict.fromkeys(open_))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_messages_name_what_they_mean - AssertionErro..."
+ },
+ {
+  "module": "validate",
+  "index": 286,
+  "line": 1030,
+  "bug": "And to Or",
+  "code": "if out and r.lo <= out[-1].hi + 1:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - IndexError: list ind..."
+ },
+ {
+  "module": "analysis",
+  "index": 118,
+  "line": 67,
+  "bug": "drop `not`",
+  "code": "if not left:",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_one_blocked_address_breaks_an_allow - Asser..."
+ },
+ {
+  "module": "ir",
+  "index": 25,
+  "line": 28,
+  "bug": "12 to 13",
+  "code": "\"time-exceeded\": 11, \"parameter-problem\": 12}",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_icmp_numbers_are_those_of_the_standard - Ass..."
+ },
+ {
+  "module": "validate",
+  "index": 719,
+  "line": 238,
+  "bug": "drop this call",
+  "code": "self.broken.add(d.name)",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_files_and_includes - AssertionError: asse..."
+ },
+ {
+  "module": "validate",
+  "index": 351,
+  "line": 285,
+  "bug": "drop `not`",
+  "code": "if not zoned and not in_refs:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - IndexError: list ind..."
+ },
+ {
+  "module": "diff",
+  "index": 99,
+  "line": 88,
+  "bug": "0 to 1",
+  "code": "return self.old[0] != self.new[0]",
+  "state": "caught",
+  "by": "FAILED tests/test_features.py::test_diff_finds_changed_reachability_with_responsible_rules"
+ },
+ {
+  "module": "ir",
+  "index": 176,
+  "line": 229,
+  "bug": "condition always false",
+  "code": "f\"{' in ' + self.iif_label if self.iif else ''} -> port {self.to_port}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_redirect_is_described_with_its_card - Asse..."
+ },
+ {
+  "module": "validate",
+  "index": 588,
+  "line": 450,
+  "bug": "drop `not`",
+  "code": "if not lim.value.text.isdigit() or not 1 <= int(lim.value.text) <= 65535:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_limits_drop_above_the_limit_with_the_same_match"
+ },
+ {
+  "module": "selfcheck",
+  "index": 559,
+  "line": 110,
+  "bug": "Or to And",
+  "code": "out.append((m[\"kind\"] or \"snat\", m[\"id\"], int(m[\"fam\"]), _names(m[\"iif\"]), _names(m[\"oif\"]), src, m[\"to\"]))",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - ValueError: polc ..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 89,
+  "line": 553,
+  "bug": "NotEq to Eq",
+  "code": "if spoof != _antispoof_lines(policy):",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: erro..."
+ },
+ {
+  "module": "ir",
+  "index": 137,
+  "line": 288,
+  "bug": "Add to Sub",
+  "code": "return \", \".join(out + left + ([\"outside every zone\"] if iv[0] == 0 else []))",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - TypeError: unsupported op..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 52,
+  "line": 279,
+  "bug": "condition always false",
+  "code": "if icmp_fam:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 440,
+  "line": 691,
+  "bug": "Eq to NotEq",
+  "code": "if proto not in PROTOCOLS and proto != ALL or proto == \"other\":",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 330,
+  "line": 144,
+  "bug": "Is to IsNot",
+  "code": "return [(d * DAY + lo // 60, d * DAY + hi // 60) for d in (range(7) if days is None else map(_DAYS.index, days))]",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - TypeError: 'NoneType' obj..."
+ },
+ {
+  "module": "validate",
+  "index": 822,
+  "line": 450,
+  "bug": "65535 to 65536",
+  "code": "if not lim.value.text.isdigit() or not 1 <= int(lim.value.text) <= 65535:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_how_many_connections_a_rule_may_count[65536-False]"
+ },
+ {
+  "module": "validate",
+  "index": 262,
+  "line": 900,
+  "bug": "condition always false",
+  "code": "pub = dict.fromkeys(self.families) if whole else self.hosts(n.pub, \"public address\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - Assertio..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 98,
+  "line": 573,
+  "bug": "drop this call",
+  "code": "bad.append((None, f\"log_default {policy.log_default}\", \"log-default rule missing or unexpected\"))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - assert (not [..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 40,
+  "line": 182,
+  "bug": "condition always false",
+  "code": "if not re.search(rf\"\\tset {re.escape(m[1])} \\{{[^\\n]*\\n\\t\\ttype {family}; size 65535; flags dynamic\", nft_text):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>1] - assert (not [..."
+ },
+ {
+  "module": "analysis",
+  "index": 88,
+  "line": 79,
+  "bug": "Eq to NotEq",
+  "code": "return \"any\" if fam == 4 else \"any6\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_messages_name_what_they_mean - AssertionErro..."
+ },
+ {
+  "module": "nftgen",
+  "index": 203,
+  "line": 146,
+  "bug": "drop this call",
+  "code": "out.append((dict.fromkeys((4, 6, None), f'limit name \"{name}\"'), word))",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_diff_reports_options - AssertionError: er..."
+ },
+ {
+  "module": "parser",
+  "index": 219,
+  "line": 497,
+  "bug": "condition always false",
+  "code": "p.keyword(\"->\", help=\"a port forward reads: dnat <ID> tcp to <public addr> port <p> -> <internal addr> [port <p>]\"",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 837,
+  "line": 642,
+  "bug": "False to True",
+  "code": "ok = False",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 358,
+  "line": 305,
+  "bug": "condition always false",
+  "code": "\"dst\": None if da is None else [ipaddress.ip_network(x) for x in da],",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - TypeError: 'NoneType..."
+ },
+ {
+  "module": "evaluator",
+  "index": 5,
+  "line": 42,
+  "bug": "condition always false",
+  "code": "if self.proto not in PORT_PROTOCOLS:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "parser",
+  "index": 166,
+  "line": 442,
+  "bug": "condition always false",
+  "code": "action = p.word(\"an action ('allow', 'deny' or 'reject')\" if kw == \"rule\" else \"'allow' or 'deny'\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 506,
+  "line": 479,
+  "bug": "0 to 1",
+  "code": "return [str(ns[0].network_address), str(ns[-1].broadcast_address)] if ns else []",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - IndexError: tuple index o..."
+ },
+ {
+  "module": "diff",
+  "index": 90,
+  "line": 193,
+  "bug": "drop `not`",
+  "code": "other = [c for c in changes if not c.reachability_changed]",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "evaluator",
+  "index": 91,
+  "line": 123,
+  "bug": "Add to Sub",
+  "code": "return minute, clock_text(minute + policy.utc_offset) + \" (now)\"",
+  "state": "caught",
+  "by": "FAILED tests/test_gui.py::test_explain_at_a_time_and_a_refusal - KeyError: 'r..."
+ },
+ {
+  "module": "validate",
+  "index": 637,
+  "line": 691,
+  "bug": "NotIn to In",
+  "code": "if proto not in PROTOCOLS and proto != ALL or proto == \"other\":",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "ir",
+  "index": 110,
+  "line": 80,
+  "bug": "True to False",
+  "code": "return True",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: erro..."
+ },
+ {
+  "module": "nftgen",
+  "index": 219,
+  "line": 241,
+  "bug": "drop `not`",
+  "code": "if not rule.dport.is_any:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - TypeError: 'NoneType..."
+ },
+ {
+  "module": "names",
+  "index": 16,
+  "line": 102,
+  "bug": "condition always false",
+  "code": "if text is None:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 386,
+  "line": 494,
+  "bug": "Or to And",
+  "code": "here = ((r.iif or (None,))[-1], (r.oif or (None,))[-1], r.when.windows[0][0] if r.when else None)",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - TypeError: 'NoneT..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 307,
+  "line": 534,
+  "bug": "Add to Sub",
+  "code": "own = [\"fib daddr type unicast \" + drop] if policy.direction == \"forward\" else [",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_selfcheck_notices_a_changed_option[limit rate over 6/minute-limit rate over 60/minute]"
+ },
+ {
+  "module": "validate",
+  "index": 603,
+  "line": 533,
+  "bug": "IsNot to Is",
+  "code": "self.flags[k] = v is not None and v.value == \"yes\"",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AttributeError: 'Non..."
+ },
+ {
+  "module": "diff",
+  "index": 39,
+  "line": 38,
+  "bug": "1 to 2",
+  "code": "_V6_PREFERRED = {\"src\": (0x20010DB8 << 96) | 1, \"dst\": (0x20010DB8_0001 << 80) | 1}",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 609,
+  "line": 544,
+  "bug": "9999 to 10000",
+  "code": "off = (int(m[2] or 0) * 60 + int(m[3] or 0)) * (-1 if m[1] == \"-\" else 1) if m else 9999",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "parser",
+  "index": 1,
+  "line": 380,
+  "bug": "drop this call",
+  "code": "p.word(\"include\")",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_unsupported_or_malformed_rejected_before_output[include other.pol\\n-E021]"
+ },
+ {
+  "module": "analysis",
+  "index": 141,
+  "line": 46,
+  "bug": "1 to 2",
+  "code": "piece = list(cur); piece[d] = (lo, blo - 1); out.append(tuple(piece))",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_partial_overlap_still_has_effect - AssertionE..."
+ },
+ {
+  "module": "validate",
+  "index": 169,
+  "line": 450,
+  "bug": "condition always false",
+  "code": "if not lim.value.text.isdigit() or not 1 <= int(lim.value.text) <= 65535:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[rule A allow tcp from lan to srv port 80 connections none\\n-E020]"
+ },
+ {
+  "module": "selfcheck",
+  "index": 138,
+  "line": 240,
+  "bug": "Or to And",
+  "code": "if not m or m.group(1) == \"builtin\":",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AttributeError: 'Non..."
+ },
+ {
+  "module": "validate",
+  "index": 964,
+  "line": 141,
+  "bug": "Gt to GtE",
+  "code": "mins.update((m - self.utc_offset) % WEEK for m in range(start, start + (b - a if b > a else b - a + DAY)))",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 213,
+  "line": 692,
+  "bug": "condition always false",
+  "code": "if proto in UNSUPPORTED_PROTOCOLS:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_unsupported_or_malformed_rejected_before_output[rule A allow dccp from any to any port 53\\n-E008]"
+ },
+ {
+  "module": "validate",
+  "index": 525,
+  "line": 77,
+  "bug": "Or to And",
+  "code": "if a.version != b.version or a > b:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[net x = 10.0.0.9-10.0.0.1\\n-E005]"
+ },
+ {
+  "module": "ir",
+  "index": 87,
+  "line": 234,
+  "bug": "Add to Sub",
+  "code": "return f\"from {self.src.label} out {self.oif_label}\" + (f\" to {self.to}\" if self.kind == \"snat\" else \"\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - TypeErro..."
+ },
+ {
+  "module": "validate",
+  "index": 255,
+  "line": 879,
+  "bug": "condition always false",
+  "code": "to = self.hosts(n.to, \"new source address\") if n.kind == \"snat\" else {}",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_command_line_asks_for_the_interfaces - asser..."
+ },
+ {
+  "module": "validate",
+  "index": 627,
+  "line": 666,
+  "bug": "drop continue",
+  "code": "continue",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 150,
+  "line": 97,
+  "bug": "1 to 2",
+  "code": "return items[0] if len(items) == 1 else \"{ \" + \", \".join(items) + \" }\"",
+  "state": "caught",
+  "by": "FAILED tests/test_icmp.py::test_icmp_rule_emits_icmp_and_icmpv6_lines - asser..."
+ },
+ {
+  "module": "names",
+  "index": 19,
+  "line": 19,
+  "bug": "True to False",
+  "code": "@dataclass(frozen=True)",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "ir",
+  "index": 127,
+  "line": 260,
+  "bug": "0 to 1",
+  "code": "self.all = (0, len(self.names))",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_fully_shadowed_rule_detected - AssertionError..."
+ },
+ {
+  "module": "validate",
+  "index": 61,
+  "line": 760,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E024\", f\"rule {r.rule_id} is not decided\" + (f\": {why}\" if why else \"\"), r.action.loc, rule_id=r.rule_id,",
+  "state": "caught",
+  "by": "FAILED tests/test_gui.py::test_rules_of_another_firewall - AssertionError: as..."
+ },
+ {
+  "module": "validate",
+  "index": 92,
+  "line": 1061,
+  "bug": "And to Or",
+  "code": "if not ast.rules and not ast.nat:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_partial_overlap_still_has_effect - assert not..."
+ },
+ {
+  "module": "validate",
+  "index": 805,
+  "line": 250,
+  "bug": "drop this call",
+  "code": "self.broken.add(d.name)",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 355,
+  "line": 297,
+  "bug": "NotEq to Eq",
+  "code": "if zoned and len(zoned) != len(refs):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - StopIter..."
+ },
+ {
+  "module": "diff",
+  "index": 5,
+  "line": 200,
+  "bug": "drop this call",
+  "code": "lines.append(f\"same decision, different responsible rule: {len(other)}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_report_of_a_change_counts_both_kinds - A..."
+ },
+ {
+  "module": "validate",
+  "index": 640,
+  "line": 700,
+  "bug": "Eq to NotEq",
+  "code": "elif proto in PORTLESS or proto == ALL:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "evaluator",
+  "index": 38,
+  "line": 59,
+  "bug": "Or to And",
+  "code": "return r.proto in (pkt.proto, ALL) and (r.when is None or r.when.contains(pkt.minute)) and src.version in r.families and (r.iif is None or pkt.iif in r.iif) \\",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AttributeError: 'Non..."
+ },
+ {
+  "module": "nftgen",
+  "index": 112,
+  "line": 236,
+  "bug": "drop this call",
+  "code": "parts.append(f\"{'icmpv6' if v6 else 'icmp'} type {_icmp_types(rule.dport, 6 if v6 else 4)}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_input.pol] - ValueError: pol..."
+ },
+ {
+  "module": "files",
+  "index": 13,
+  "line": 36,
+  "bug": "drop this call",
+  "code": "sink.error(\"E021\", f\"cannot open '{name}': {why}\", loc, help=f\"looked for {path}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_missing_included_file_stops_the_policy - A..."
+ },
+ {
+  "module": "query",
+  "index": 138,
+  "line": 96,
+  "bug": "255 to 256",
+  "code": "pn = (0, 255) if n.is_map else (PROTOCOLS[n.proto],) * 2",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 168,
+  "line": 449,
+  "bug": "Eq to NotEq",
+  "code": "if lim.kind == \"connections\":",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_limits_drop_above_the_limit_with_the_same_match"
+ },
+ {
+  "module": "validate",
+  "index": 563,
+  "line": 323,
+  "bug": "Eq to NotEq",
+  "code": "if any(r.text == \"any\" for r in refs):",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - AssertionError: /tmp..."
+ },
+ {
+  "module": "ir",
+  "index": 83,
+  "line": 212,
+  "bug": "0 to 1",
+  "code": "def translated(self, addr, turn: int = 0):",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 691,
+  "line": 1039,
+  "bug": "BitAnd to BitOr",
+  "code": "if o.kind != \"dnat\" or o.fam != x.fam or not (o.iif is None or x.iif is None or set(o.iif) & set(x.iif)):",
+  "state": "caught",
+  "by": "test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "validate",
+  "index": 480,
+  "line": 854,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E018\", f\"{n.kind} needs `direction {need}`\", n.id_loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_newer_nat_errors[redirect D1 tcp to self port 80 -> port 8080\\n-E018]"
+ },
+ {
+  "module": "validate",
+  "index": 75,
+  "line": 836,
+  "bug": "condition always false",
+  "code": "if tm is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_an_unknown_port_after_the_arrow_is_reported"
+ },
+ {
+  "module": "selfcheck",
+  "index": 407,
+  "line": 144,
+  "bug": "60 to 61",
+  "code": "return [(d * DAY + lo // 60, d * DAY + hi // 60) for d in (range(7) if days is None else map(_DAYS.index, days))]",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - AssertionError: assert False"
+ },
+ {
+  "module": "diff",
+  "index": 127,
+  "line": 102,
+  "bug": "Add to Sub",
+  "code": "return \", \".join(x for x in (src, n.iif and \"in \" + \"/\".join(n.iif), n.oif and \"out \" + \"/\".join(n.oif)) if x)",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "analysis",
+  "index": 121,
+  "line": 92,
+  "bug": "2 to 3",
+  "code": "whole = b[2] == UNIVERSE_OF[names[b[3][0]]]",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "parser",
+  "index": 107,
+  "line": 428,
+  "bug": "drop this call",
+  "code": "p.punct(\"=\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - AssertionError: assert False"
+ },
+ {
+  "module": "validate",
+  "index": 926,
+  "line": 544,
+  "bug": "0 to 1",
+  "code": "off = (int(m[2] or 0) * 60 + int(m[3] or 0)) * (-1 if m[1] == \"-\" else 1) if m else 9999",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_the_clock_of_a_place_and_the_day_it_changes"
+ },
+ {
+  "module": "diff",
+  "index": 7,
+  "line": 29,
+  "bug": "BitOr to BitAnd",
+  "code": "used = {r.proto for p in policies for r in p.rules} | {\"tcp\", \"udp\"}",
+  "state": "caught",
+  "by": "FAILED tests/test_icmp.py::test_diff_reports_icmp_change - assert ([])"
+ },
+ {
+  "module": "validate",
+  "index": 170,
+  "line": 454,
+  "bug": "Or to And",
+  "code": "if not m or int(m.group(1)) < 1:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[rule A allow tcp from lan to srv port 80 limit 0/minute\\n-E020]"
+ },
+ {
+  "module": "analysis",
+  "index": 178,
+  "line": 96,
+  "bug": "3 to 4",
+  "code": "out += [(bs[0], True)] if len({b[3] for b in bs}) == len(PROTOCOLS) else [(b, False) for b in bs]",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 132,
+  "line": 390,
+  "bug": "Add to Sub",
+  "code": "parts = _ifs(\"iifname\", n.iif) + _ifs(\"oifname\", n.oif) + [f\"meta nfproto {FAMILY_NAME[n.fam]}\"]",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - TypeErro..."
+ },
+ {
+  "module": "validate",
+  "index": 615,
+  "line": 612,
+  "bug": "In to NotIn",
+  "code": "elif r.rule_id in ids:",
+  "state": "caught",
+  "by": "ERROR tests/test_polc.py::test_allowed_payment_request - KeyError: 'R100'"
+ },
+ {
+  "module": "selfcheck",
+  "index": 347,
+  "line": 250,
+  "bug": "Add to Sub",
+  "code": "g = re.search(key + r\" (!= )?(\\{[^}]*\\}|\\S+)\", line)",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: un..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 375,
+  "line": 428,
+  "bug": "4 to 5",
+  "code": "if size[4] + size[6] <= limit:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - KeyError: 5"
+ },
+ {
+  "module": "query",
+  "index": 106,
+  "line": 153,
+  "bug": "0 to 1",
+  "code": "n, allow, deny = ns[0], [], []",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "nftgen",
+  "index": 272,
+  "line": 162,
+  "bug": "Add to Sub",
+  "code": "a, b = max(lo, day * DAY) - day * DAY, min(hi, day * DAY + DAY - 1) - day * DAY",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "nftgen",
+  "index": 40,
+  "line": 221,
+  "bug": "Is to IsNot",
+  "code": "if m.excluded is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: 'N..."
+ },
+ {
+  "module": "validate",
+  "index": 674,
+  "line": 904,
+  "bug": "IsNot to Is",
+  "code": "if proto not in (\"tcp\", \"udp\") or None in (pub, servers, ports) or (n.iif is not None and iif is None):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_redirect_is_described_with_its_card - Inde..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 231,
+  "line": 158,
+  "bug": "condition always false",
+  "code": "want = {r.rule_id: (expected_options(r, policy.log_limit), \"reject\" if r.reject else \"accept\" if r.action == \"allow\" else \"drop\")",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_reject_is_a_deny_that_answers - Assertion..."
+ },
+ {
+  "module": "analysis",
+  "index": 95,
+  "line": 147,
+  "bug": "condition always false",
+  "code": "outside = {i for n in policy.nat for i in ((n.oif or ()) if n.kind != \"dnat\" else (n.iif or ()))}",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - Assertio..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 146,
+  "line": 265,
+  "bug": "condition always false",
+  "code": "proto = pm.group(1) if pm else ALL",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "validate",
+  "index": 678,
+  "line": 943,
+  "bug": "In to NotIn",
+  "code": "if r.text in (\"any\", \"self\") or r.text in self.zones:",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - Assertio..."
+ },
+ {
+  "module": "validate",
+  "index": 573,
+  "line": 361,
+  "bug": "Add to Sub",
+  "code": "self.sink.error(\"E018\", \"'self' needs `direction input`\" + (\" or `direction output`\" if side == \"source\" else \"\"), me.loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_mistakes_in_the_line_itself[expect E deny tcp from self to pay port 1-E018]"
+ },
+ {
+  "module": "query",
+  "index": 62,
+  "line": 191,
+  "bug": "drop `not`",
+  "code": "if not rest:",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - assert ([\"nat: ne..."
+ },
+ {
+  "module": "validate",
+  "index": 936,
+  "line": 759,
+  "bug": "2 to 3",
+  "code": "why = line.partition(\"#\")[2].partition(\"Not sure: \")[2].strip()",
+  "state": "caught",
+  "by": "FAILED tests/test_gui.py::test_rules_of_another_firewall - KeyError: 'draft'"
+ },
+ {
+  "module": "ir",
+  "index": 36,
+  "line": 153,
+  "bug": "False to True",
+  "code": "log: bool = False  # nft `log` statement on this rule (no effect on the decision)",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 278,
+  "line": 981,
+  "bug": "condition always false",
+  "code": "if n.word == \"redirect\" and n.pub is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_redirect_errors[rule R2 allow tcp from any to 10.0.0.1 port 8080\\nredirect D1 tcp to self port 80 -> port 8080\\n-E016]"
+ },
+ {
+  "module": "ir",
+  "index": 81,
+  "line": 206,
+  "bug": "Eq to NotEq",
+  "code": "return self.word == \"netmap\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "validate",
+  "index": 421,
+  "line": 607,
+  "bug": "drop `not`",
+  "code": "if not RULE_ID_RE.match(r.rule_id):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "diff",
+  "index": 93,
+  "line": 23,
+  "bug": "0 to 1",
+  "code": "return [((0, FAMILY_MAX[f]), (0, FAMILY_MAX[f]), UNIVERSE_OF[p], (PROTOCOLS[p], PROTOCOLS[p]), (f, f),",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 808,
+  "line": 298,
+  "bug": "NotIn to In",
+  "code": "other = next(r for r in refs if r.text not in self.zones)",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_list_that_mixes_a_zone_and_addresses_names_both[zone lan = eth1\\nrule A allow tcp from lan, a to b port 80\\n-'lan' is a zone "
+ },
+ {
+  "module": "nftgen",
+  "index": 108,
+  "line": 228,
+  "bug": "Add to Sub",
+  "code": "parts = _ifs(\"iifname\", rule.iif) + _ifs(\"oifname\", rule.oif) + \\",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: un..."
+ },
+ {
+  "module": "validate",
+  "index": 15,
+  "line": 122,
+  "bug": "condition always false",
+  "code": "if self.ast.timezone is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[time t = mon-fri 08:00-18:00\\n-E022]"
+ },
+ {
+  "module": "validate",
+  "index": 249,
+  "line": 843,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E016\", \"several public ports cannot become one internal port\", n.to_port.loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_nat_errors[dnat P1 tcp to 203.0.113.5 port 80-90 -> web port 80\\n-E016]"
+ },
+ {
+  "module": "selfcheck",
+  "index": 112,
+  "line": 119,
+  "bug": "condition always false",
+  "code": "return None if x is None else str(x).removesuffix(f\"/{x.max_prefixlen}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_redirect_is_described_with_its_card - Attr..."
+ },
+ {
+  "module": "ir",
+  "index": 169,
+  "line": 126,
+  "bug": "condition always false",
+  "code": "return (f\"{self.count}/{self.per}\" + (f\" burst {self.burst}\" if self.burst != 5 else \"\") if self.per",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 97,
+  "line": 67,
+  "bug": "condition always false",
+  "code": "if t in self.nets:",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_netmap_keeps_the_machine_number_in_both_directions"
+ },
+ {
+  "module": "ir",
+  "index": 114,
+  "line": 91,
+  "bug": "And to Or",
+  "code": "if out and lo == out[-1][1] + 1:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - IndexError: l..."
+ },
+ {
+  "module": "evaluator",
+  "index": 16,
+  "line": 119,
+  "bug": "condition always false",
+  "code": "if not policy.uses_time:",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_cli_eval_and_explain_apply_the_port_forward - ..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 147,
+  "line": 273,
+  "bug": "condition always false",
+  "code": "elif sa or da:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_reads_a_line_that_names_only_an_address"
+ },
+ {
+  "module": "query",
+  "index": 87,
+  "line": 220,
+  "bug": "Eq to NotEq",
+  "code": "is_ = \"blocked\" if e.action == \"allow\" else \"allowed\"",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_a_broken_one_shows_a_connection_and_writes_no_file"
+ },
+ {
+  "module": "ir",
+  "index": 49,
+  "line": 303,
+  "bug": "condition always false",
+  "code": "if text in self.names:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 488,
+  "line": 880,
+  "bug": "Is to IsNot",
+  "code": "if src is None or oif is None or to is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - Assertio..."
+ },
+ {
+  "module": "query",
+  "index": 140,
+  "line": 97,
+  "bug": "0 to 1",
+  "code": "b = ((0, FAMILY_MAX[n.fam]), n.pub_range(), p, pn, (n.fam, n.fam), i, ifaces.all, ifaces.week)",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_public_addresses_are_followed_through_a_port_forward"
+ },
+ {
+  "module": "analysis",
+  "index": 193,
+  "line": 163,
+  "bug": "Eq to NotEq",
+  "code": "and any(x.lo == port or x.hi == port or x.hi - x.lo < 100 for x in r.dport.ranges)]",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risky_rules[allow tcp from any to 10.0.0.1 port 1-65535-found3]"
+ },
+ {
+  "module": "selfcheck",
+  "index": 97,
+  "line": 572,
+  "bug": "NotEq to Eq",
+  "code": "if policy.log_default != bool(re.search(r'comment \"polc:builtin log-default\"', nft_text)):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "diff",
+  "index": 64,
+  "line": 38,
+  "bug": "536939960 to 536939961",
+  "code": "_V6_PREFERRED = {\"src\": (0x20010DB8 << 96) | 1, \"dst\": (0x20010DB8_0001 << 80) | 1}",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 346,
+  "line": 268,
+  "bug": "False to True",
+  "code": "return False",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_name_that_is_not_allowed_is_not_kept - Ass..."
+ },
+ {
+  "module": "evaluator",
+  "index": 43,
+  "line": 96,
+  "bug": "Or to And",
+  "code": "if n.kind != \"dnat\" or n.fam != d.version or not (n.iif is None or pkt.iif is None or pkt.iif in n.iif):",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_netmap_keeps_the_machine_number_in_both_directions"
+ },
+ {
+  "module": "selfcheck",
+  "index": 559,
+  "line": 110,
+  "bug": "Or to And",
+  "code": "out.append((m[\"kind\"] or \"snat\", m[\"id\"], int(m[\"fam\"]), _names(m[\"iif\"]), _names(m[\"oif\"]), src, m[\"to\"]))",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - ValueError: polc ..."
+ },
+ {
+  "module": "analysis",
+  "index": 170,
+  "line": 113,
+  "bug": "condition always false",
+  "code": "(f\" ... {p[1]}\" if p[1] > p[0] + 3 else \"\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "ir",
+  "index": 31,
+  "line": 86,
+  "bug": "condition always false",
+  "code": "if self.is_any:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_family_of_an_icmp_line_is_the_family_of_its_type"
+ },
+ {
+  "module": "query",
+  "index": 137,
+  "line": 96,
+  "bug": "0 to 1",
+  "code": "pn = (0, 255) if n.is_map else (PROTOCOLS[n.proto],) * 2",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "query",
+  "index": 125,
+  "line": 170,
+  "bug": "6 to 7",
+  "code": "outs = [b[6] for act, _, regs, _ in res if act == \"allow\" for b in regs]",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_forward_through_a_zone_is_not_called_partly_blocked"
+ },
+ {
+  "module": "validate",
+  "index": 486,
+  "line": 879,
+  "bug": "Eq to NotEq",
+  "code": "to = self.hosts(n.to, \"new source address\") if n.kind == \"snat\" else {}",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - Attribut..."
+ },
+ {
+  "module": "validate",
+  "index": 955,
+  "line": 711,
+  "bug": "0 to 1",
+  "code": "self.sink.error(\"E014\", f\"`type` is for ICMP rules; {proto} rules name ports\", r.ports[0].loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_icmp.py::test_icmp_mistakes_are_errors[rule P1 allow tcp from mon to pos type echo-request\\n-E014]"
+ },
+ {
+  "module": "query",
+  "index": 158,
+  "line": 227,
+  "bug": "Add to Sub",
+  "code": "f\"{who} {'allows' if is_ == 'allowed' else 'blocks'} {ex}\" + (f\", through {n.name} {n.nat_id}\" if n else \"\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_a_broken_one_shows_a_connection_and_writes_no_file"
+ },
+ {
+  "module": "validate",
+  "index": 282,
+  "line": 1004,
+  "bug": "LtE to Lt",
+  "code": "if at <= FAMILY_MAX[v]:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_everything_but_all_addresses_except_the_last"
+ },
+ {
+  "module": "validate",
+  "index": 344,
+  "line": 262,
+  "bug": "And to Or",
+  "code": "if name in RESERVED or (what == \"zone\" and name in ZONE_RESERVED) or not NAME_RE.match(name):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - Assertio..."
+ },
+ {
+  "module": "validate",
+  "index": 297,
+  "line": 1061,
+  "bug": "drop `not`",
+  "code": "if not ast.rules and not ast.nat:",
+  "state": "caught",
+  "by": "FAILED tests/test_gui.py::test_every_starter_policy_compiles - AssertionError..."
+ },
+ {
+  "module": "validate",
+  "index": 18,
+  "line": 158,
+  "bug": "condition always false",
+  "code": "if lo not in DAYS or (hi or lo) not in DAYS:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[timezone utc+2\\ntime t = funday 08:00-10:00\\n-E022]"
+ },
+ {
+  "module": "validate",
+  "index": 623,
+  "line": 653,
+  "bug": "Lt to LtE",
+  "code": "if fams and len(fams) < len(self.families):",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_partial_overlap_still_has_effect - AssertionE..."
+ },
+ {
+  "module": "query",
+  "index": 74,
+  "line": 93,
+  "bug": "0 to 1",
+  "code": "first = n.pub_range()[0]",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_redirect_and_netmap_are_followed - Assertio..."
+ },
+ {
+  "module": "ir",
+  "index": 7,
+  "line": 16,
+  "bug": "Sub to Add",
+  "code": "FAMILY_MAX = {4: 2**32 - 1, 6: 2**128 - 1}",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_not_and_ranges_and_groups - ipaddress.Add..."
+ },
+ {
+  "module": "ir",
+  "index": 40,
+  "line": 217,
+  "bug": "condition always false",
+  "code": "if self.servers:",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_servers_take_turns_and_the_answer_is_the_same"
+ },
+ {
+  "module": "diff",
+  "index": 27,
+  "line": 198,
+  "bug": "drop this call",
+  "code": "lines.append(f\"           traffic: {describe(c.regions, c.ifaces, limit=3)}\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_file_and_the_reports_say_it_in_the_right_words"
+ },
+ {
+  "module": "validate",
+  "index": 365,
+  "line": 331,
+  "bug": "True to False",
+  "code": "nets, ok = [], True",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>1] - assert '#!/us..."
+ },
+ {
+  "module": "nftgen",
+  "index": 33,
+  "line": 119,
+  "bug": "condition always false",
+  "code": "if log_limit:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_selfcheck_notices_a_changed_option[limit rate over 6/minute-limit rate over 60/minute]"
+ },
+ {
+  "module": "validate",
+  "index": 200,
+  "line": 562,
+  "bug": "condition always false",
+  "code": "if a.log_default.value in (\"yes\", \"no\"):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "ir",
+  "index": 195,
+  "line": 223,
+  "bug": "6 to 7",
+  "code": "return (f\"[{a}]\" if self.fam == 6 else str(a)) + (f\":{p}\" if p is not None else \"\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 875,
+  "line": 291,
+  "bug": "condition always false",
+  "code": "help=f\"the {side} is this machine: write `{'to' if side == 'destination' else 'from'} self`\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_file_and_the_reports_say_it_in_the_right_words"
+ },
+ {
+  "module": "validate",
+  "index": 82,
+  "line": 923,
+  "bug": "condition always false",
+  "code": "if None in each:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_server_of_load_balancing_that_is_not_one_machine_is_refused"
+ },
+ {
+  "module": "validate",
+  "index": 244,
+  "line": 833,
+  "bug": "Is to IsNot",
+  "code": "if n.to_port is None:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_an_unknown_port_after_the_arrow_is_reported"
+ },
+ {
+  "module": "validate",
+  "index": 903,
+  "line": 834,
+  "bug": "0 to 1",
+  "code": "return pm, pm.ranges[0].lo if single else None",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "validate",
+  "index": 55,
+  "line": 561,
+  "bug": "condition always false",
+  "code": "if a.log_default is not None:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - assert '#!/us..."
+ },
+ {
+  "module": "validate",
+  "index": 304,
+  "line": 70,
+  "bug": "NotIn to In",
+  "code": "if t not in self.broken:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_what_cannot_work_is_refused[net x = lna\\n-E004]"
+ },
+ {
+  "module": "validate",
+  "index": 81,
+  "line": 904,
+  "bug": "condition always false",
+  "code": "if proto not in (\"tcp\", \"udp\") or None in (pub, servers, ports) or (n.iif is not None and iif is None):",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_nat_errors[dnat P1 tcp to 203.0.113.0/24 port 80 -> web\\n-E016]"
+ },
+ {
+  "module": "nftgen",
+  "index": 153,
+  "line": 104,
+  "bug": "condition always false",
+  "code": "return f\"{'type' if rule.proto == 'icmp' else 'port'} {rule.dport.label}\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_file_and_the_reports_say_it_in_the_right_words"
+ },
+ {
+  "module": "validate",
+  "index": 233,
+  "line": 799,
+  "bug": "Or to And",
+  "code": "if r.text == \"any\" or r.text in self.zones:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_port_forward_needs_one_address_not_anywhere_or_a_zone[any]"
+ },
+ {
+  "module": "validate",
+  "index": 476,
+  "line": 850,
+  "bug": "IsNot to Is",
+  "code": "here = self.ast.direction.value if self.ast.direction is not None else None",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_missing_direction_is_error - AttributeError: ..."
+ },
+ {
+  "module": "validate",
+  "index": 186,
+  "line": 515,
+  "bug": "condition always false",
+  "code": "if a.family.value == \"dual\":",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_family_of_an_icmp_line_is_the_family_of_its_type"
+ },
+ {
+  "module": "evaluator",
+  "index": 148,
+  "line": 185,
+  "bug": "condition always false",
+  "code": "lines.append(f\"  {t['rule_id']:<8} MATCH -> {t['action']}{' (' + t['options'] + ')' if t['options'] else ''}  (first match decides)  [{where}]\")",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_file_and_the_reports_say_it_in_the_right_words"
+ },
+ {
+  "module": "validate",
+  "index": 518,
+  "line": 1030,
+  "bug": "LtE to Lt",
+  "code": "if out and r.lo <= out[-1].hi + 1:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "analysis",
+  "index": 134,
+  "line": 152,
+  "bug": "In to NotIn",
+  "code": "wide = r.proto == ALL or r.proto in PORT_PROTOCOLS and r.dport.is_any",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_messages_name_what_they_mean - AssertionErro..."
+ },
+ {
+  "module": "evaluator",
+  "index": 41,
+  "line": 60,
+  "bug": "Or to And",
+  "code": "and (r.oif is None or pkt.oif in r.oif) \\",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: ar..."
+ },
+ {
+  "module": "validate",
+  "index": 717,
+  "line": 202,
+  "bug": "2 to 3",
+  "code": "hi = int(m.group(2)) if m.group(2) else lo",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_port_range_edges - IndexError: no such group"
+ },
+ {
+  "module": "validate",
+  "index": 158,
+  "line": 393,
+  "bug": "drop `not`",
+  "code": "if not ok:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_family_of_an_icmp_line_is_the_family_of_its_type"
+ },
+ {
+  "module": "nftgen",
+  "index": 277,
+  "line": 172,
+  "bug": "59 to 60",
+  "code": "([] if (a, b) == (0, DAY - 1) else [f\"meta hour {a * 60}-{b * 60 + 59}\"])",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "validate",
+  "index": 63,
+  "line": 770,
+  "bug": "condition always false",
+  "code": "if len(rule.families) == 2 and any(x.per is None and not x.each_source for x in rule.limits) \\",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_shared_count_over_both_ip_versions_is_mentioned"
+ },
+ {
+  "module": "validate",
+  "index": 891,
+  "line": 539,
+  "bug": "condition always false",
+  "code": "help=\"it is for traffic that \" + (\"arrives at this machine\" if k == \"antispoof\" else \"passes through this machine\"))",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 495,
+  "line": 903,
+  "bug": "IsNot to Is",
+  "code": "iif = self.nat_interfaces(n.iif) if n.iif is not None else None",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_an_unknown_port_after_the_arrow_is_reported"
+ },
+ {
+  "module": "validate",
+  "index": 313,
+  "line": 103,
+  "bug": "drop `not`",
+  "code": "if ok and not out:",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_files_and_includes - AssertionError: asse..."
+ },
+ {
+  "module": "query",
+  "index": 94,
+  "line": 30,
+  "bug": "0 to 1",
+  "code": "return (0, FAMILY_MAX[fam]) if n is None else (int(n.network_address), int(n.broadcast_address))",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 252,
+  "line": 306,
+  "bug": "condition always false",
+  "code": "f\"{f' ({r.options})' if r.options else ''}  [{src_name}:{r.loc.line}] {st}\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 258,
+  "line": 885,
+  "bug": "condition always false",
+  "code": "elif src.is_any:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_masquerade_from_anywhere_leaves_ipv6_alone_and_says_so[dual-True]"
+ },
+ {
+  "module": "validate",
+  "index": 601,
+  "line": 518,
+  "bug": "drop this call",
+  "code": "s.error(\"E001\", f\"invalid family '{a.family.value}'\", a.family.loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_ipv6.py::test_invalid_family_value - assert (not True)"
+ },
+ {
+  "module": "validate",
+  "index": 271,
+  "line": 939,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E016\", \"netmap takes a network, without `in`\", n.src_in[0].loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_netmap_with_in_is_refused - AssertionError: ..."
+ },
+ {
+  "module": "validate",
+  "index": 861,
+  "line": 1013,
+  "bug": "NotEq to Eq",
+  "code": "return any(days and any((d * DAY + m + offset) // DAY != d for m in (lo, hi)) for days, lo, hi in time_parts(when)",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_hours_that_are_another_day_in_utc_are_mentioned[mon 00:00-01:00-True]"
+ },
+ {
+  "module": "ir",
+  "index": 223,
+  "line": 92,
+  "bug": "1 to 2",
+  "code": "out[-1] = (out[-1][0], hi)",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_netmap_keeps_the_machine_number_in_both_directions"
+ },
+ {
+  "module": "validate",
+  "index": 715,
+  "line": 187,
+  "bug": "condition always false",
+  "code": "kind = \"IPv6\" if v6 else \"IPv4\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_wrong_address_is_called_by_its_kind - Asse..."
+ },
+ {
+  "module": "validate",
+  "index": 195,
+  "line": 545,
+  "bug": "condition always false",
+  "code": "if not m and PLACE_RE.match(a.timezone.value):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_the_clock_of_a_place_and_the_day_it_changes"
+ },
+ {
+  "module": "ir",
+  "index": 59,
+  "line": 49,
+  "bug": "condition always false",
+  "code": "return str(self.lo) if self.lo == self.hi else f\"{self.lo}-{self.hi}\"",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_golden_output - AssertionError: regenerate wi..."
+ },
+ {
+  "module": "validate",
+  "index": 289,
+  "line": 1039,
+  "bug": "NotEq to Eq",
+  "code": "if o.kind != \"dnat\" or o.fam != x.fam or not (o.iif is None or x.iif is None or set(o.iif) & set(x.iif)):",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_nat_errors[dnat P1 tcp to 203.0.113.5 port 80 -> web\\ndnat P2 tcp to 203.0.113.5 port 80 -> web port 81\\n-E017]"
+ },
+ {
+  "module": "validate",
+  "index": 745,
+  "line": 594,
+  "bug": "Eq to NotEq",
+  "code": "if not any(d.kind == \"time\" for d in self.ast.definitions):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_the_clock_of_a_place_and_the_day_it_changes"
+ },
+ {
+  "module": "evaluator",
+  "index": 110,
+  "line": 206,
+  "bug": "condition always false",
+  "code": "out.append(Decision(policy.default_action, DEFAULT) if i is None else Decision(rules[i].action, rules[i].rule_id))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: tu..."
+ },
+ {
+  "module": "nftgen",
+  "index": 287,
+  "line": 297,
+  "bug": "60 to 61",
+  "code": "[f\"# time:      the policy's clock is UTC{policy.utc_offset / 60:+g}; hours and days below are in UTC\"]",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_file_says_which_clock_the_policy_uses - ..."
+ },
+ {
+  "module": "analysis",
+  "index": 77,
+  "line": 198,
+  "bug": "condition always false",
+  "code": "if not remaining:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 308,
+  "line": 536,
+  "bug": "Add to Sub",
+  "code": "\"nd-neighbor-advert } accept\", \"fib daddr type != unicast \" + drop]",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_antispoof_compiles_and_a_changed_line_is_noticed[input-self]"
+ },
+ {
+  "module": "selfcheck",
+  "index": 34,
+  "line": 142,
+  "bug": "Or to And",
+  "code": "if lo % 60 or hi % 60 != 59 or not 0 <= lo < hi < 86400:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 545,
+  "line": 179,
+  "bug": "In to NotIn",
+  "code": "if \"host bits set\" in str(e):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_one_mistake_is_reported_once - ipaddress.Net..."
+ },
+ {
+  "module": "validate",
+  "index": 867,
+  "line": 147,
+  "bug": "1 to 2",
+  "code": "if out and m == out[-1][1] + 1:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - IndexError: l..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 200,
+  "line": 520,
+  "bug": "Eq to NotEq",
+  "code": "verdict = \"accept\" if policy.default_action == \"allow\" else \"drop\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "nftgen",
+  "index": 128,
+  "line": 379,
+  "bug": "Eq to NotEq",
+  "code": "if n.kind == \"dnat\" and n.pub is None:  # redirect: `type local` keeps it away from traffic that only passes through",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - Attribut..."
+ },
+ {
+  "module": "validate",
+  "index": 616,
+  "line": 613,
+  "bug": "drop this call",
+  "code": "self.sink.error(\"E010\", f\"duplicate rule ID '{r.rule_id}'\", r.id_loc,",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_duplicate_rule_id - assert (not True)"
+ },
+ {
+  "module": "analysis",
+  "index": 9,
+  "line": 58,
+  "bug": "drop this call",
+  "code": "by_kind.setdefault(c[3:5], []).append(c)",
+  "state": "caught",
+  "by": "FAILED tests/test_gui.py::test_another_program_on_the_port_is_left_alone - OS..."
+ },
+ {
+  "module": "analysis",
+  "index": 154,
+  "line": 151,
+  "bug": "BitAnd to BitOr",
+  "code": "everyone = r.src.is_any and policy.direction != \"output\" and (r.iif is None or bool(outside & set(r.iif)))",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_risk_knows_which_zone_is_outside - Assertio..."
+ },
+ {
+  "module": "validate",
+  "index": 332,
+  "line": 218,
+  "bug": "drop `not`",
+  "code": "if not self.check_name(d.name, d.name_loc, d.kind):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>1] - assert '#!/us..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 434,
+  "line": 318,
+  "bug": "Add to Sub",
+  "code": "if merged and lo <= merged[-1][1] + 1:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 98,
+  "line": 182,
+  "bug": "Eq to NotEq",
+  "code": "whole = set(rule.families) == {4, 6} and rule.src.is_any and rule.dst.is_any and rule.proto != \"icmp\" and not each",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_port_range_edges - AssertionError: error[E900..."
+ },
+ {
+  "module": "nftgen",
+  "index": 12,
+  "line": 347,
+  "bug": "condition always false",
+  "code": "if policy.log_default:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "analysis",
+  "index": 88,
+  "line": 79,
+  "bug": "Eq to NotEq",
+  "code": "return \"any\" if fam == 4 else \"any6\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_messages_name_what_they_mean - AssertionErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 247,
+  "line": 240,
+  "bug": "drop `not`",
+  "code": "if not m or m.group(1) == \"builtin\":",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AttributeErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 435,
+  "line": 319,
+  "bug": "1 to 2",
+  "code": "merged[-1][1] = max(merged[-1][1], hi)",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_netmap_keeps_the_machine_number_in_both_directions"
+ },
+ {
+  "module": "diff",
+  "index": 61,
+  "line": 169,
+  "bug": "drop this call",
+  "code": "groups.setdefault(((oa, oid), (na, nid)), []).append(_intersect(ob, nb))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_report_of_a_change_counts_both_kinds - A..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 130,
+  "line": 198,
+  "bug": "NotEq to Eq",
+  "code": "if not n or (\" over \" in stmt) != (word in OVER):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 232,
+  "line": 181,
+  "bug": "Eq to NotEq",
+  "code": "family = \"ipv4_addr\" if m[2] == \"ip\" else \"ipv6_addr\"",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 240,
+  "line": 213,
+  "bug": "0 to 1",
+  "code": "head, k = \"\", 0",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 31,
+  "line": 97,
+  "bug": "condition always false",
+  "code": "return items[0] if len(items) == 1 else \"{ \" + \", \".join(items) + \" }\"",
+  "state": "caught",
+  "by": "FAILED tests/test_icmp.py::test_icmp_rule_emits_icmp_and_icmpv6_lines - asser..."
+ },
+ {
+  "module": "ir",
+  "index": 33,
+  "line": 122,
+  "bug": "5 to 6",
+  "code": "burst: int = 5              # rates only: how many may come at once before the rate counts",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "ir",
+  "index": 42,
+  "line": 226,
+  "bug": "condition always false",
+  "code": "if self.word == \"redirect\":",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "query",
+  "index": 118,
+  "line": 94,
+  "bug": "0 to 1",
+  "code": "for p in [(0, 65535)] if n.is_map else n.pub_ports.intervals():",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 471,
+  "line": 107,
+  "bug": "NotEq to Eq",
+  "code": "if (m[\"prefix\"] is not None) != (\"/\" in (m[\"to\"] or \"\")):",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - ValueError: polc ..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 276,
+  "line": 338,
+  "bug": "Is to IsNot",
+  "code": "and (r[\"ports\"] is None or any(lo <= pkt.dport <= hi for lo, hi in r[\"ports\"]))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 103,
+  "line": 44,
+  "bug": "condition always false",
+  "code": "elif inside and line == \"\\t}\":",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - ValueError: polc ..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 167,
+  "line": 356,
+  "bug": "NotIn to In",
+  "code": "if \"_src\" not in r:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - KeyError: '_src'"
+ },
+ {
+  "module": "selfcheck",
+  "index": 96,
+  "line": 571,
+  "bug": "drop this call",
+  "code": "bad.append((None, f\"log on {sorted(want_log)}\", f\"log on {sorted(got_log)}\"))",
+  "state": "caught",
+  "by": "FAILED tests/test_logging.py::test_selfcheck_catches_missing_log_and_a_verdict_hidden_by_the_prefix"
+ },
+ {
+  "module": "validate",
+  "index": 948,
+  "line": 388,
+  "bug": "condition always false",
+  "code": "help=(f\"did you mean '{close[0]}'? \" if close else \"\")",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "ir",
+  "index": 86,
+  "line": 230,
+  "bug": "Eq to NotEq",
+  "code": "if self.kind == \"dnat\":",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "nftgen",
+  "index": 57,
+  "line": 310,
+  "bug": "drop this call",
+  "code": "L.append(f\"#   {r.rule_id:<{w}}  PROVED {r.action} {rule_text(r)}{f' ({r.options})' if r.options else ''}  [{os.path.basename(r.loc.file)}:{r.loc.line}]\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_what_holds_is_proved_and_named_in_the_file_but_adds_no_rule"
+ },
+ {
+  "module": "selfcheck",
+  "index": 86,
+  "line": 534,
+  "bug": "condition always false",
+  "code": "own = [\"fib daddr type unicast \" + drop] if policy.direction == \"forward\" else [",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_selfcheck_notices_a_changed_option[limit rate over 6/minute-limit rate over 60/minute]"
+ },
+ {
+  "module": "query",
+  "index": 166,
+  "line": 227,
+  "bug": "condition always false",
+  "code": "f\"{who} {'allows' if is_ == 'allowed' else 'blocks'} {ex}\" + (f\", through {n.name} {n.nat_id}\" if n else \"\")",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_public_addresses_are_followed_through_a_port_forward"
+ },
+ {
+  "module": "selfcheck",
+  "index": 339,
+  "line": 215,
+  "bug": "2 to 3",
+  "code": "size = 2 if part.startswith('\"') else len(part)",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 335,
+  "line": 221,
+  "bug": "In to NotIn",
+  "code": "if d.name in seen:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - KeyError: 'a'"
+ },
+ {
+  "module": "query",
+  "index": 57,
+  "line": 174,
+  "bug": "drop `not`",
+  "code": "if not allow:",
+  "state": "caught",
+  "by": "FAILED tests/test_nat.py::test_dead_port_forward_is_a_warning_and_partial_is_a_note"
+ },
+ {
+  "module": "ir",
+  "index": 137,
+  "line": 288,
+  "bug": "Add to Sub",
+  "code": "return \", \".join(out + left + ([\"outside every zone\"] if iv[0] == 0 else []))",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_zones_and_hours - TypeError: unsupported op..."
+ },
+ {
+  "module": "validate",
+  "index": 607,
+  "line": 537,
+  "bug": "NotIn to In",
+  "code": "if self.flags[k] and direction not in (None, *only):",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_selfcheck_notices_a_changed_option[limit rate over 6/minute-limit rate over 60/minute]"
+ },
+ {
+  "module": "nftgen",
+  "index": 25,
+  "line": 61,
+  "bug": "condition always false",
+  "code": "if not self.threshold or len(nets) < self.threshold:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_extreme_addresses_and_ports - assert 'ip sadd..."
+ },
+ {
+  "module": "query",
+  "index": 34,
+  "line": 30,
+  "bug": "condition always false",
+  "code": "return (0, FAMILY_MAX[fam]) if n is None else (int(n.network_address), int(n.broadcast_address))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_redirect_is_described_with_its_card - Attr..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 148,
+  "line": 283,
+  "bug": "Eq to NotEq",
+  "code": "if proto == \"icmp\":",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 17,
+  "line": 522,
+  "bug": "condition always false",
+  "code": "if policy.direction in (\"input\", \"output\"):",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_input.pol] - ValueError: pol..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 523,
+  "line": 101,
+  "bug": "condition always false",
+  "code": "out.append((\"dnat\", m[\"id\"], int(m[\"fam\"]) if m[\"fam\"] else 6 if m[\"ip\"] == \"ip6\" else 4, m[\"proto\"], m[\"pub\"],",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "evaluator",
+  "index": 121,
+  "line": 111,
+  "bug": "Is to IsNot",
+  "code": "and (n.iif is None or pkt.iif is None or pkt.iif in n.iif) and n.src.contains(s):",
+  "state": "caught",
+  "by": "FAILED tests/test_zones.py::test_z3_agrees[zones_nat.pol] - TypeError: argume..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 7,
+  "line": 198,
+  "bug": "condition always false",
+  "code": "if not n or (\" over \" in stmt) != (word in OVER):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices_a_limit_that_counts_the_wrong_way"
+ },
+ {
+  "module": "selfcheck",
+  "index": 463,
+  "line": 68,
+  "bug": "Or to And",
+  "code": "return tuple(sorted((int(lo), int(hi or lo)) for lo, _, hi in (x.partition(\"-\") for x in items)))",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_two_forwards_of_one_port_on_different_cards_do_not_meet"
+ },
+ {
+  "module": "validate",
+  "index": 713,
+  "line": 163,
+  "bug": "Add to Sub",
+  "code": "return [(a + i) % 7 for i in range((b - a) % 7 + 1)]",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_hours_follow_the_policy_clock_and_cross_midnight"
+ },
+ {
+  "module": "nftgen",
+  "index": 181,
+  "line": 280,
+  "bug": "Add to Sub",
+  "code": "L = [",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - TypeError: un..."
+ },
+ {
+  "module": "selfcheck",
+  "index": 176,
+  "line": 399,
+  "bug": "65535 to 65536",
+  "code": "ports = {1, 65535}",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "selfcheck",
+  "index": 126,
+  "line": 182,
+  "bug": "drop `not`",
+  "code": "if not re.search(rf\"\\tset {re.escape(m[1])} \\{{[^\\n]*\\n\\t\\ttype {family}; size 65535; flags dynamic\", nft_text):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_selfcheck_notices[<lambda>0] - AssertionErro..."
+ },
+ {
+  "module": "validate",
+  "index": 194,
+  "line": 542,
+  "bug": "condition always false",
+  "code": "if not m and PLACE_RE.match(a.timezone.value):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_the_clock_of_a_place_and_the_day_it_changes"
+ },
+ {
+  "module": "validate",
+  "index": 30,
+  "line": 323,
+  "bug": "condition always false",
+  "code": "if any(r.text == \"any\" for r in refs):",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_family_of_an_icmp_line_is_the_family_of_its_type"
+ },
+ {
+  "module": "validate",
+  "index": 451,
+  "line": 728,
+  "bug": "drop `not`",
+  "code": "if not RULE_ID_RE.match(r.rule_id):",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_what_holds_is_proved_and_named_in_the_file_but_adds_no_rule"
+ },
+ {
+  "module": "nftgen",
+  "index": 273,
+  "line": 162,
+  "bug": "1 to 2",
+  "code": "a, b = max(lo, day * DAY) - day * DAY, min(hi, day * DAY + DAY - 1) - day * DAY",
+  "state": "caught",
+  "by": "FAILED tests/test_language.py::test_hours_follow_the_policy_clock_and_cross_midnight"
+ },
+ {
+  "module": "validate",
+  "index": 764,
+  "line": 707,
+  "bug": "Eq to NotEq",
+  "code": "if proto == \"icmp\":",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "nftgen",
+  "index": 91,
+  "line": 102,
+  "bug": "In to NotIn",
+  "code": "if rule.proto == ALL or rule.proto in PORTLESS:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_golden_output - AssertionError: regenerate wi..."
+ },
+ {
+  "module": "evaluator",
+  "index": 93,
+  "line": 125,
+  "bug": "59 to 60",
+  "code": "if not m or m[1] not in DAYS or int(m[2]) > 23 or int(m[3]) > 59:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_a_clock_time_that_does_not_exist_is_refused"
+ },
+ {
+  "module": "validate",
+  "index": 671,
+  "line": 887,
+  "bug": "In to NotIn",
+  "code": "if 6 in self.families:",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_masquerade_from_anywhere_leaves_ipv6_alone_and_says_so[dual-True]"
+ },
+ {
+  "module": "query",
+  "index": 42,
+  "line": 63,
+  "bug": "drop continue",
+  "code": "continue",
+  "state": "caught",
+  "by": "FAILED tests/test_expect.py::test_what_holds_is_proved_and_named_in_the_file_but_adds_no_rule"
+ },
+ {
+  "module": "validate",
+  "index": 129,
+  "line": 221,
+  "bug": "condition always false",
+  "code": "if d.name in seen:",
+  "state": "caught",
+  "by": "FAILED tests/test_polc.py::test_duplicate_name - assert (not True)"
+ },
+ {
+  "module": "analysis",
+  "index": 149,
+  "line": 111,
+  "bug": "Add to Sub",
+  "code": "ports = \"any\" if p == (0, 255) else \", \".join(",
+  "state": "caught",
+  "by": "FAILED tests/test_edges.py::test_the_family_of_an_icmp_line_is_the_family_of_its_type"
+ },
+ {
+  "module": "selfcheck",
+  "index": 187,
+  "line": 428,
+  "bug": "Add to Sub",
+  "code": "if size[4] + size[6] <= limit:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "ir",
+  "index": 203,
+  "line": 269,
+  "bug": "1 to 2",
+  "code": "if out and k <= out[-1][1] + 1:",
+  "state": "survived",
+  "by": ""
+ },
+ {
+  "module": "validate",
+  "index": 739,
+  "line": 544,
+  "bug": "condition always false",
+  "code": "off = (int(m[2] or 0) * 60 + int(m[3] or 0)) * (-1 if m[1] == \"-\" else 1) if m else 9999",
+  "state": "survived",
+  "by": ""
+ }
+]

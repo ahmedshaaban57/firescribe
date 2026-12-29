@@ -12,7 +12,7 @@ from typing import Optional
 
 from dataclasses import replace
 
-from .analysis import Box, _intersects, describe, subtract_all
+from .analysis import Box, _intersects, boxes, describe, subtract_all
 from .diff import _intersect, example, partition, protos_of
 from .evaluator import evaluate, translate
 from .ir import FAMILIES, FAMILY_MAX, ICMP_TYPES, PORT_PROTOCOLS, PROTOCOLS, UNIVERSE_OF, Interfaces, IRPolicy
@@ -55,9 +55,10 @@ def search(policy: IRPolicy, action: Optional[str], src=None, dst=None, ports=No
     return search_boxes(policy, action, query_box(src, dst, ports, proto, protos_of(policy), policy.interfaces, iif, oif))
 
 
-def search_boxes(policy: IRPolicy, action: Optional[str], q: list[Box]):
+def search_boxes(policy: IRPolicy, action: Optional[str], q: list[Box], parts=None):
+    """`parts`: partition() of the policy, for callers that ask several questions."""
     groups: dict[tuple, list] = {}
-    for b, act, rid in partition(policy):
+    for b, act, rid in partition(policy) if parts is None else parts:
         if action and act != action:
             continue
         for qb in q:
@@ -79,9 +80,12 @@ def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, port
 
     The part of the question that a port forward catches is moved to its internal address and port first, exactly
     as prerouting does; the rest is asked directly. Examples show the address the client uses."""
-    ifaces = policy.interfaces
-    rest = query_box(src, dst, ports, proto, protos_of(policy), ifaces, iif, oif, minute)
-    via = []
+    return search_nat_boxes(policy, action, query_box(src, dst, ports, proto, protos_of(policy), policy.interfaces, iif, oif, minute))
+
+
+def search_nat_boxes(policy: IRPolicy, action: Optional[str], rest: list[Box], parts=None):
+    """search_nat() for a question given as boxes."""
+    ifaces, via = policy.interfaces, []
     for n in policy.nat:
         if n.kind != "dnat":
             continue
@@ -102,7 +106,7 @@ def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, port
                         moved.append((s, d, p2 if n.to_port is None else (n.to_port, n.to_port), *tail))
         rest = subtract_all(rest, caught)
         found = []
-        for act, rid, regs, ex in search_boxes(policy, action, moved) if moved else ():
+        for act, rid, regs, ex in search_boxes(policy, action, moved, parts) if moved else ():
             port = ex.dport if n.to_port is None else n.pub_ports.ranges[0].lo
             dst = n.pub if not n.is_map else n.pub.network_address + (int(ipaddress.ip_address(ex.dst)) - int(n.to.network_address))
             client = replace(ex, dst=str(dst or ex.dst), dport=port)
@@ -110,7 +114,7 @@ def search_nat(policy: IRPolicy, action: Optional[str], src=None, dst=None, port
             found.append((act, rid, regs, client))
         if found:
             via.append((n, found))
-    direct = search_boxes(policy, action, rest)
+    direct = search_boxes(policy, action, rest, parts)
     return ([(None, direct)] if direct else []) + via
 
 
@@ -201,6 +205,31 @@ def _arrivals(n, to, ifaces) -> list[Box]:
 def _open_to(policy: IRPolicy, q: list[Box]) -> list[Box]:
     """Who gets through, whatever the server's address and the interface towards it."""
     return [(b[0], b[2], *b[3:6], b[7]) for _, _, regs, _ in search_boxes(policy, "allow", q) for b in regs]
+
+
+def analyze_expects(policy: IRPolicy, sink) -> None:
+    """E026: an `expect` line that does not hold. Exact: every connection the line covers is looked at, from the
+    client's side of any port forward, and one that gets the other answer is shown."""
+    if not policy.expects:
+        return
+    parts = partition(policy, tuple(PROTOCOLS))    # every protocol: the default action decides those no rule names
+    for e in policy.expects:
+        found = search_nat_boxes(policy, "deny" if e.action == "allow" else "allow", boxes(e, policy.interfaces), parts)
+        if not found:
+            continue
+        is_ = "blocked" if e.action == "allow" else "allowed"
+        notes, by = [], []
+        for n, results in found:
+            for _, rid, regs, ex in results:
+                who = "the default action" if rid == "default" else f"rule {rid}"
+                by.append(who)
+                notes.append((next((r.loc for r in policy.rules if r.rule_id == rid), None),
+                              f"{who} {'allows' if is_ == 'allowed' else 'blocks'} {ex}" + (f", through {n.name} {n.nat_id}" if n else "")
+                              + ("" if n else f"; all of it: {describe(regs, policy.interfaces, limit=3)}")))
+        sink.error("E026", f"expectation {e.rule_id} does not hold: {found[0][1][0][3]} is {is_} by {by[0]}"
+                   + (f"; also by {', '.join(dict.fromkeys(x for x in by if x != by[0]))}" if set(by) != {by[0]} else ""),
+                   e.loc, notes=notes, rule_id=e.rule_id,
+                   help="change the rules until it holds, or change this line if it is no longer what you want")
 
 
 def analyze_input(policy: IRPolicy, sink) -> None:

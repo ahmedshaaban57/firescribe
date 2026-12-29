@@ -60,7 +60,7 @@ main { flex:1; overflow:auto; padding:24px 28px 60px; min-width:0; }
 .head p { color:var(--muted); max-width:95ch; }
 .cols { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:18px; align-items:start; }
 .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
-.bar { display:flex; gap:9px; flex-wrap:wrap; margin-bottom:12px; }
+.bar { display:flex; gap:9px; flex-wrap:wrap; margin-bottom:12px; } .bar button { max-width:100%; white-space:normal; }
 .panel > .bar { margin-bottom:0; } .panel > .bar + details { margin-top:14px; }
 .hint { color:var(--muted); font-size:13px; }
 .seg { display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; }
@@ -190,3 +190,9 @@ dialog form { padding:22px; display:grid; gap:12px; } dialog h2 { font-size:20px
 .counts { display:flex; flex-wrap:wrap; gap:8px; } .counts .badge { padding:4px 12px; }
 #im-out .told { list-style:none; padding:0; max-height:38vh; overflow:auto; display:grid; gap:7px; } .told li { display:grid; grid-template-columns:92px minmax(0,1fr); gap:12px; align-items:start; overflow-wrap:anywhere; }
 [dir=rtl] #d-import code { direction:ltr; unicode-bidi:isolate; }
+
+/* conditions that must stay true */
+.promises { margin-top:14px; } .promises .titled { margin-bottom:4px; } .promise { border-inline-start:4px solid var(--line); padding-inline-start:12px !important; margin-top:8px; }
+.promise.ok { border-inline-start-color:var(--ok-line); } .promise.bad { border-inline-start-color:var(--bad-line); }
+.promise b { display:inline; font-family:var(--mono); } .promise [class^=mark-] { display:inline-block; min-width:62px; text-align:center; border-radius:7px; padding:1px 9px; margin-inline-end:9px; font-size:13px; font-weight:700; background:var(--soft); color:var(--muted); }
+.promise .mark-ok { background:var(--ok-soft); color:var(--ok); } .promise .mark-bad { background:var(--bad-soft); color:var(--bad); }

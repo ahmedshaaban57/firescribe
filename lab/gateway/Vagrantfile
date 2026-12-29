@@ -3,7 +3,7 @@
 # The two cables are VirtualBox "internal networks": only these machines are on them. The client and the
 # server have no cable between them, so anything they say to each other must be forwarded by the gateway.
 # Every machine also has the ordinary Vagrant NAT card (eth0), used only to manage it over ssh.
-# Its port on the laptop (4711 to 4713, or the next free one up to 4760) answers only on the laptop itself. Vagrant's usual 2222 is not used:
+# Its port on the laptop (4711 to 4714, or the next free one up to 4760) answers only on the laptop itself. Vagrant's usual 2222 is not used:
 # Windows with Hyper-V features on often reserves it.
 # Nothing here touches the firewall or the network cards of the laptop that runs it.
 
@@ -73,5 +73,13 @@ Vagrant.configure("2") do |config|
       ip addr replace 10.20.0.200/24 dev "$dev"      # the second, quarantined device
       ip route replace 10.50.1.0/24 via 10.20.0.254
     SH
+  end
+
+  # Only for the NAT test (lab.py up --nat): a second machine beside the client, with its own cable to the client network.
+  config.vm.define "web", autostart: false do |m|
+    m.vm.hostname = "web"
+    m.vm.network "forwarded_port", id: "ssh", guest: 22, host: 4714, host_ip: "127.0.0.1", auto_correct: true
+    m.vm.provider("virtualbox") { |vb| vb.name = "firescribe-web" }
+    m.vm.network "private_network", ip: "10.20.0.81", virtualbox__intnet: CLIENTS
   end
 end

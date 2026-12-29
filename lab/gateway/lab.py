@@ -2,8 +2,10 @@
 
   python lab/gateway/lab.py up       create and start client, gateway and server
   python lab/gateway/lab.py test     send real traffic without rules, then with the policy, and compare
-  python lab/gateway/lab.py stop     switch the three machines off (keeps them)
-  python lab/gateway/lab.py delete   delete the three machines (only these three)
+  python lab/gateway/lab.py up --nat   the same plus a fourth machine, web, beside the client
+  python lab/gateway/lab.py nat      test every kind of address translation (needs `up --nat`)
+  python lab/gateway/lab.py stop     switch the machines off (keeps them)
+  python lab/gateway/lab.py delete   delete the machines (only the lab's own)
 
 Edit lab.pol and run `test` again to see the gateway follow the new policy.
 Rules are only ever loaded inside the gateway VM, never on the machine that runs this script.
@@ -28,6 +30,7 @@ from polc.evaluator import Packet, evaluate  # noqa: E402
 
 BOX = "bento/ubuntu-22.04"
 MACHINES = ("gateway", "server", "client")
+WEB = "web"  # the fourth machine, only for the NAT test
 POLICY = HERE / "lab.pol"
 MISTAKE = HERE / "mistake.pol"
 NORMAL, QUARANTINED, SERVER = "10.20.0.15", "10.20.0.200", "10.50.1.10"
@@ -70,10 +73,11 @@ def on(machine: str, script: str) -> str:
     Vagrant is asked once how to reach the machines; after that this is plain ssh. Starting vagrant for every
     command is slow, and two vagrants starting at the same moment can fail while loading their plugins.
     """
-    config = HERE / ".vagrant" / "ssh-config"
+    names = (WEB,) if machine == WEB else MACHINES  # vagrant refuses when it is asked about a machine that is off
+    config = HERE / ".vagrant" / f"ssh-config-{names[0]}"
     if machine not in _reachable:
-        config.write_text(vagrant("ssh-config", capture=True), encoding="utf-8")
-        _reachable.update(MACHINES)
+        config.write_text(vagrant("ssh-config", *names, capture=True), encoding="utf-8")
+        _reachable.update(names)
     p = subprocess.run(["ssh", "-T", "-F", str(config), "-o", "ConnectTimeout=20", machine, "sudo bash"],
                        input=script.encode(), capture_output=True)
     if p.returncode == 255:
@@ -113,7 +117,8 @@ def up(a) -> int:
     if BOX not in vagrant("box", "list", capture=True) and not a.download:
         raise LabError(f"the Ubuntu image {BOX} is not on this computer. It is a download of about 0.8 GB.\n"
                        "If that is fine, run: python lab/gateway/lab.py up --download")
-    new = [m for m in MACHINES if not prepared(m).exists()]
+    machines = MACHINES + ((WEB,) if a.nat else ())
+    new = [m for m in machines if not prepared(m).exists()]
     if new:
         vagrant("halt")  # a first start needs much more memory, so nothing else runs beside it
     for m in new:
@@ -121,10 +126,10 @@ def up(a) -> int:
         vagrant("up", m, "--provision", memory=1024)
         vagrant("halt", m)
         prepared(m).touch()
-    for m in MACHINES:
+    for m in machines:
         need_memory(m, 500)
         vagrant("up", m)
-    print("\nThe three machines are running. Next: python lab/gateway/lab.py test")
+    print(f"\nThe {len(machines)} machines are running. Next: python lab/gateway/lab.py {'nat' if a.nat else 'test'}")
     return 0
 
 
@@ -236,6 +241,11 @@ def indent(text: str) -> str:
     return "\n".join("    " + " ".join(x.split()) for x in text.strip().splitlines())
 
 
+def nat(a) -> int:
+    import natlab
+    return natlab.run(sys.modules[__name__])
+
+
 def stop(a) -> int:
     vagrant("halt")
     return 0
@@ -243,7 +253,7 @@ def stop(a) -> int:
 
 def delete(a) -> int:
     vagrant("destroy", "-f")
-    for m in MACHINES:
+    for m in (*MACHINES, WEB):
         prepared(m).unlink(missing_ok=True)
     return 0
 
@@ -253,8 +263,9 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     u = sub.add_parser("up")
     u.add_argument("--download", action="store_true", help="allow downloading the Ubuntu image (about 0.8 GB)")
+    u.add_argument("--nat", action="store_true", help="also start the fourth machine, for the NAT test")
     u.set_defaults(run=up)
-    for name, f in (("test", test), ("stop", stop), ("delete", delete)):
+    for name, f in (("test", test), ("nat", nat), ("stop", stop), ("delete", delete)):
         sub.add_parser(name).set_defaults(run=f)
     a = p.parse_args(argv)
     try:

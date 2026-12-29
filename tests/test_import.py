@@ -13,7 +13,7 @@ from polc.importer import ImportError_, convert  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 IMP = ROOT / "upstream" / "import"
-PY = ROOT / ".venv" / "bin" / "python"
+PY = Path(sys.executable)
 
 
 def _pol(tmp_path, body, header="nftables inet forward"):

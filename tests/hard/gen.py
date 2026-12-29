@@ -159,3 +159,16 @@ def enriched_policy(seed: int, **kw) -> str:
             to = r.choice(["self", "10.1.0.1"])
             out.append(f"redirect RD{k} {r.choice(['tcp', 'udp'])} to {to} port {port}{where} -> port {r.choice([8080, 22])}")
     return "\n".join(out[:5] + head + out[5:]) + "\n"
+
+
+def condition(r: random.Random, text: str, action=None, word="expect") -> str:
+    """One `expect` line about the kind of traffic this policy has: half of the time what one of its rules says."""
+    rules = [x for x in text.splitlines() if x.startswith("rule ")]
+    if rules and r.random() < 0.6:
+        _, _, act, rest = r.choice(rules).split(" ", 3)
+        rest = rest.removesuffix(" log")
+        return f"{word} COND {action or act} {rest}\n"
+    six = "family dual" in text and r.random() < 0.4
+    pool = NETS6 if six else NETS4
+    return (f"{word} COND {action or r.choice(['allow', 'deny', 'deny'])} {r.choice(['tcp', 'udp'])} from {r.choice(pool + ['any'])} "
+            f"to {r.choice(pool)} port {r.choice(PORTS)}\n")

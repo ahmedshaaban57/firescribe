@@ -240,7 +240,7 @@ def test_nft_check_dual(tmp_path):
 
 
 def _fwd_ok():
-    py = ROOT / ".venv" / "bin" / "python"
+    py = Path(sys.executable)
     return all(shutil.which(x) for x in ("unshare", "nsenter", "nft")) and py.exists() and \
         subprocess.run(["unshare", "-n", "true"], capture_output=True).returncode == 0 and \
         subprocess.run([str(py), "-c", "import pyroute2"], capture_output=True).returncode == 0
@@ -256,7 +256,7 @@ def test_kernel_dual_stack_ruleset_on_forward_hook():
               "10.20.0.15,10.30.0.53,53,udp", "192.0.2.1,198.51.100.1,23",
               "fd00:20::15,fd00:50:1::10,443", "fd00:20::8000:0:0:1,fd00:50:1::10,443",
               "fd00:20::15,fd00:20::40,631", "fd00:20::15,fd00:30::53,53,udp"]
-    args = [str(ROOT / ".venv" / "bin" / "python"), str(ROOT / "tools" / "refenv_forward.py"), str(DUAL)]
+    args = [sys.executable, str(ROOT / "tools" / "refenv_forward.py"), str(DUAL)]
     for p in probes:
         args += ["--probe", p]
     r = subprocess.run(args, capture_output=True, text=True, timeout=180)

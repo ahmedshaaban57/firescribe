@@ -1,0 +1,42 @@
+# nat.pol with every translation wrong on purpose. The rules are the same. lab.py nat loads it to prove that its
+# checks notice: each of them must come out WRONG here.
+policy    natlab
+direction forward
+default   deny
+stateful  yes
+family    dual
+
+zone lan = eth1
+zone wan = eth2
+
+net lan_net    = 10.20.0.0/24, fd20::/64
+net pos        = 10.20.0.100, fd20::100                    # leaves with one fixed address
+net cameras    = 10.20.0.32/28, fd20::1:0/124              # sixteen machines ...
+net web1       = 10.20.0.81, fd20::81                      # the web machine
+net web2       = 10.20.0.15, fd20::15                      # the client machine also serves
+net webs       = web1, web2
+net outside    = 10.50.1.10, fd50::10
+net public_ip  = 203.0.113.5, 2001:db8:5::5
+net wrong_ip   = 203.0.113.7, 2001:db8:5::7
+net shifted    = 198.51.100.32/28, 2001:db8:16::20/124
+
+port app   = 7443
+port range = 50000-50002
+port dns   = 7053
+
+rule OUT_T allow tcp  from lan_net to outside port app, 80
+rule OUT_U allow udp  from lan_net to outside port dns
+rule OUT_4 allow icmp from lan_net to outside type echo-request
+rule WEB   allow tcp  from any     to webs    port app, range
+rule DNS   allow udp  from any     to webs    port dns
+rule CAM   allow tcp  from outside to cameras port app
+
+
+snat   S1 from pos     out wan to wrong_ip                          # another address
+netmap N1 from cameras out wan to shifted                           # the neighbouring network
+snat   M1 from lan_net out wan to wrong_ip                          # not the gateway's own address
+                                                                    # HAIR is missing
+dnat P1 tcp to public_ip port 8443          -> web2 port app        # the wrong machine
+dnat P2 tcp to public_ip port range in wan  -> web2                 # the wrong machine
+dnat P3 udp to public_ip port 53    in wan  -> web2 port dns        # the wrong machine
+dnat P4 tcp to public_ip port 443   in wan  -> web1 port app        # nobody takes turns

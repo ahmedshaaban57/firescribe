@@ -20,7 +20,7 @@ from polc.names import RenameError, rename, resolve, where
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = ROOT / "examples/shared"
 netns = shutil.which("nft") and shutil.which("unshare") and subprocess.run(["unshare", "-n", "true"], capture_output=True).returncode == 0
-needs_kernel = pytest.mark.skipif(not netns, reason="UNVERIFIED: needs unshare -n and nft")
+needs_kernel = pytest.mark.skipif(not netns, reason="UNVERIFIED: needs root, unshare, nft and ip")
 
 
 def inside(cmds: str, tmp_path) -> str:
@@ -179,11 +179,22 @@ def test_script_keeps_unix_line_ends_when_sent_from_windows(monkeypatch):
 
 
 @pytest.mark.kernel
-@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("nft") or subprocess.run(["unshare", "-m", "-n", "true"], capture_output=True).returncode != 0,
-                    reason="UNVERIFIED: needs unshare -n and nft")
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("nft") or not shutil.which("ip") or subprocess.run(["unshare", "-m", "-n", "true"], capture_output=True).returncode != 0,
+                    reason="UNVERIFIED: needs root, unshare, nft and ip")
 @pytest.mark.parametrize("how", ["script", "apply"])
 def test_rules_for_outgoing_traffic_do_not_freeze_the_connection_that_loads_them(how, tmp_path):
     p = subprocess.run(["unshare", "-m", "-n", sys.executable, str(ROOT / "tests/lab_freeze.py"), str(tmp_path), how],
                        capture_output=True, text=True, timeout=90)
     assert p.returncode == 0, p.stderr
     assert json.loads(p.stdout) == {"rc": 0, "tables": ["table inet polc_out"], "alive": True}
+
+
+def test_iptables_import_says_that_other_chains_filter_too(tmp_path):
+    f = tmp_path / "old.txt"
+    f.write_text("*filter\n:INPUT ACCEPT [0:0]\n:FORWARD DROP [0:0]\n:OUTPUT ACCEPT [0:0]\n-A FORWARD -s 10.0.0.0/8 -p tcp -m tcp --dport 443 -j ACCEPT\nCOMMIT\n")
+    say = lambda *a: subprocess.run([sys.executable, "-m", "polc", "import-iptables", str(f), *a], capture_output=True, text=True, cwd=ROOT)  # noqa: E731
+    assert "FORWARD filters traffic too" in say().stderr and "OUTPUT filters" not in say().stderr
+    assert "filters traffic too" not in say("--chain", "FORWARD").stderr
+    f.write_text(f.read_text().replace(":INPUT ACCEPT [0:0]\n", ""))
+    r = say()
+    assert r.returncode == 1 and "choose FORWARD or OUTPUT with --chain" in r.stderr

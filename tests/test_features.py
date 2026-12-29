@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "examples" / "pos_payments.pol"
 SAMPLE_V2 = ROOT / "examples" / "pos_payments_v2.pol"
 SHADOWED = ROOT / "tests" / "fixtures" / "shadowed.pol"
-VENV_PY = ROOT / ".venv" / "bin" / "python"
+VENV_PY = Path(sys.executable)
 H = "policy t\ndirection forward\ndefault deny\nstateful yes\n"
 
 

@@ -174,11 +174,18 @@ def _both(outer: Rule, r: Rule) -> Rule:
     return replace(out, established=outer.established or r.established, invalid=outer.invalid or r.invalid)
 
 
+def other_chains(text: str, chain: str) -> list[str]:
+    """The other built-in chains that also filter something, so that nobody takes one chain for the whole firewall."""
+    policy, rules = _read(text)
+    return [c for c in DIRECTION if c != chain and (rules.get(c) or policy.get(c, "ACCEPT") != "ACCEPT")]
+
+
 def convert(text: str, chain: str, name: str) -> tuple[str, list[str]]:
     """(policy text, notes). Raises ImportError_ when any rule cannot be said exactly."""
     policy, rules = _read(text)
     if chain not in policy:
-        raise ImportError_(f"there is no chain {chain} in the filter table")
+        there = [c for c in DIRECTION if c in policy]
+        raise ImportError_(f"there is no chain {chain} in the filter table" + (f"; choose {' or '.join(there)} with --chain" if there else ""))
     direction, notes, flat = DIRECTION[chain], [], _flatten(chain, rules)
     default = VERDICT.get(policy[chain])
     if default is None:

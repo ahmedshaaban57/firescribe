@@ -1,4 +1,40 @@
-# Competitor study (phase 3, 2026-12-21)
+# Competitor study
+
+## Where FireScribe stands (checked again on 2026-12-28)
+
+| Question | FireScribe | Against the others |
+|---|---|---|
+| Is the generated file proved to mean what was written? | On every compile, by a second reader; also judged by z3 and a real kernel in the tests | **Better.** We found no other tool here that documents this |
+| Conditions that must stay true (`expect`) | Checked against every connection at each compile, in the page too | **Better** than the other nftables tools here. Batfish and the big managers check such things across many devices, which we do not |
+| Rules that can never run | Exact, also when several rules together cover one | **Better** than FirewallFabrik (one rule at a time). **Equal** in kind to Cisco, AlgoSec, Tufin and FireMon, by their documents |
+| A wrong name in a rule | No file, "did you mean" | **Better** than FirewallFabrik, whose rule then allows everyone (run for real) |
+| Undo by itself after a bad load | Yes | **Equal** to FirewallFabrik, ferm, Shorewall and Foomuuri |
+| Zones, NAT, limits, hours, both IP versions | Yes | **Equal** to FirewallFabrik, Foomuuri and matchstick for these jobs |
+| Reading other makers' rules | FortiGate, Palo Alto, Huawei, ASA, iptables; what is unclear is marked "not sure" | **Behind** FireMon (120+ platforms by its maker's word), Tufin, AlgoSec and Batfish. NAT is not converted |
+| Rules that no traffic uses | `polc hits` reads counters on one machine | **Behind** Palo Alto Policy Optimizer and the big managers, which look at months of logs and applications |
+| Firewall output formats | nftables only | **Behind** Capirca, Aerleon and FirewallFabrik, **on purpose**: each output needs its own proof |
+| Many devices, approvals, compliance reports, live changes | No | **Not competing, on purpose.** That is a different product |
+
+**Run for real by us:** FirewallFabrik 3.8.0, Aerleon 1.19.0, Capirca 2.0.9, OpenWrt firewall4, Foomuuri 0.22, firewalld 2.1.1, ufw 0.36.2,
+ferm 2.5.1. **Only read about:** Foomuuri 0.34, matchstick, Shorewall (source code), Batfish, OPNsense, Tufin, AlgoSec, FireMon, ManageEngine,
+Palo Alto, Cisco. For those, "equal" and "behind" rest on what their makers write.
+
+Sources, read on 2026-12-28: [FirewallFabrik changes](https://linuxfabrik.github.io/firewallfabrik/CHANGELOG/),
+[Foomuuri manual](https://dyn.manpages.debian.org/unstable/foomuuri/foomuuri.8),
+[matchstick](https://elee1766.github.io/matchstick/docs/), [Batfish](https://github.com/batfish/batfish),
+[Tufin and AlgoSec, by Tufin](https://www.tufin.com/why-tufin/tufin-vs-algosec),
+[a review of rule tools, with FireMon and ManageEngine](https://www.comparitech.com/net-admin/best-firewall-optimization-tools),
+[Cisco rule analysis](https://docs.manage.security.cisco.com/cdfmc/c-about-inline-anomaly-detection.html),
+[Palo Alto Policy Optimizer](https://docs.paloaltonetworks.com/content/techdocs/en_US/strata-cloud-manager/getting-started/configuration-scm/security-posture/policy-optimizer.html),
+[OPNsense 26.7](https://docs.opnsense.org/releases/CE_26.7.html).
+
+**FirewallFabrik 3.8.0, released the same day, run again:** the results of 3.7.5 below still hold. A name that does not exist still widens the rule to
+everyone with exit code 0, a deny covered by two rules together still gets no warning, and its script still deletes other programs' nftables tables.
+This time the widened rule was read in the generated file, not tried with a connection.
+
+**What this comparison added to FireScribe:** `expect` conditions, notes on risky rules (N601 to N603), and clocks by city.
+
+## The first study (2026-12-21)
 
 Question for every tool: given "who may reach what on which port", does it produce a firewall that
 does exactly that, tell you when a rule can never run, trace each kernel rule back to the policy, refuse

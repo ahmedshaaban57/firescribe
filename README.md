@@ -18,6 +18,9 @@ blocked") into an **nftables** rules file for a Linux gateway.
   23:00", "everyone except these", refuse politely or stay silent.
 - **It reaches other machines.** `polc install` loads a policy over SSH. If the new rules lock you out, the machine
   puts its old rules back by itself.
+- **It keeps your promises.** Write `expect NO-GUESTS deny all from guests to payment`, and no later change can break that
+  unnoticed: it is checked against every possible connection each time ([picture](docs/img/gui-expect.png)).
+- **It warns about risky rules**, such as remote desktop open to everyone.
 - **It shows what is used.** `polc hits` lists the rules that never decided anything.
 - **It speaks Arabic too.** One button turns the page into Arabic, right to left ([picture](docs/img/gui-arabic.png)).
 - **Nothing to install** except Python 3.10 or newer. No other packages, no account, no internet connection.
@@ -64,7 +67,7 @@ python3 -m polc explain shop.pol --src 10.20.0.15 --dst 10.50.1.10 --dport 443
 python3 -m polc diff old.pol new.pol                # what does this change open or close?
 sudo python3 -m polc apply shop.pol --allow-host    # Linux: load, verify, roll back unless confirmed
 python3 -m polc install shop.pol --to root@gateway  # the same on another machine, over SSH
-python3 -m polc import-iptables old-rules.txt       # turn the output of iptables-save into a policy
+python3 -m polc import-iptables old-rules.txt --chain FORWARD   # turn the output of iptables-save into a policy
 python3 -m polc import-rules fortigate.conf         # read the rules of a FortiGate, Palo Alto, Huawei USG or Cisco ASA
 ```
 
@@ -88,6 +91,16 @@ rule OUT allow tcp from lan to wan port 443
 masquerade SHARE from lan out wan
 ```
 
+Conditions say what must stay true, whatever else changes. While one is broken there is no firewall file, only a connection
+that breaks it:
+
+```
+expect POS-PAYS   allow tcp from pos_devices to payment_svc port https
+expect GUESTS-OUT deny  all from guests to store_all
+```
+
+A whole policy with conditions: [examples/store_expect.pol](examples/store_expect.pol).
+
 The full router, with a guest network and a web server: [examples/store_router.pol](examples/store_router.pol).
 
 The command is called `polc`, short for policy compiler. Everything it can do: [docs/REFERENCE.md](docs/REFERENCE.md).
@@ -96,25 +109,30 @@ The command is called `polc`, short for policy compiler. Everything it can do: [
 
 The hard tests use judges that share no code with FireScribe.
 
+Everything ran again on the final code on 2026-12-29:
+
 | Check | Judge | Result |
 |---|---|---|
-| 3000 random policies | z3 solver, reading the generated file | 814,230 of 814,230 checks agree; file and policy proved equal for all 2676 that compiled |
-| 715 real IPv4 packets | Linux kernel | 715 match |
-| 140 real IPv6 packets | Linux 6.8 kernel in a virtual machine | 140 match |
-| 1000 random `input` policies | z3 solver | 284,216 of 284,216 checks agree; all 946 that compiled proved equal |
-| 789 real packets to a protected machine, IPv4 and IPv6 | Linux kernel | 789 match |
-| 2000 random policies with zones, 874 of them with NAT | z3 solver | 672,557 of 672,557 checks agree; all 1899 that compiled proved equal, NAT included |
-| 828 real packets between zones | Linux kernel, one virtual network per card; 106 packets are IPv6, in a virtual machine | 828 match, including the NAT rule used and the sender address the server saw |
-| 600 random policies with refusals, limits, hours, `not`, more protocols and `direction output` | z3 solver | 71,843 of 71,843 checks agree; all 529 that compiled proved equal |
-| 22 checks of the same options with real traffic, once over IPv4 and once over IPv6 | Linux kernel; IPv6 in a virtual machine | 44 of 44 match |
-| 63,000 random connections against random FortiGate, Palo Alto, Huawei and ASA rules | a second reading of each format, written apart from the importer (no real device) | every certain answer matches; the rest are marked "can't be sure" |
-| 184 published FortiGate, Palo Alto, Huawei and ASA configurations | a second reading of the raw text, in separate code (no real device) | 247,268 connections (TCP, UDP, ping, IPv4 and IPv6) where both are certain: 0 differences, after fixing the faults the files revealed |
-| 20 random policies, 400 packets each way | Aerleon 1.18.0, another policy compiler | 0 differences |
-| 1514 broken or hostile files | exit code, output, `nft -c` | all handled correctly |
-| 11 kinds of traffic between two separate machines, before and after loading the rules | a gateway VM between a client VM and a server VM ([lab](lab/gateway/README.md)) | 11 of 11 got through without rules, 11 of 11 follow the policy with them |
+| 6600 random policies, with zones, NAT, limits, hours, IPv4 and IPv6 | z3 solver, reading the generated file | 1,845,448 of 1,845,448 checks agree; file and policy proved equal for all 6026 that compiled, and the rest were refused with a reason |
+| 2548 random conditions (`expect`) | z3 solver | the same answer every time, 724 broken ones included |
+| 2191 real packets under 92 random policies, 248 of them IPv6 | Linux kernel; IPv6 in a virtual machine | 2191 match |
+| 41 checks of every option and kind of NAT, over IPv4 and over IPv6 | Linux kernel, real traffic | 82 of 82 match |
+| 20 random policies, 400 packets each way | Aerleon 1.19.0, another policy compiler | 0 differences |
+| 1514 broken or hostile files, 1760 broken or hostile requests to the page | exit code, output, `nft -c` | all handled correctly |
+| 1.46 million allowed and 397 forbidden connections at full speed | Linux kernel | none was decided wrongly |
 | `apply` killed at 20 moments | Linux kernel | old rules came back 20 times |
+| Every button of the page, in English and Arabic | Chromium | all work |
+| 269 bugs put into the code on purpose | our own tests | 220 caught; the 49 left were read one by one |
 
-These tests found two real bugs in FireScribe itself, both fixed. Causes and raw data:
+Earlier rounds:
+
+| Check | Judge | Result |
+|---|---|---|
+| 11 kinds of traffic, and 32 checks of NAT, between separate machines | a gateway VM between client and server VMs ([lab](lab/gateway/README.md)) | all follow the policy, and the checks fail when the rules are wrong |
+| 63,000 random connections against random FortiGate, Palo Alto, Huawei and ASA rules | a second reading of each format, written apart from the importer (no real device) | every certain answer matches; the rest are marked "can't be sure" |
+| 184 published configurations of those four | a second reading of the raw text, in separate code (no real device) | 247,268 connections where both are certain: 0 differences, after fixing the faults the files revealed |
+
+These tests found real bugs in FireScribe itself, all fixed. Causes and raw data:
 [docs/HARD_TESTS_REPORT.md](docs/HARD_TESTS_REPORT.md).
 
 To run the tests yourself: `pip install -r requirements-dev.txt`, then `python3 -m pytest`. Tests that need the
@@ -135,12 +153,13 @@ Linux kernel need root and are skipped, with a reason, where they cannot run.
   clusters and iptables output. The [comparison](docs/COMPETITOR_STUDY.md) lists every one.
 
 Options for each, in Arabic:
-[docs/WHATS_MISSING_AR.md](docs/WHATS_MISSING_AR.md).
+[how-we-make/11-limits.md](how-we-make/11-limits.md).
 
 ## Read more
 
 - [how-to-use](how-to-use/README.md): the guide, in English and Arabic
-- [how-we-made-it](how-we-made-it/README.md): every concept, tool and step behind the project, in simple Egyptian Arabic
+- [how-we-make](how-we-make/README.md): every concept, tool and step behind the project, and 65 questions with answers, in
+  simple Egyptian Arabic
 - [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md): test tools and their licenses
 - [docs/evidence](docs/evidence): recorded runs behind the claims above
 
